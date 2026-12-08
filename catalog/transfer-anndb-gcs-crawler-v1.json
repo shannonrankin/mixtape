@@ -1,0 +1,43 @@
+{
+  "id": "transfer-anndb-gcs-crawler-v1",
+  "short_name": "GCS Header Crawler",
+  "long_name": "NMFS Annotation DB gcs_crawl Object & Header Discovery",
+  "version": "6.0.0",
+  "category": "Data Transfer & Storage",
+  "status": "tested",
+  "description": "Crawls Makara recording_uri prefixes in GCS, records immutable (obj_gsuri, obj_generation_number) evidence, and populates core.acoustic_files.",
+  "keywords": ["gcs_crawl", "core.acoustic_files", "generation_number", "header parser", "reconcile"],
+  "citations": ["https://anndb-frontend-app-948464146942.us-east4.run.app/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "recording_uri_pointer",
+      "schema_path": "makara.recordings.recording_uri",
+      "data_type": "text/uri-list",
+      "required": true,
+      "description": "Authoritative gs:// recording_uri from makara.recordings"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "acoustic_files_inventory",
+      "schema_path": "core.acoustic_files.inventory",
+      "data_type": "application/vnd.nmfs.acoustic-files+json",
+      "required": true,
+      "description": "Populated core.acoustic_files and reconcile.recording_object_observations rows"
+    }
+  ],
+  "linked_qaqc": ["qaqc-reconcile-containment-v1"],
+  "metadata": {
+    "submitted_by": "NMFS Enterprise Annotation DB Team",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Immutable GCS Container Discovery\nImplements the `gcs_crawl` contract:\n\n- Identifies physical containers uniquely by `(obj_gsuri, obj_generation_number)`.\n- Retains `obj_crc32c` and records `header_parser_name` / `header_parser_version`.\n- Preserves prior generations as provenance if an object is overwritten in GCS and logs a finding in `reconcile.findings`.",
+    "settings_files": ["gcs_crawl_worker.yaml"],
+    "links": [
+      { "label": "NMFS Annotation DB Interactive ERD", "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/" }
+    ],
+    "image_url": null
+  }
+}

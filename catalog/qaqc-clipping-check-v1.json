@@ -1,0 +1,43 @@
+{
+  "id": "qaqc-clipping-check-v1",
+  "short_name": "Clipping & Noise QAQC",
+  "long_name": "ADC Clipping, Dropout & System Self-Noise Audit",
+  "version": "1.1.0",
+  "category": "QAQC",
+  "status": "tested",
+  "description": "Scans acoustic containers for full-scale ADC clipping, zero-sample dropouts, hydrophone cable shorts, and electronic self-noise tonals.",
+  "keywords": ["QAQC", "clipping", "dropouts", "self-noise", "signal integrity", "ADC"],
+  "citations": ["https://doi.org/10.25923/5210-6778"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Raw or lossless container audio stream to inspect for clipping and dropouts"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "signal_qaqc_report",
+      "schema_path": "qaqc.report.signal_integrity",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Flagged tstzrange intervals for clipping (>0.01% rails), zero runs, and noise-floor anomalies"
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "SWFSC & NEFSC Acoustic QAQC Team",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#4"],
+    "readme_markdown": "### Signal Integrity Verification\nEvaluates sample amplitude distributions per subfile or 60-second frame:\n\n1. **ADC Rail Clipping**: Flags windows exceeding consecutive $\\pm(2^{b-1}-2)$ full-scale thresholds.\n2. **Dead Channel / Preamp Dropout**: Identifies flatline DC offset or spectral floor collapse below Wenz Knudsen sea-state 0.\n3. **Usable Frequency Bounds**: Recommends `makara.recordings.usable_min_frequency_hz` and `usable_max_frequency_hz` masks.",
+    "settings_files": ["qaqc_signal_thresholds.yaml"],
+    "links": [
+      { "label": "NOAA PAM QAQC Best Practices", "url": "https://www.ncei.noaa.gov/products/passive-acoustic-data" }
+    ],
+    "image_url": null
+  }
+}

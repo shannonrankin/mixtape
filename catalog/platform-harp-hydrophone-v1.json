@@ -1,0 +1,42 @@
+{
+  "id": "platform-harp-hydrophone-v1",
+  "short_name": "HARP & Hydrophone Spec",
+  "long_name": "Bottom-Moored HARP / SoundTrap Platform & Calibration Registry",
+  "version": "1.0.0",
+  "category": "Platform & Sensor",
+  "status": "tested",
+  "description": "Defines hydrophone serials, preamp transfer functions, ADC bit-depth, and seafloor mooring hardware specifications.",
+  "keywords": ["HARP", "SoundTrap", "hydrophone", "calibration", "transfer function", "sensor"],
+  "citations": ["https://doi.org/10.1121/1.2713726"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "calibration_curve",
+      "schema_path": "instrument.hydrophone.sensitivity_curve",
+      "data_type": "application/json",
+      "required": true,
+      "description": "End-to-end frequency-dependent hydrophone sensitivity curve (dB re 1 V/uPa)"
+    },
+    {
+      "name": "platform_spec",
+      "schema_path": "instrument.platform.config_spec",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Recorder firmware, channel geometry, sample rate (up to 384 kHz), and gain configuration"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clipping-check-v1"],
+  "metadata": {
+    "submitted_by": "SWFSC / PIFSC Instrumentation Group",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Sensor & Calibration Provenance\nCaptures full sensor lineage prior to deployment:\n\n- Hydrophone transducer serial, spot sensitivity, and full-band lab calibration curve (`10 Hz – 200 kHz`).\n- Supports 1-channel and 4-channel HARPs, Ocean Instruments SoundTrap ST500/ST600, NEFSC MARUs, and AFSC AURALs.\n- Exports machine-readable JSON linked directly to `makara.recordings.calibration_uri`.",
+    "settings_files": ["harp_tf_template.json"],
+    "links": [
+      { "label": "Makara Metadata Standards", "url": "https://www.ncei.noaa.gov/products/passive-acoustic-data" }
+    ],
+    "image_url": null
+  }
+}

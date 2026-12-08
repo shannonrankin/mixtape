@@ -1,0 +1,57 @@
+{
+  "id": "mission-stationary-mooring-v1",
+  "short_name": "Mooring Mission & Makara",
+  "long_name": "Stationary Seafloor Deployment & Makara Metadata Registration",
+  "version": "1.0.0",
+  "category": "Mission Execution",
+  "status": "tested",
+  "description": "Logs drop/recovery cruise telemetry, acoustic release triangulation, duty-cycle schedules, and registers authoritative makara.deployments records.",
+  "keywords": ["deployment", "Makara", "mooring", "cruise log", "recovery", "duty cycle"],
+  "citations": ["https://www.ncei.noaa.gov/products/passive-acoustic-data"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "platform_spec",
+      "schema_path": "instrument.platform.config_spec",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Configured sensor and platform hardware specification"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "mission_field_log",
+      "schema_path": "deployment.mission.field_log",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Field deployment/recovery log with UTC clock checks and seafloor depth"
+    },
+    {
+      "name": "makara_deployment",
+      "schema_path": "makara.deployments.record",
+      "data_type": "application/vnd.makara.deployment+json",
+      "required": true,
+      "description": "Authoritative makara.deployments record with steward organization_code"
+    },
+    {
+      "name": "raw_hrp_offload",
+      "schema_path": "deployment.audio.raw_hrp",
+      "data_type": "application/octet-stream",
+      "required": false,
+      "description": "Raw deck binary sector offload (.hrp) or raw recorder media"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clock-drift-v1"],
+  "metadata": {
+    "submitted_by": "NOAA PAM National Operations",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Field Execution & Makara Registration\nCaptures authoritative deployment metadata required for downstream cloud reconciliation:\n\n- Assigns `organization_code` (essential for declarative list partitioning in `core.annotations`).\n- Records drop/recovery timestamps, triangulated seafloor WGS84 coordinates, water depth, and cruise/vessel IDs.",
+    "settings_files": ["makara_deployment_sheet.json"],
+    "links": [
+      { "label": "NMFS Annotation DB Makara Sync", "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/" }
+    ],
+    "image_url": null
+  }
+}

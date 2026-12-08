@@ -1,0 +1,181 @@
+{
+  "templateVersion": "1.0.0",
+  "branding": {
+    "appName": "MixTape",
+    "domainTitle": "NOAA Fisheries PAM National Program",
+    "tagline": "Open Science FAIR Workflow Builder, Schema Mapper & Acoustic Track Library",
+    "organization": "NOAA Fisheries — Passive Acoustic Monitoring",
+    "logoIcon": "audio-waveform",
+    "panels": {
+      "catalog": {
+        "title": "Catalog",
+        "subtitle": "The Track Library",
+        "accentName": "Cool Cerulean",
+        "accentRgb": "14 165 233",
+        "accentHex": "#0ea5e9"
+      },
+      "studio": {
+        "title": "Canvas",
+        "subtitle": "The Studio"
+      },
+      "mix": {
+        "title": "My Mix",
+        "subtitle": "Workflow",
+        "accentName": "Warm Amber & Teal",
+        "accentRgb": "245 158 11",
+        "accentHex": "#f59e0b",
+        "secondaryHex": "#14b8a6"
+      }
+    }
+  },
+  "repository": {
+    "owner": "noaa-fisheries-pam",
+    "repo": "mixtape",
+    "branch": "main",
+    "issuesUrl": "https://github.com/noaa-fisheries-pam/mixtape/issues",
+    "discussionsUrl": "https://github.com/noaa-fisheries-pam/mixtape/discussions"
+  },
+  "features": {
+    "enableRatingsAndReviews": true,
+    "enableCloudDryRun": true,
+    "enableWishlist": true,
+    "enableLocalCategoryCustomization": true,
+    "promptExitReviewOnUnsavedChanges": true
+  },
+  "defaults": {
+    "schemaRef": "noaa-pam-schema",
+    "schemaVersion": "1.0.0",
+    "reviewRulesPath": "review-rules/default-rules.json"
+  },
+  "domainResources": [
+    {
+      "label": "NMFS Annotation DB Interactive ERD & Makara-GCS System Diagram",
+      "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/",
+      "description": "Interactive entity-relationship diagram across makara, core, and reconcile schemas (sign in with NOAA browser identity)."
+    },
+    {
+      "label": "NOAA NCEI Passive Acoustic Data Archive",
+      "url": "https://www.ncei.noaa.gov/products/passive-acoustic-data",
+      "description": "National archive standards, PassivePacker metadata conventions, and public acoustic collections."
+    },
+    {
+      "label": "Passive Acoustic Cetacean Map (PACM)",
+      "url": "https://apps-nefsc.fisheries.noaa.gov/pacm",
+      "description": "Standardized cetacean acoustic presence visualization and sharing scope destination."
+    }
+  ],
+  "domainNotes": [
+    "NMFS Cloud Annotation DB v6 synthesizes authoritative Makara deployment/recording metadata with crawled GCS audio containers (core.acoustic_files -> core.audio_segments -> core.recording_channels -> core.annotations).",
+    "Multi-segment HARP containers (.x.wav and lossless .x.flac preserving the harp chunk via flac --keep-foreign-metadata) unpack into core.audio_segments indexed by tstzrange.",
+    "GCS Autoclass note: Only standard-tier whitelisted recordings are crawled automatically; contact your data steward (e.g., ask Dan) to whitelist additional deployments for on-demand GCS crawling."
+  ],
+  "categories": [
+    {
+      "id": "platform-sensor",
+      "name": "Platform & Sensor",
+      "description": "Hydrophones, calibration curves, HARPs, SoundTraps, autonomous gliders, MARUs, and drifting buoys.",
+      "icon": "radio",
+      "order": 1,
+      "visible": true
+    },
+    {
+      "id": "mission-execution",
+      "name": "Mission Execution",
+      "description": "Field deployment, duty-cycle scheduling, vessel/cruise logs, GPS tracks, and Makara deployment registration.",
+      "icon": "compass",
+      "order": 2,
+      "visible": true
+    },
+    {
+      "id": "data-transfer-storage",
+      "name": "Data Transfer & Storage",
+      "description": "Deck offload, checksum verification, GCS bucket staging, and scheduled gcs_crawl container discovery.",
+      "icon": "hard-drive-download",
+      "order": 3,
+      "visible": true
+    },
+    {
+      "id": "pre-processing",
+      "name": "Pre-Processing",
+      "description": "Container unpacking (.hrp to .x.wav/.x.flac), decimation, channel demultiplexing, and core.audio_segments indexing.",
+      "icon": "sliders-horizontal",
+      "order": 4,
+      "visible": true
+    },
+    {
+      "id": "qaqc",
+      "name": "QAQC",
+      "description": "Clipping detection, clock-drift correction, self-noise audits, calibration checks, and reconcile.findings verification.",
+      "icon": "shield-check",
+      "order": 5,
+      "visible": true
+    },
+    {
+      "id": "process-raw-audio",
+      "name": "Process Raw Audio Data",
+      "description": "Calibrated broadband/hybrid millidecade SPL, LTSA generation, and spectral feature extraction.",
+      "icon": "waves",
+      "order": 6,
+      "visible": true
+    },
+    {
+      "id": "analysis-modeling",
+      "name": "Analysis & Modeling",
+      "description": "Automated call detectors, ML inference, effort/bin subsampling, human verification, and localization.",
+      "icon": "brain-circuit",
+      "order": 7,
+      "visible": true
+    },
+    {
+      "id": "archive-metadata",
+      "name": "Archive Data/Metadata",
+      "description": "PassivePacker packaging, NCEI archival submission, Makara sync, and sharing_scopes governance.",
+      "icon": "archive",
+      "order": 8,
+      "visible": true
+    },
+    {
+      "id": "management-products",
+      "name": "Management Products",
+      "description": "PACM presence summaries, stock assessment acoustic indices, and dynamic vessel mitigation alerts.",
+      "icon": "bar-chart-3",
+      "order": 9,
+      "visible": true
+    }
+  ],
+  "wishlistSeedItems": [
+    {
+      "id": "wish-das-fiber-ingest",
+      "title": "Distributed Acoustic Sensing (DAS) seafloor fiber-optic strain-to-pressure converter",
+      "request_type": "component",
+      "suggested_category": "Pre-Processing",
+      "submitted_by": "NWFSC Acoustics Working Group",
+      "created_at": "2026-10-14",
+      "upvotes": 14,
+      "comments": "Looking for a standardized step that converts HDF5 DAS waterfall strain rate channels into virtual hydrophone channels compatible with core.recording_channels and calibrated dB re 1 uPa estimates.",
+      "github_issue_label": "wishlist"
+    },
+    {
+      "id": "wish-beaked-whale-echolocation-mix",
+      "title": "End-to-end Mesoplodon & Ziphius click train classification + density estimation workflow",
+      "request_type": "workflow",
+      "suggested_category": "Analysis & Modeling",
+      "submitted_by": "PIFSC Cetacean Research Program",
+      "created_at": "2026-11-02",
+      "upvotes": 21,
+      "comments": "Would love a complete reference Mix connecting drifting buoy SoundTrap 384 kHz recordings through PAMGuard click detector, inter-click-interval species classifier, QAQC false-positive audit, and Cue-Counting density output.",
+      "github_issue_label": "wishlist"
+    },
+    {
+      "id": "wish-xflac-python-streaming-reader",
+      "title": "Cloud-native byte-range .x.flac subfile slicer for GCS without full container download",
+      "request_type": "component",
+      "suggested_category": "Data Transfer & Storage",
+      "submitted_by": "SWFSC Bioacoustics Lab",
+      "created_at": "2026-11-28",
+      "upvotes": 19,
+      "comments": "Need a Python/fsspec utility reading core.audio_segments byte offsets and harp subfile headers directly over HTTP range requests from GCS while preserving sample-exact parity with Triton xwav_read.",
+      "github_issue_label": "wishlist"
+    }
+  ]
+}

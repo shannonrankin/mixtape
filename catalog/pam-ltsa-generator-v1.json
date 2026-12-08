@@ -1,0 +1,43 @@
+{
+  "id": "pam-ltsa-generator-v1",
+  "short_name": "LTSA Generator",
+  "long_name": "Long-Term Spectral Average (LTSA) Matrix Computation",
+  "version": "1.3.0",
+  "category": "Process Raw Audio Data",
+  "status": "tested",
+  "description": "Generates compressed multi-month Long-Term Spectral Average spectrograms from WAV, XWAV, or XFLAC streams with byte-exact header parity.",
+  "keywords": ["LTSA", "spectrogram", "Triton", "xflac", "acoustic scene", "spectral average"],
+  "citations": ["https://doi.org/10.1121/1.2713726"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Input WAV, XWAV, or lossless XFLAC containers"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "ltsa_matrix",
+      "schema_path": "products.acoustic.ltsa_matrix",
+      "data_type": "application/x-hdf5",
+      "required": true,
+      "description": "Time-frequency averaged LTSA product (.ltsa / HDF5) for rapid analyst scanning"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clipping-check-v1", "qaqc-clock-drift-v1"],
+  "metadata": {
+    "submitted_by": "Scripps / SWFSC Bioacoustics",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Long-Term Spectral Averaging\nAverages successive Welch PSD slices (e.g., `5 s` time bins $\\times$ `100 Hz` or `1 Hz` frequency bins) across entire deployments.\n\n- Supports `.x.flac` via `xwav_hdrfile` + sample-index translation so LTSA matrices match `.x.wav` outputs byte-for-byte.",
+    "settings_files": ["ltsa_5s_100hz.yaml"],
+    "links": [
+      { "label": "Triton Acoustic Software", "url": "https://github.com/MarineBioAcousticsRC/Triton" }
+    ],
+    "image_url": null
+  }
+}

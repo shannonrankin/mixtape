@@ -1,0 +1,50 @@
+{
+  "id": "mgmt-pacm-presence-export-v1",
+  "short_name": "PACM & Management Summary",
+  "long_name": "Governance-Filtered PACM Cetacean Presence & Stock Assessment Product",
+  "version": "1.2.0",
+  "category": "Management Products",
+  "status": "tested",
+  "description": "Aggregates verified species detections and implied-negative effort into daily/hourly presence products strictly honoring core.sharing_scopes.",
+  "keywords": ["PACM", "stock assessment", "management", "cetacean presence", "sharing_scopes", "mitigation"],
+  "citations": ["https://doi.org/10.3389/fmars.2020.575267"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "verified_annotations",
+      "schema_path": "core.annotations.verified",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "required": true,
+      "description": "Verified species annotations with sharing_code governance"
+    },
+    {
+      "name": "makara_deployment",
+      "schema_path": "makara.deployments.record",
+      "data_type": "application/vnd.makara.deployment+json",
+      "required": false,
+      "description": "Deployment coordinates and steward organization metadata"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "pacm_presence_csv",
+      "schema_path": "products.management.pacm_presence",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Release-ready daily acoustic presence table filtered to release_pacm = true scopes"
+    }
+  ],
+  "linked_qaqc": ["qaqc-reconcile-containment-v1"],
+  "metadata": {
+    "submitted_by": "NEFSC / National PAM Management Synthesis",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Policy-Safe Management Synthesis\nEnforces `core.sharing_scopes.release_pacm = true` (`PACM_SUMMARY_ONLY` and `PUBLIC`) so `ORG_INTERNAL` and `PUBLIC_DATA_ONLY` records are never inadvertently exported to public presence maps.",
+    "settings_files": ["pacm_species_aggregation.yaml"],
+    "links": [
+      { "label": "Passive Acoustic Cetacean Map (PACM)", "url": "https://apps-nefsc.fisheries.noaa.gov/pacm" }
+    ],
+    "image_url": null
+  }
+}

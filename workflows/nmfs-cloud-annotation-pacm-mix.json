@@ -1,0 +1,138 @@
+{
+  "id": "nmfs-cloud-annotation-pacm-mix-v1",
+  "name": "NMFS Cloud Annotation DB v6 & PACM Governance Pipeline",
+  "version": "1.2.0",
+  "description": "Cloud-native workflow connecting Makara recording URIs through gcs_crawl, core.audio_segments & recording_channels unpacking, parallel Effort Bin sampling + Cetacean ML inference, Analyst verification, Reconcile QAQC, and PACM export.",
+  "author": "NMFS Cloud Annotation & Cetacean Ecology Group",
+  "created_at": "2026-11-20T16:30:00Z",
+  "updated_at": "2026-12-03T09:15:00Z",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "tags": ["NMFS Annotation DB", "Makara", "GCS", "ML Detection", "PACM", "core.annotations"],
+  "nodes": [
+    {
+      "node_id": "c-crawl-1",
+      "component_id": "transfer-anndb-gcs-crawler-v1",
+      "position": { "x": 60, "y": 240 }
+    },
+    {
+      "node_id": "c-unpack-2",
+      "component_id": "preproc-segment-channel-unpack-v1",
+      "position": { "x": 380, "y": 240 }
+    },
+    {
+      "node_id": "c-effort-3",
+      "component_id": "analysis-effort-bin-sampler-v1",
+      "position": { "x": 720, "y": 100 }
+    },
+    {
+      "node_id": "c-ml-4",
+      "component_id": "analysis-cetacean-ml-detector-v1",
+      "position": { "x": 720, "y": 340 }
+    },
+    {
+      "node_id": "c-verify-5",
+      "component_id": "analysis-annotation-verifier-v1",
+      "position": { "x": 1060, "y": 220 }
+    },
+    {
+      "node_id": "c-qaqc-6",
+      "component_id": "qaqc-reconcile-containment-v1",
+      "position": { "x": 1400, "y": 80 }
+    },
+    {
+      "node_id": "c-pacm-7",
+      "component_id": "mgmt-pacm-presence-export-v1",
+      "position": { "x": 1400, "y": 320 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "ce-1",
+      "source": "c-crawl-1",
+      "sourceHandle": "out:acoustic_files_inventory",
+      "target": "c-unpack-2",
+      "targetHandle": "in:acoustic_files_inventory"
+    },
+    {
+      "id": "ce-2",
+      "source": "c-unpack-2",
+      "sourceHandle": "out:recording_channels_timeline",
+      "target": "c-effort-3",
+      "targetHandle": "in:recording_channels_timeline"
+    },
+    {
+      "id": "ce-3",
+      "source": "c-unpack-2",
+      "sourceHandle": "out:audio_segments_stream",
+      "target": "c-ml-4",
+      "targetHandle": "in:audio_segments_stream"
+    },
+    {
+      "id": "ce-4",
+      "source": "c-unpack-2",
+      "sourceHandle": "out:recording_channels_timeline",
+      "target": "c-ml-4",
+      "targetHandle": "in:recording_channels_timeline"
+    },
+    {
+      "id": "ce-5",
+      "source": "c-effort-3",
+      "sourceHandle": "out:sampled_effort_bins",
+      "target": "c-verify-5",
+      "targetHandle": "in:sampled_effort_bins"
+    },
+    {
+      "id": "ce-6",
+      "source": "c-ml-4",
+      "sourceHandle": "out:candidate_detections",
+      "target": "c-verify-5",
+      "targetHandle": "in:candidate_detections"
+    },
+    {
+      "id": "ce-7",
+      "source": "c-unpack-2",
+      "sourceHandle": "out:recording_channels_timeline",
+      "target": "c-verify-5",
+      "targetHandle": "in:recording_channels_timeline"
+    },
+    {
+      "id": "ce-8",
+      "source": "c-unpack-2",
+      "sourceHandle": "out:audio_segments_stream",
+      "target": "c-qaqc-6",
+      "targetHandle": "in:audio_segments_stream"
+    },
+    {
+      "id": "ce-9",
+      "source": "c-verify-5",
+      "sourceHandle": "out:verified_annotations",
+      "target": "c-qaqc-6",
+      "targetHandle": "in:verified_annotations"
+    },
+    {
+      "id": "ce-10",
+      "source": "c-verify-5",
+      "sourceHandle": "out:verified_annotations",
+      "target": "c-pacm-7",
+      "targetHandle": "in:verified_annotations"
+    }
+  ],
+  "schema_mappings": [
+    {
+      "schema_path": "makara.recordings.recording_uri",
+      "dataset_variable": "makara.recordings.recording_uri",
+      "notes": "Enterprise GCS logical pointer per Makara recording"
+    },
+    {
+      "schema_path": "core.audio_segments.stream",
+      "dataset_variable": "core.audio_segments (tstzrange -> start_utc, end_utc)",
+      "notes": "GiST-indexed unpacked subfile/channel intervals"
+    },
+    {
+      "schema_path": "core.annotations.verified",
+      "dataset_variable": "core.annotations (partitioned by organization_code)",
+      "notes": "Verified detections linked strictly via recording_channel_id"
+    }
+  ]
+}

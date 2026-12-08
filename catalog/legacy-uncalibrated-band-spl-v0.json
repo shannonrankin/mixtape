@@ -1,0 +1,41 @@
+{
+  "id": "legacy-uncalibrated-band-spl-v0",
+  "short_name": "Legacy Uncalibrated Band Energy",
+  "long_name": "Deprecated Uncalibrated Octave-Band Energy Script (Pre-MANTA)",
+  "version": "0.9.4",
+  "category": "Process Raw Audio Data",
+  "status": "retired",
+  "description": "Retired legacy script computing relative dBFS band energy without hydrophone sensitivity curves. Superseded by Calibrated SPL (pam-calibrated-spl-v1).",
+  "keywords": ["legacy", "retired", "dBFS", "octave band"],
+  "citations": [],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Raw WAV recordings"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "spl_timeseries",
+      "schema_path": "products.acoustic.spl_netcdf",
+      "data_type": "application/x-netcdf",
+      "required": true,
+      "description": "Uncalibrated relative band energy NetCDF"
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "Historical Archive Maintainer",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#2"],
+    "readme_markdown": "> **RETIRED**: Retained only so historical workflows reproduce accurately. Please migrate new workflows to `pam-calibrated-spl-v1`.",
+    "settings_files": [],
+    "links": [],
+    "image_url": null
+  }
+}

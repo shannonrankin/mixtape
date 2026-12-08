@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-catalog-50: 14 165 233;
+  --color-catalog-100: 14 165 233;
+  --color-catalog-400: 14 165 233;
+  --color-catalog-500: 14 165 233;
+  --color-catalog-600: 14 165 233;
+  --color-catalog-700: 14 165 233;
+
+  --color-mix-50: 245 158 11;
+  --color-mix-100: 245 158 11;
+  --color-mix-400: 245 158 11;
+  --color-mix-500: 245 158 11;
+  --color-mix-600: 245 158 11;
+  --color-mix-700: 245 158 11;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+@layer base {
+  input,
+  select,
+  textarea {
+    @apply text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500;
+  }
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+/* React Flow Studio Customization */
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__controls {
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+}
+
+.dark .react-flow__controls-button {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border-bottom: 1px solid #1e293b !important;
+  fill: #e2e8f0 !important;
+}
+
+.dark .react-flow__controls-button:hover {
+  background: #1e293b !important;
+}
+
+.react-flow__minimap {
+  border-radius: 10px !important;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+}
+
+.react-flow__handle {
+  width: 11px !important;
+  height: 11px !important;
+  border-width: 2px !important;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.react-flow__handle:hover {
+  transform: scale(1.35);
+}

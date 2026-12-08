@@ -1,0 +1,168 @@
+{
+  "ruleset_id": "fair-open-science-default",
+  "version": "1.0.0",
+  "name": "MixTape FAIR & Structural Integrity Ruleset",
+  "description": "Local browser-executed preliminary audit rules evaluating Findable, Accessible, Interoperable, and Reproducible (FAIR) completeness plus workflow structural hygiene. Designed so maintainers can modify weights/rules or plug in custom ML scorers.",
+  "dimension_weights": {
+    "findable": 0.25,
+    "accessible": 0.2,
+    "interoperable": 0.3,
+    "reproducible": 0.25
+  },
+  "thresholds": {
+    "exemplary": 88,
+    "ready": 72,
+    "needs_attention": 50
+  },
+  "component_rules": [
+    {
+      "id": "F1-kebab-versioned-id",
+      "dimension": "findable",
+      "severity": "error",
+      "points": 15,
+      "check": "regex",
+      "field": "id",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)+-v[0-9]+$",
+      "title": "Persistent Versioned Identifier",
+      "message": "Component ID should use lowercase kebab-case ending with a version suffix (e.g., 'pam-calibrated-spl-v1').",
+      "recommendation": "Use a globally clear, version-suffixed kebab-case slug so forks and workflows can reference this component unambiguously."
+    },
+    {
+      "id": "F2-rich-description",
+      "dimension": "findable",
+      "severity": "warning",
+      "points": 10,
+      "check": "min_length",
+      "field": "description",
+      "min": 40,
+      "title": "Descriptive Abstract",
+      "message": "Summary description is shorter than 40 characters.",
+      "recommendation": "Provide a clear 1-2 sentence scientific summary explaining what physical or analytical transformation this step performs."
+    },
+    {
+      "id": "F3-discovery-keywords",
+      "dimension": "findable",
+      "severity": "warning",
+      "points": 10,
+      "check": "min_items",
+      "field": "keywords",
+      "min": 3,
+      "title": "Controlled & Domain Keywords",
+      "message": "Fewer than 3 discovery keywords provided.",
+      "recommendation": "Add at least 3 domain keywords (e.g., 'SPL', 'x.flac', 'Mysticete', 'QAQC') to improve Track Library searchability."
+    },
+    {
+      "id": "F4-citations-doi",
+      "dimension": "findable",
+      "severity": "info",
+      "points": 15,
+      "check": "min_items",
+      "field": "citations",
+      "min": 1,
+      "title": "Literature or Method Citation (DOI)",
+      "message": "No DOI or methodological citation listed.",
+      "recommendation": "Include at least one peer-reviewed DOI, Zenodo archive, or NOAA Technical Memorandum URL."
+    },
+    {
+      "id": "A1-repository-or-docs-link",
+      "dimension": "accessible",
+      "severity": "warning",
+      "points": 15,
+      "check": "min_items",
+      "field": "metadata.links",
+      "min": 1,
+      "title": "Accessible Code or Protocol Link",
+      "message": "No external repository, package, or protocol URL attached in metadata.links.",
+      "recommendation": "Link to an open GitHub/GitLab repository, PyPI/CRAN package, or public SOP document."
+    },
+    {
+      "id": "A2-contributor-attribution",
+      "dimension": "accessible",
+      "severity": "info",
+      "points": 10,
+      "check": "non_empty",
+      "field": "metadata.submitted_by",
+      "title": "Steward / Submitter Attribution",
+      "message": "metadata.submitted_by is empty.",
+      "recommendation": "Record the author, lab, or working group responsible for maintaining this component."
+    },
+    {
+      "id": "A3-lifecycle-status",
+      "dimension": "accessible",
+      "severity": "warning",
+      "points": 10,
+      "check": "allowed_values",
+      "field": "status",
+      "allowed": ["tested", "pilot", "draft"],
+      "title": "Active Maturity Status",
+      "message": "Component status is 'retired' or 'unknown'.",
+      "recommendation": "Prefer 'tested' or 'pilot' components for production scientific workflows; document replacements for retired tools."
+    },
+    {
+      "id": "I1-explicit-schema-version",
+      "dimension": "interoperable",
+      "severity": "error",
+      "points": 20,
+      "check": "both_present",
+      "fields": ["schema_ref", "schema_version"],
+      "title": "Explicit Schema Reference & Version",
+      "message": "Missing explicit schema_ref or schema_version.",
+      "recommendation": "Every component MUST declare both schema_ref and schema_version so historical workflows validate against the exact schema they were authored with."
+    },
+    {
+      "id": "I2-typed-io-contracts",
+      "dimension": "interoperable",
+      "severity": "error",
+      "points": 20,
+      "check": "io_ports_typed",
+      "title": "Typed Input/Output Schema Paths & MIME Types",
+      "message": "One or more inputs/outputs lack a schema_path or standard data_type.",
+      "recommendation": "Specify both schema_path (e.g., 'core.audio_segments.tstzrange') and data_type (e.g., 'audio/x-flac', 'application/x-netcdf') on every port."
+    },
+    {
+      "id": "R1-semver-version",
+      "dimension": "reproducible",
+      "severity": "warning",
+      "points": 10,
+      "check": "regex",
+      "field": "version",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.]+)?$",
+      "title": "Semantic Version (SemVer)",
+      "message": "Component version does not follow MAJOR.MINOR.PATCH semantic versioning.",
+      "recommendation": "Use semantic versioning (e.g., '1.0.0') to track breaking vs. backward-compatible parameter updates."
+    },
+    {
+      "id": "R2-methodology-readme",
+      "dimension": "reproducible",
+      "severity": "warning",
+      "points": 15,
+      "check": "min_length",
+      "field": "metadata.readme_markdown",
+      "min": 80,
+      "title": "Reproducible Methodology Documentation",
+      "message": "metadata.readme_markdown is missing or brief (< 80 chars).",
+      "recommendation": "Document key parameters, windowing/FFT assumptions, software versions, and known edge cases in Markdown."
+    },
+    {
+      "id": "R3-linked-qaqc-coverage",
+      "dimension": "reproducible",
+      "severity": "info",
+      "points": 10,
+      "check": "qaqc_recommended_for_processing",
+      "exempt_categories": ["QAQC", "Management Products"],
+      "title": "Linked QAQC Recommendations",
+      "message": "No linked_qaqc modules are declared for this processing/data step.",
+      "recommendation": "Link at least one complementary QAQC check (e.g., clipping, clock drift, calibration, or reconcile findings audit) to guide downstream users."
+    },
+    {
+      "id": "S1-credential-hygiene",
+      "dimension": "reproducible",
+      "severity": "error",
+      "points": 25,
+      "check": "no_embedded_secrets",
+      "title": "Zero Embedded Credentials or Secret Tokens",
+      "message": "Potential credential, private key, bearer token, or connection password pattern detected!",
+      "recommendation": "Remove all API keys, OAuth tokens, passwords, or private endpoints before sharing or submitting."
+    }
+  ]
+}

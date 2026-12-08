@@ -1,0 +1,157 @@
+{
+  "id": "noaa-harp-soundscape-ncei-mix-v1",
+  "name": "NOAA HARP Calibrated Soundscape & NCEI Archive Pipeline",
+  "version": "1.0.0",
+  "description": "Standardized end-to-end seafloor HARP workflow: sensor calibration -> Makara deployment -> lossless .x.flac containerization -> parallel QAQC + SPL + LTSA fan-out -> PassivePacker NCEI archival.",
+  "author": "NOAA PAM Soundscape Working Group",
+  "created_at": "2026-11-15T18:00:00Z",
+  "updated_at": "2026-12-01T12:00:00Z",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "tags": ["HARP", "SPL", "x.flac", "LTSA", "NCEI", "QAQC", "reference-mix"],
+  "nodes": [
+    {
+      "node_id": "n-sensor-1",
+      "component_id": "platform-harp-hydrophone-v1",
+      "position": { "x": 60, "y": 180 }
+    },
+    {
+      "node_id": "n-mission-2",
+      "component_id": "mission-stationary-mooring-v1",
+      "position": { "x": 380, "y": 280 }
+    },
+    {
+      "node_id": "n-xflac-3",
+      "component_id": "preproc-hrp-to-xflac-v1",
+      "position": { "x": 700, "y": 280 }
+    },
+    {
+      "node_id": "n-qaqc-clip-4",
+      "component_id": "qaqc-clipping-check-v1",
+      "position": { "x": 1040, "y": 60 }
+    },
+    {
+      "node_id": "n-qaqc-clock-5",
+      "component_id": "qaqc-clock-drift-v1",
+      "position": { "x": 1040, "y": 220 }
+    },
+    {
+      "node_id": "n-spl-6",
+      "component_id": "pam-calibrated-spl-v1",
+      "position": { "x": 1040, "y": 400 }
+    },
+    {
+      "node_id": "n-ltsa-7",
+      "component_id": "pam-ltsa-generator-v1",
+      "position": { "x": 1040, "y": 580 }
+    },
+    {
+      "node_id": "n-archive-8",
+      "component_id": "archive-passivepacker-ncei-v1",
+      "position": { "x": 1400, "y": 280 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-1",
+      "source": "n-sensor-1",
+      "sourceHandle": "out:platform_spec",
+      "target": "n-mission-2",
+      "targetHandle": "in:platform_spec"
+    },
+    {
+      "id": "e-2",
+      "source": "n-mission-2",
+      "sourceHandle": "out:raw_hrp_offload",
+      "target": "n-xflac-3",
+      "targetHandle": "in:raw_hrp_offload"
+    },
+    {
+      "id": "e-3",
+      "source": "n-mission-2",
+      "sourceHandle": "out:mission_field_log",
+      "target": "n-xflac-3",
+      "targetHandle": "in:mission_field_log"
+    },
+    {
+      "id": "e-4",
+      "source": "n-xflac-3",
+      "sourceHandle": "out:raw_acoustic_files",
+      "target": "n-qaqc-clip-4",
+      "targetHandle": "in:raw_acoustic_files"
+    },
+    {
+      "id": "e-5",
+      "source": "n-xflac-3",
+      "sourceHandle": "out:raw_acoustic_files",
+      "target": "n-qaqc-clock-5",
+      "targetHandle": "in:raw_acoustic_files"
+    },
+    {
+      "id": "e-6",
+      "source": "n-mission-2",
+      "sourceHandle": "out:mission_field_log",
+      "target": "n-qaqc-clock-5",
+      "targetHandle": "in:mission_field_log"
+    },
+    {
+      "id": "e-7",
+      "source": "n-xflac-3",
+      "sourceHandle": "out:raw_acoustic_files",
+      "target": "n-spl-6",
+      "targetHandle": "in:raw_acoustic_files"
+    },
+    {
+      "id": "e-8",
+      "source": "n-sensor-1",
+      "sourceHandle": "out:calibration_curve",
+      "target": "n-spl-6",
+      "targetHandle": "in:calibration_curve"
+    },
+    {
+      "id": "e-9",
+      "source": "n-xflac-3",
+      "sourceHandle": "out:raw_acoustic_files",
+      "target": "n-ltsa-7",
+      "targetHandle": "in:raw_acoustic_files"
+    },
+    {
+      "id": "e-10",
+      "source": "n-mission-2",
+      "sourceHandle": "out:makara_deployment",
+      "target": "n-archive-8",
+      "targetHandle": "in:makara_deployment"
+    },
+    {
+      "id": "e-11",
+      "source": "n-spl-6",
+      "sourceHandle": "out:spl_timeseries",
+      "target": "n-archive-8",
+      "targetHandle": "in:spl_timeseries"
+    },
+    {
+      "id": "e-12",
+      "source": "n-qaqc-clip-4",
+      "sourceHandle": "out:signal_qaqc_report",
+      "target": "n-archive-8",
+      "targetHandle": "in:signal_qaqc_report"
+    }
+  ],
+  "schema_mappings": [
+    {
+      "schema_path": "instrument.hydrophone.sensitivity_curve",
+      "dataset_variable": "gs://noaa-pam-public-sample/calibrations/HARP_TF_894.json",
+      "notes": "Pre-deployment full-band hydrophone transfer function"
+    },
+    {
+      "schema_path": "deployment.audio.raw_wav",
+      "dataset_variable": "gs://noaa-pam-public-sample/deployments/SOCAL_H_72/*.x.flac",
+      "notes": "Lossless foreign-metadata verified .x.flac subfile containers"
+    },
+    {
+      "schema_path": "products.acoustic.spl_netcdf",
+      "dataset_variable": "outputs/SOCAL_H_72_hybrid_millidecade_spl.nc",
+      "notes": "ISO/MANTA NetCDF4 output path"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "noaa-pam-schema",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "2.0.0",
+  "name": "NOAA PAM & NMFS Cloud Annotation Database Schema (v2.0 Next-Gen Draft)",
+  "organization": "NOAA Fisheries — Passive Acoustic Monitoring National Program",
+  "description": "Draft v2.0 schema introducing strict multi-hydrophone 3D localization tracks and mandatory NetCDF-CF 1.11 soundscape attributes. Provided to verify cross-version workflow schema compatibility checks.",
+  "documentation_url": "https://anndb-frontend-app-948464146942.us-east4.run.app/",
+  "namespaces": [
+    { "name": "instrument", "description": "Calibrated multi-element array and sensor configurations." },
+    { "name": "deployment", "description": "Deployment logs and lossless container streams." },
+    { "name": "core", "description": "Core cloud tables with v2 3D localization extensions." },
+    { "name": "products", "description": "CF-1.11 compliant acoustic and management products." }
+  ],
+  "fields": [
+    {
+      "path": "instrument.hydrophone.sensitivity_curve",
+      "namespace": "instrument",
+      "table": "hydrophone_calibration_v2",
+      "column": "complex_transfer_function",
+      "data_type": "application/json",
+      "sql_type": "jsonb",
+      "required": true,
+      "description": "Phase + magnitude frequency transfer function."
+    },
+    {
+      "path": "deployment.audio.xflac_container",
+      "namespace": "deployment",
+      "table": "compressed_audio_stream",
+      "column": "xflac_container",
+      "data_type": "audio/x-flac",
+      "sql_type": "text",
+      "required": true,
+      "description": "v2 mandates lossless .x.flac / .flac containers (uncompressed raw_wav deprecated in v2)."
+    },
+    {
+      "path": "core.audio_segments.stream",
+      "namespace": "core",
+      "table": "core.audio_segments",
+      "column": "tstzrange, sample_rate_hz",
+      "data_type": "application/vnd.nmfs.audio-segments+json",
+      "sql_type": "core.audio_segments",
+      "required": true,
+      "description": "Unpacked audio segment metadata."
+    },
+    {
+      "path": "core.annotations.verified",
+      "namespace": "core",
+      "table": "core.annotations",
+      "column": "recording_channel_id, call_type_code, label_code, tstzrange",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "sql_type": "core.annotations",
+      "required": true,
+      "description": "Verified annotations with mandatory uncertainty bounds."
+    },
+    {
+      "path": "core.localization.tracks_3d",
+      "namespace": "core",
+      "table": "core.localization_tracks",
+      "column": "annotation_id, geom_3d, covariance_matrix",
+      "data_type": "application/geo+json",
+      "sql_type": "geometry(PointZ, 4326)",
+      "required": false,
+      "description": "3D animal localization estimates from synchronized hydrophone arrays."
+    },
+    {
+      "path": "products.acoustic.spl_cf_zarr",
+      "namespace": "products",
+      "table": "spl_zarr_store",
+      "column": "spl_cf_zarr",
+      "data_type": "application/vnd.zarr",
+      "sql_type": "gs:// zarr store",
+      "required": true,
+      "description": "Cloud-optimized Zarr v3 hybrid millidecade soundscape cube (replaces spl_netcdf in v2.0.0)."
+    }
+  ]
+}

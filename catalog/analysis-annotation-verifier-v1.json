@@ -1,0 +1,57 @@
+{
+  "id": "analysis-annotation-verifier-v1",
+  "short_name": "Analyst Annotation Verifier",
+  "long_name": "Interactive Raven / PAMGuard / Annomate Detection Verification",
+  "version": "1.4.0",
+  "category": "Analysis & Modeling",
+  "status": "tested",
+  "description": "Adjudicates candidate detections and effort bins into verified YES / NO / MAYBE / PROTOCOL_* annotations with explicit sharing_scopes governance.",
+  "keywords": ["annotations", "Raven Pro", "verification", "sharing_scopes", "makara.call_types", "polygon"],
+  "citations": ["https://anndb-frontend-app-948464146942.us-east4.run.app/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "candidate_detections",
+      "schema_path": "core.annotations.candidates",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "required": false,
+      "description": "Automated detector candidate boxes"
+    },
+    {
+      "name": "sampled_effort_bins",
+      "schema_path": "core.effort.sampled_bins",
+      "data_type": "application/vnd.nmfs.effort-bins+json",
+      "required": false,
+      "description": "Structured temporal effort bins"
+    },
+    {
+      "name": "recording_channels_timeline",
+      "schema_path": "core.recording_channels.timeline",
+      "data_type": "application/vnd.nmfs.recording-channels+json",
+      "required": true,
+      "description": "Target recording_channel_id timeline"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "verified_annotations",
+      "schema_path": "core.annotations.verified",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "required": true,
+      "description": "Curated core.annotations rows with verified label_code, analyst ID, optional 2D contour polygon, and sharing_code"
+    }
+  ],
+  "linked_qaqc": ["qaqc-reconcile-containment-v1"],
+  "metadata": {
+    "submitted_by": "NOAA Fisheries National PAM Analysts",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Authoritative Annotation Adjudication\nHarmonizes Raven selection tables, PAMGuard SQLite detections, and Triton logs into `core.annotations`:\n\n- **Labels**: `YES`, `NO`, `MAYBE`, `PROTOCOL_YES`, `PROTOCOL_NO`, `PROTOCOL_MAYBE`.\n- **Sharing Governance**: Assigns `ORG_INTERNAL` (default), `NOAA_INTERNAL`, `PACM_SUMMARY_ONLY`, `PUBLIC_DATA_ONLY`, or `PUBLIC`.\n- **UI Abstraction**: Displays GiST `tstzrange` cleanly as UTC `start_time` / `end_time` for analysts.",
+    "settings_files": ["makara_call_type_crosswalk.json"],
+    "links": [
+      { "label": "NMFS Annotation DB Interactive ERD", "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/" }
+    ],
+    "image_url": null
+  }
+}

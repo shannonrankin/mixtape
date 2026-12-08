@@ -1,0 +1,43 @@
+{
+  "id": "analysis-effort-bin-sampler-v1",
+  "short_name": "Effort & Bin Subsampler",
+  "long_name": "Stratified Temporal Effort & core.bins Protocol Designer",
+  "version": "1.0.0",
+  "category": "Analysis & Modeling",
+  "status": "tested",
+  "description": "Generates randomized or diel-stratified temporal analysis bins (core.bins) and binds effort assumptions (core.effort_procedures) for unbiased call studies and ML training.",
+  "keywords": ["effort", "core.bins", "subsampling", "ML training", "IMPLIED_NEGATIVE", "tstzrange"],
+  "citations": ["https://anndb-frontend-app-948464146942.us-east4.run.app/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "recording_channels_timeline",
+      "schema_path": "core.recording_channels.timeline",
+      "data_type": "application/vnd.nmfs.recording-channels+json",
+      "required": true,
+      "description": "Logical recording_channels timeline to partition into analysis bins"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "sampled_effort_bins",
+      "schema_path": "core.effort.sampled_bins",
+      "data_type": "application/vnd.nmfs.effort-bins+json",
+      "required": true,
+      "description": "Populated core.bins, core.effort, and core.effort_procedures rows"
+    }
+  ],
+  "linked_qaqc": ["qaqc-reconcile-containment-v1"],
+  "metadata": {
+    "submitted_by": "NMFS Cetacean Assessment & ML Working Group",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Structured Effort & Negative-Space Governance\nPopulates `core.effort` -> `core.bins_effort` -> `core.bins` (`tstzrange`) alongside `core.effort_procedures`:\n\n- Explicitly records `call_type_code`, `effproc_type_code`, and `effproc_assumption_code`.\n- Governs implied absence across reviewed bins via `sharing_negatives_code`.",
+    "settings_files": ["stratified_diel_effort.json"],
+    "links": [
+      { "label": "NMFS Annotation DB Effort Model", "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/" }
+    ],
+    "image_url": null
+  }
+}

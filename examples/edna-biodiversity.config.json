@@ -1,0 +1,115 @@
+{
+  "templateVersion": "1.0.0",
+  "branding": {
+    "appName": "MixTape",
+    "domainTitle": "Marine eDNA & Metabarcoding Commons",
+    "tagline": "FAIR Environmental Genomics Workflow Builder & Amplicon Schema Mapper",
+    "organization": "Open Ocean Genomics Collective",
+    "logoIcon": "dna",
+    "panels": {
+      "catalog": {
+        "title": "Assay Catalog",
+        "subtitle": "The Track Library",
+        "accentName": "Deep Violet",
+        "accentRgb": "139 92 246",
+        "accentHex": "#8b5cf6"
+      },
+      "studio": {
+        "title": "Pipeline Canvas",
+        "subtitle": "The Studio"
+      },
+      "mix": {
+        "title": "My Protocol Mix",
+        "subtitle": "Workflow",
+        "accentName": "Coral & Emerald",
+        "accentRgb": "16 185 129",
+        "accentHex": "#10b981",
+        "secondaryHex": "#f43f5e"
+      }
+    }
+  },
+  "repository": {
+    "owner": "open-edna-commons",
+    "repo": "mixtape-edna",
+    "branch": "main",
+    "issuesUrl": "https://github.com/open-edna-commons/mixtape-edna/issues",
+    "discussionsUrl": "https://github.com/open-edna-commons/mixtape-edna/discussions"
+  },
+  "features": {
+    "enableRatingsAndReviews": false,
+    "enableCloudDryRun": true,
+    "enableWishlist": true,
+    "enableLocalCategoryCustomization": true,
+    "promptExitReviewOnUnsavedChanges": true
+  },
+  "defaults": {
+    "schemaRef": "miuvig-edna-schema",
+    "schemaVersion": "2.1.0",
+    "reviewRulesPath": "review-rules/default-rules.json"
+  },
+  "domainResources": [
+    {
+      "label": "FAIR eDNA / Darwin Core Extension",
+      "url": "https://fair-edna.github.io/",
+      "description": "Minimum information checklists and Darwin Core mappings for environmental DNA workflows."
+    }
+  ],
+  "domainNotes": [
+    "Example non-NOAA configuration demonstrating zero-code domain re-theming and category re-scoping by swapping mixtape.config.json."
+  ],
+  "categories": [
+    {
+      "id": "water-sampling",
+      "name": "Water Sampling & Filtration",
+      "description": "Niskin rosette casts, autonomous eDNA samplers, filter pore specs, and preservation buffers.",
+      "icon": "droplets",
+      "order": 1,
+      "visible": true
+    },
+    {
+      "id": "extraction-pcr",
+      "name": "DNA Extraction & PCR",
+      "description": "Extraction kits, 12S/16S/COI primer sets, thermocycling profiles, and library indexing.",
+      "icon": "flask-conical",
+      "order": 2,
+      "visible": true
+    },
+    {
+      "id": "qaqc-controls",
+      "name": "QAQC",
+      "description": "Field blanks, extraction negatives, mock community spike-ins, and chimera removal.",
+      "icon": "shield-check",
+      "order": 3,
+      "visible": true
+    },
+    {
+      "id": "bioinformatics",
+      "name": "Amplicon Bioinformatics",
+      "description": "Cutadapt primer trimming, DADA2 ASV denoising, and LULU post-clustering curation.",
+      "icon": "cpu",
+      "order": 4,
+      "visible": true
+    },
+    {
+      "id": "taxonomy-archive",
+      "name": "Taxonomic Assignment & OBIS Archive",
+      "description": "BLAST/RDP reference databases, WoRMS TSN harmonization, and NCBI SRA / OBIS submission.",
+      "icon": "database",
+      "order": 5,
+      "visible": true
+    }
+  ],
+  "wishlistSeedItems": [
+    {
+      "id": "wish-edna-decontam",
+      "title": "Automated R decontam prevalence + frequency wrapper with plate-layout heatmap",
+      "request_type": "component",
+      "suggested_category": "QAQC",
+      "submitted_by": "Pelagic eDNA Lab",
+      "created_at": "2026-09-19",
+      "upvotes": 9,
+      "comments": "Standardized negative-control decontamination step outputting Darwin Core occurrence remarks.",
+      "github_issue_label": "wishlist"
+    }
+  ]
+}

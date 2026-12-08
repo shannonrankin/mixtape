@@ -1,0 +1,50 @@
+{
+  "id": "preproc-segment-channel-unpack-v1",
+  "short_name": "Segment & Channel Unpacker",
+  "long_name": "Physical Audio Segment & Logical Recording Channel Indexer",
+  "version": "6.0.0",
+  "category": "Pre-Processing",
+  "status": "tested",
+  "description": "Unpacks multi-segment (.x.wav/.x.flac) and multi-channel containers into core.audio_segments and maps continuous timelines onto core.recording_channels.",
+  "keywords": ["core.audio_segments", "core.recording_channels", "tstzrange", "MARU", "AURAL", "HARP"],
+  "citations": ["https://anndb-frontend-app-948464146942.us-east4.run.app/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "acoustic_files_inventory",
+      "schema_path": "core.acoustic_files.inventory",
+      "data_type": "application/vnd.nmfs.acoustic-files+json",
+      "required": true,
+      "description": "Discovered GCS acoustic containers from core.acoustic_files"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "audio_segments_stream",
+      "schema_path": "core.audio_segments.stream",
+      "data_type": "application/vnd.nmfs.audio-segments+json",
+      "required": true,
+      "description": "Unpacked (subfile_index, file_channel) streams with GiST-indexed tstzrange and byte offsets"
+    },
+    {
+      "name": "recording_channels_timeline",
+      "schema_path": "core.recording_channels.timeline",
+      "data_type": "application/vnd.nmfs.recording-channels+json",
+      "required": true,
+      "description": "Zero-based logical recording_channels linking physical files to downstream annotations"
+    }
+  ],
+  "linked_qaqc": ["qaqc-reconcile-containment-v1"],
+  "metadata": {
+    "submitted_by": "NMFS Enterprise Annotation DB Team",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Why `acoustic_files`, `audio_segments`, and `recording_channels` Are Distinct\n- **HARP `.x.wav` / `.x.flac`**: A single physical container holds hundreds of discrete duty-cycled `audio_segments`.\n- **AFSC AURALs**: Continuous streams split across sequential files so a single whale call can span file boundaries.\n- **NEFSC MARUs**: Multi-channel files where each channel corresponds to a distinct logical element/deployment.\n\n`core.recording_channels` provides the clean relational bridge (`recording_channel_id`) for all downstream `core.annotations`.",
+    "settings_files": ["channel_mapping_rules.json"],
+    "links": [
+      { "label": "NMFS Annotation DB Schema v6", "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/" }
+    ],
+    "image_url": null
+  }
+}

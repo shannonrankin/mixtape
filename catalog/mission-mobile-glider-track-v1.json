@@ -1,0 +1,57 @@
+{
+  "id": "mission-mobile-glider-track-v1",
+  "short_name": "Mobile Trackline Mission",
+  "long_name": "Autonomous Glider / Buoy Navigation & PostGIS Track Logger",
+  "version": "1.0.0",
+  "category": "Mission Execution",
+  "status": "tested",
+  "description": "Synchronizes Iridium GPS surfacing fixes, dive CTD profiles, and mobile acoustic recordings into makara.tracks and makara.track_positions.",
+  "keywords": ["trackline", "PostGIS", "glider", "buoy", "GPS", "makara.track_positions"],
+  "citations": ["https://doi.org/10.3389/fmars.2022.874211"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "platform_spec",
+      "schema_path": "instrument.platform.config_spec",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Mobile platform configuration"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "makara_deployment",
+      "schema_path": "makara.deployments.record",
+      "data_type": "application/vnd.makara.deployment+json",
+      "required": true,
+      "description": "Mobile deployment record in makara.deployments"
+    },
+    {
+      "name": "track_positions",
+      "schema_path": "makara.tracks.track_positions",
+      "data_type": "application/geo+json",
+      "required": true,
+      "description": "WGS84 geography(Point, 4326) time-stamped positions, speed_knots, and depth_m"
+    },
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Recovered mobile SoundTrap / glider WAV or FLAC files"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clock-drift-v1"],
+  "metadata": {
+    "submitted_by": "NEFSC & SWFSC Glider Programs",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Mobile Platform Trackline Ingestion\nInterpolates dead-reckoned underwater dive positions between GPS surfacings and formats `makara.track_positions` (`geography(Point, 4326)`) indexed with PostGIS GiST.",
+    "settings_files": ["glider_track_interp.yaml"],
+    "links": [
+      { "label": "IOOS Glider DAC", "url": "https://gliders.ioos.us/" }
+    ],
+    "image_url": null
+  }
+}

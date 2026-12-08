@@ -1,0 +1,50 @@
+{
+  "id": "qaqc-reconcile-containment-v1",
+  "short_name": "Reconcile & Containment QAQC",
+  "long_name": "NMFS Cloud Temporal Containment & Reconcile Findings Audit",
+  "version": "1.2.0",
+  "category": "QAQC",
+  "status": "tested",
+  "description": "Audits tstzrange temporal containment across recording_channels, audio_segments, bins, and annotations against reconcile.findings rules.",
+  "keywords": ["QAQC", "reconcile", "tstzrange", "PostGIS", "NMFS Annotation DB", "integrity"],
+  "citations": ["https://anndb-frontend-app-948464146942.us-east4.run.app/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "audio_segments_stream",
+      "schema_path": "core.audio_segments.stream",
+      "data_type": "application/vnd.nmfs.audio-segments+json",
+      "required": true,
+      "description": "Unpacked physical audio segment tstzrange intervals"
+    },
+    {
+      "name": "verified_annotations",
+      "schema_path": "core.annotations.verified",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "required": false,
+      "description": "Annotations to check for recording_channel_id containment and audio overlap"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "reconcile_findings",
+      "schema_path": "reconcile.findings.audit_report",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Deterministic finding keys (audio_segment_outside_channel_range, annotation_without_audio_segment, etc.)"
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "NMFS Enterprise Annotation DB Team",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#31"],
+    "readme_markdown": "### Triggerless Bulk Integrity Contract\nMirrors the `internal_sync` reconciliation checks in the NMFS Acoustic Annotation DB v6:\n\n- `audio_segment_outside_channel_range`: Ensures `audio_segments.tstzrange <@ recording_channels.tstzrange`.\n- `annotation_outside_channel_range`: Ensures `annotations.tstzrange <@ recording_channels.tstzrange`.\n- `annotation_without_audio_segment`: Confirms every annotation overlaps physical audio segments.\n- `inconsistent_core_audio_properties`: Verifies uniform sample rate and bit depth across segments.",
+    "settings_files": ["reconcile_finding_codes.json"],
+    "links": [
+      { "label": "NMFS Annotation DB Interactive ERD", "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/" }
+    ],
+    "image_url": null
+  }
+}

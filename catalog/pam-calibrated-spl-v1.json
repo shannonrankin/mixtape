@@ -1,0 +1,54 @@
+{
+  "id": "pam-calibrated-spl-v1",
+  "short_name": "Calibrated SPL",
+  "long_name": "Calibrated Sound Pressure Level Calculation",
+  "version": "1.0.0",
+  "category": "Process Raw Audio Data",
+  "status": "tested",
+  "description": "Computes calibrated broadband, third-octave, and hybrid millidecade sound pressure levels (dB re 1 uPa) from raw or lossless hydrophone audio.",
+  "keywords": ["SPL", "calibration", "passive acoustics", "dB re 1 uPa", "MANTA", "PyPAM"],
+  "citations": [
+    "https://doi.org/10.3389/fmars.2021.750565",
+    "https://doi.org/10.1121/10.0005108"
+  ],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Uncompressed calibrated WAV/XWAV or lossless XFLAC recordings"
+    },
+    {
+      "name": "calibration_curve",
+      "schema_path": "instrument.hydrophone.sensitivity_curve",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Frequency-dependent hydrophone sensitivity and preamp transfer function"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "spl_timeseries",
+      "schema_path": "products.acoustic.spl_netcdf",
+      "data_type": "application/x-netcdf",
+      "required": true,
+      "description": "Time-stamped ISO/MANTA-compliant calibrated SPL metrics in NetCDF4"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clipping-check-v1", "qaqc-clock-drift-v1"],
+  "metadata": {
+    "submitted_by": "NOAA PAM Soundscape Working Group",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#12", "#28"],
+    "readme_markdown": "### Methodology Overview\nComputes calibrated Sound Pressure Levels ($L_p$, dB re $1\\,\\mu\\text{Pa}$) across standard broadband, decidecade (third-octave), and hybrid millidecade frequency bands.\n\n- **Windowing**: 1-second Hann window, 50% overlap, aggregated to 1-minute percentiles ($L_{5}, L_{25}, L_{50}, L_{75}, L_{95}$) and RMS mean.\n- **Calibration Application**: Applies complex or magnitude transfer function interpolated onto FFT bin centers prior to band integration.\n- **Container Support**: Reads standard `.wav`, `.flac`, `.x.wav`, and `.x.flac` containers.",
+    "settings_files": ["default_spl_config.yaml", "manta_hybrid_millidecade_bands.json"],
+    "links": [
+      { "label": "PyPAM / MANTA Soundscape Docs", "url": "https://github.com/noaa-fisheries-pam/mixtape" },
+      { "label": "ISO 18405 Underwater Acoustics Terminology", "url": "https://www.iso.org/standard/62406.html" }
+    ],
+    "image_url": null
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "glider-survey-audit-demo-v1",
+  "name": "Autonomous Glider Acoustic Survey (Audit & QAQC Demo)",
+  "version": "0.9.0",
+  "description": "Mobile glider survey workflow demonstrating MixTape's live I/O compatibility validation and missing-QAQC audit recommendations.",
+  "author": "Autonomous PAM Field Team",
+  "created_at": "2026-11-29T11:00:00Z",
+  "updated_at": "2026-12-05T14:20:00Z",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "tags": ["glider", "mobile PAM", "audit-demo", "SPL"],
+  "nodes": [
+    {
+      "node_id": "g-sensor-1",
+      "component_id": "platform-slocum-glider-pam-v1",
+      "position": { "x": 80, "y": 180 }
+    },
+    {
+      "node_id": "g-mission-2",
+      "component_id": "mission-mobile-glider-track-v1",
+      "position": { "x": 420, "y": 260 }
+    },
+    {
+      "node_id": "g-spl-3",
+      "component_id": "pam-calibrated-spl-v1",
+      "position": { "x": 780, "y": 180 }
+    },
+    {
+      "node_id": "g-gcs-4",
+      "component_id": "transfer-gcs-autoclass-sync-v1",
+      "position": { "x": 780, "y": 420 }
+    }
+  ],
+  "edges": [
+    {
+      "id": "ge-1",
+      "source": "g-sensor-1",
+      "sourceHandle": "out:platform_spec",
+      "target": "g-mission-2",
+      "targetHandle": "in:platform_spec"
+    },
+    {
+      "id": "ge-2",
+      "source": "g-sensor-1",
+      "sourceHandle": "out:calibration_curve",
+      "target": "g-spl-3",
+      "targetHandle": "in:calibration_curve"
+    },
+    {
+      "id": "ge-3",
+      "source": "g-mission-2",
+      "sourceHandle": "out:raw_acoustic_files",
+      "target": "g-spl-3",
+      "targetHandle": "in:raw_acoustic_files"
+    },
+    {
+      "id": "ge-4",
+      "source": "g-mission-2",
+      "sourceHandle": "out:raw_acoustic_files",
+      "target": "g-gcs-4",
+      "targetHandle": "in:raw_acoustic_files"
+    },
+    {
+      "id": "ge-5",
+      "source": "g-mission-2",
+      "sourceHandle": "out:makara_deployment",
+      "target": "g-gcs-4",
+      "targetHandle": "in:makara_deployment"
+    }
+  ],
+  "schema_mappings": []
+}

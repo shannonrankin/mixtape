@@ -1,0 +1,45 @@
+{
+  "id": "miuvig-edna-schema",
+  "schema_ref": "miuvig-edna-schema",
+  "schema_version": "2.1.0",
+  "name": "FAIR Marine eDNA & Darwin Core Amplicon Schema",
+  "organization": "Open Ocean Genomics Collective",
+  "description": "Sample non-NOAA community schema demonstrating template portability across scientific disciplines.",
+  "namespaces": [
+    { "name": "sample", "description": "Field water filtration and negative controls." },
+    { "name": "sequencing", "description": "Demultiplexed FASTQ amplicon reads." },
+    { "name": "taxonomy", "description": "ASV tables and Darwin Core occurrences." }
+  ],
+  "fields": [
+    {
+      "path": "sample.water.filter_metadata",
+      "namespace": "sample",
+      "table": "field_samples",
+      "column": "filter_id, volume_ml, depth_m, lat, lon",
+      "data_type": "application/json",
+      "sql_type": "jsonb",
+      "required": true,
+      "description": "Water filtration volume, pore size, and station coordinates."
+    },
+    {
+      "path": "sequencing.reads.paired_fastq",
+      "namespace": "sequencing",
+      "table": "raw_reads",
+      "column": "r1_uri, r2_uri",
+      "data_type": "application/gzip",
+      "sql_type": "text",
+      "required": true,
+      "description": "Paired-end Illumina/Nanopore FASTQ.gz amplicon files."
+    },
+    {
+      "path": "taxonomy.asv.occurrence_dwc",
+      "namespace": "taxonomy",
+      "table": "dwc_occurrences",
+      "column": "scientificNameID, organismQuantity, identificationRemarks",
+      "data_type": "text/csv",
+      "sql_type": "dwc_table",
+      "required": true,
+      "description": "Darwin Core eDNA occurrence table ready for OBIS ingestion."
+    }
+  ]
+}

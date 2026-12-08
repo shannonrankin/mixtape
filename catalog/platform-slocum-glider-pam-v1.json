@@ -1,0 +1,42 @@
+{
+  "id": "platform-slocum-glider-pam-v1",
+  "short_name": "Glider / Drifting Buoy PAM",
+  "long_name": "Autonomous Glider & Drifting Acoustic Buoy Sensor Package",
+  "version": "1.1.0",
+  "category": "Platform & Sensor",
+  "status": "pilot",
+  "description": "Configures mobile autonomous platforms (Slocum/Seaglider, DASBR drifting buoys) with integrated hydrophones and flow-noise isolation.",
+  "keywords": ["glider", "DASBR", "drifting buoy", "autonomous", "mobile PAM", "SoundTrap"],
+  "citations": ["https://doi.org/10.1121/10.0001389"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "calibration_curve",
+      "schema_path": "instrument.hydrophone.sensitivity_curve",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Calibrated mobile hydrophone sensitivity curve"
+    },
+    {
+      "name": "platform_spec",
+      "schema_path": "instrument.platform.config_spec",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Mobile platform sensor mounting, buoyancy pump masking flags, and channel spec"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clipping-check-v1"],
+  "metadata": {
+    "submitted_by": "SWFSC Autonomous Acoustic Survey Lab",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#19"],
+    "readme_markdown": "### Mobile Platform Sensor Configuration\nDocuments sensor geometry and self-noise sources unique to mobile platforms:\n\n- Buoyancy engine, pitch motor, and altimeter acoustic interference bands.\n- Catenary suspension decoupling specs for Drifting Acoustic Spar Buoy Recorders (DASBRs).",
+    "settings_files": ["glider_sensor_profile.yaml"],
+    "links": [
+      { "label": "SWFSC DASBR Methods", "url": "https://github.com/SWFSC" }
+    ],
+    "image_url": null
+  }
+}

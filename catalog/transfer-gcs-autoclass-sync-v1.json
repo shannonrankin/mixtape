@@ -1,0 +1,50 @@
+{
+  "id": "transfer-gcs-autoclass-sync-v1",
+  "short_name": "GCS Cloud Staging",
+  "long_name": "Checksummed GCS Bucket Staging & Makara Recording URI Binding",
+  "version": "1.0.0",
+  "category": "Data Transfer & Storage",
+  "status": "tested",
+  "description": "Uploads verified acoustic containers (.wav, .flac, .x.wav, .x.flac) to enterprise Google Cloud Storage with CRC32C validation and updates makara.recordings.recording_uri.",
+  "keywords": ["GCS", "cloud storage", "rclone", "CRC32C", "Makara", "recording_uri", "Autoclass"],
+  "citations": ["https://anndb-frontend-app-948464146942.us-east4.run.app/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Local verified WAV/FLAC/XWAV/XFLAC files ready for cloud transfer"
+    },
+    {
+      "name": "makara_deployment",
+      "schema_path": "makara.deployments.record",
+      "data_type": "application/vnd.makara.deployment+json",
+      "required": true,
+      "description": "Parent Makara deployment record"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "recording_uri_pointer",
+      "schema_path": "makara.recordings.recording_uri",
+      "data_type": "text/uri-list",
+      "required": true,
+      "description": "Registered gs:// bucket prefix and calibration_uri in makara.recordings"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clock-drift-v1"],
+  "metadata": {
+    "submitted_by": "NOAA NMFS Cloud PAM Infrastructure",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Enterprise GCS Staging & Autoclass Considerations\nTransfers acoustic collections using end-to-end CRC32C verification (`rclone` / `gcloud storage`) and populates `makara.recordings.recording_uri`.\n\n> **Note on GCS Autoclass**: Enterprise GCS buckets use Autoclass tiering. Automated crawlers inspect recordings meeting standard-tier readiness thresholds or added to the on-demand crawl whitelist.",
+    "settings_files": ["gcs_transfer_manifest.json"],
+    "links": [
+      { "label": "NMFS Cloud Architecture Diagram", "url": "https://anndb-frontend-app-948464146942.us-east4.run.app/" }
+    ],
+    "image_url": null
+  }
+}

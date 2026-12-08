@@ -1,0 +1,50 @@
+{
+  "id": "qaqc-clock-drift-v1",
+  "short_name": "Clock-Drift & Header QAQC",
+  "long_name": "Deck Clock-Drift Interpolation & Subfile Timing Audit",
+  "version": "1.0.2",
+  "category": "QAQC",
+  "status": "tested",
+  "description": "Verifies linear crystal oscillator drift between pre-deployment and post-recovery GPS time checks and validates monotonic subfile timestamps.",
+  "keywords": ["QAQC", "clock drift", "UTC", "xwav header", "tstzrange", "timing"],
+  "citations": ["https://doi.org/10.1121/1.5138928"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "mission_field_log",
+      "schema_path": "deployment.mission.field_log",
+      "data_type": "application/json",
+      "required": false,
+      "description": "Pre-deployment and post-recovery GPS vs internal RTC clock comparison checks"
+    },
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Acoustic containers with embedded XWAV/XFLAC harp chunk or filename UTC timestamps"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "timing_qaqc_report",
+      "schema_path": "qaqc.report.signal_integrity",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Verified drift slope (ppm), non-overlapping subfile tstzrange audit, and corrected timing table"
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "Scripps / SWFSC HARP Engineering",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#9"],
+    "readme_markdown": "### Crystal Clock Drift & Subfile Continuity\nAutonomous seafloor recorders lack GPS lock underwater. This module:\n\n- Computes linear drift rate (ms/day and ppm) between deck sync and recovery check.\n- Verifies that `harp` subfile headers in `.x.wav` and `.x.flac` remain strictly monotonic with zero corrupt sector timestamps.\n- Flags duty-cycle schedule slips before `core.audio_segments` ingestion.",
+    "settings_files": ["clock_drift_tolerances.json"],
+    "links": [
+      { "label": "Triton XWAV/XFLAC Header Specification", "url": "https://github.com/MarineBioAcousticsRC/Triton" }
+    ],
+    "image_url": null
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "analysis-cetacean-ml-detector-v1",
+  "short_name": "Cetacean ML Detector",
+  "long_name": "Multi-Species Mysticete & Odontocete Acoustic Neural Detector",
+  "version": "2.1.0",
+  "category": "Analysis & Modeling",
+  "status": "pilot",
+  "description": "Runs containerized spectrogram CNN/Transformer inference over audio segments to emit UNVERIFIED candidate detections into core.annotations.",
+  "keywords": ["deep learning", "PAMGuard", "Ketos", "whale detection", "core.annotations", "UNVERIFIED"],
+  "citations": ["https://doi.org/10.3389/fmars.2021.660732"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "audio_segments_stream",
+      "schema_path": "core.audio_segments.stream",
+      "data_type": "application/vnd.nmfs.audio-segments+json",
+      "required": true,
+      "description": "Unpacked physical audio segment stream with sample rates and byte offsets"
+    },
+    {
+      "name": "recording_channels_timeline",
+      "schema_path": "core.recording_channels.timeline",
+      "data_type": "application/vnd.nmfs.recording-channels+json",
+      "required": true,
+      "description": "Logical recording_channel_id targets"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "candidate_detections",
+      "schema_path": "core.annotations.candidates",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "required": true,
+      "description": "Candidate detections tagged label_code='UNVERIFIED' with probability scores and bounding tstzrange/freqrange"
+    }
+  ],
+  "linked_qaqc": ["qaqc-reconcile-containment-v1", "qaqc-clipping-check-v1"],
+  "metadata": {
+    "submitted_by": "PIFSC / AFSC / NEFSC AI Bioacoustics",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#41"],
+    "readme_markdown": "### Automated Candidate Generation\nRecords model architecture, checkpoint SHA-256, and spectrogram frontend inside `core.procedures.procedure_json`.\n\n- Writes candidate bounding envelopes (`tstzrange`, `freqrange`, `probability`) with `label_code = 'UNVERIFIED'` (`legacy_id = 99`).\n- Preserves `organization_code` and `recording_channel_id` for partitioned downstream human verification.",
+    "settings_files": ["humpback_narw_detector_v2.yaml"],
+    "links": [
+      { "label": "NOAA AI Center Bioacoustics", "url": "https://github.com/noaa-fisheries-pam/mixtape" }
+    ],
+    "image_url": null
+  }
+}

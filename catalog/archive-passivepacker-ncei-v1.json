@@ -1,0 +1,57 @@
+{
+  "id": "archive-passivepacker-ncei-v1",
+  "short_name": "PassivePacker NCEI Archive",
+  "long_name": "NOAA NCEI PassivePacker ISO-19115-2 Archival Bundler",
+  "version": "4.1.1",
+  "category": "Archive Data/Metadata",
+  "status": "tested",
+  "description": "Packages calibrated SPL products, LTSAs, calibration curves, QAQC reports, and Makara deployment metadata into NCEI-compliant archival submission bags.",
+  "keywords": ["NCEI", "PassivePacker", "archive", "ISO-19115-2", "FAIR", "BagIt"],
+  "citations": ["https://www.ncei.noaa.gov/products/passive-acoustic-data"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "makara_deployment",
+      "schema_path": "makara.deployments.record",
+      "data_type": "application/vnd.makara.deployment+json",
+      "required": true,
+      "description": "Authoritative Makara deployment metadata"
+    },
+    {
+      "name": "spl_timeseries",
+      "schema_path": "products.acoustic.spl_netcdf",
+      "data_type": "application/x-netcdf",
+      "required": false,
+      "description": "Calibrated SPL NetCDF4 soundscape metrics"
+    },
+    {
+      "name": "signal_qaqc_report",
+      "schema_path": "qaqc.report.signal_integrity",
+      "data_type": "application/json",
+      "required": false,
+      "description": "QAQC signal and clock-drift verification summary"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "ncei_archive_bundle",
+      "schema_path": "products.archive.ncei_package",
+      "data_type": "application/zip",
+      "required": true,
+      "description": "Checksummed NCEI PassivePacker archival submission package with mintable DOI metadata"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clipping-check-v1", "qaqc-clock-drift-v1"],
+  "metadata": {
+    "submitted_by": "NOAA NCEI & NMFS PAM Data Stewards",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": [],
+    "readme_markdown": "### FAIR Long-Term Preservation\nFormats deployment, sensor calibration, quality flags, and derived acoustic products using NOAA NCEI PassivePacker v4 conventions so datasets receive persistent DOIs and public discoverability.",
+    "settings_files": ["passivepacker_profile_v4.json"],
+    "links": [
+      { "label": "NOAA NCEI Passive Acoustic Portal", "url": "https://www.ncei.noaa.gov/products/passive-acoustic-data" }
+    ],
+    "image_url": null
+  }
+}

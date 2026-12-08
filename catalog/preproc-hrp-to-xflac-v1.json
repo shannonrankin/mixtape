@@ -1,0 +1,57 @@
+{
+  "id": "preproc-hrp-to-xflac-v1",
+  "short_name": "HRP to XWAV / XFLAC",
+  "long_name": "HARP Raw Sector (.hrp) to Verified .x.wav / Lossless .x.flac Converter",
+  "version": "2.0.0",
+  "category": "Pre-Processing",
+  "status": "tested",
+  "description": "Unpacks raw 512-byte HARP disk sectors into multi-segment .x.wav or 50%-smaller lossless .x.flac containers while byte-verifying the harp subfile header chunk.",
+  "keywords": ["xwav", "xflac", "hrp2xwav", "flac", "foreign-metadata", "HARP", "lossless"],
+  "citations": ["https://github.com/MarineBioAcousticsRC/Triton"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_hrp_offload",
+      "schema_path": "deployment.audio.raw_hrp",
+      "data_type": "application/octet-stream",
+      "required": true,
+      "description": "Raw binary HARP disk/USB offload (.hrp)"
+    },
+    {
+      "name": "mission_field_log",
+      "schema_path": "deployment.mission.field_log",
+      "data_type": "application/json",
+      "required": false,
+      "description": "Deployment sample rate, channel count (1 or 4), and FIFO removal flags"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "xflac_containers",
+      "schema_path": "deployment.audio.xflac_container",
+      "data_type": "audio/x-flac",
+      "required": true,
+      "description": "Byte-verified lossless .x.flac containers retaining full RIFF harp subfile headers"
+    },
+    {
+      "name": "raw_acoustic_files",
+      "schema_path": "deployment.audio.raw_wav",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Triton-compatible XWAV/XFLAC audio stream interface"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clock-drift-v1", "qaqc-clipping-check-v1"],
+  "metadata": {
+    "submitted_by": "SWFSC / Scripps Whale Acoustics Lab",
+    "reviewed_by": "NOAA PAM Moderator",
+    "related_issues": ["#22"],
+    "readme_markdown": "### First-Class `.x.flac` Containerization\nCompresses `.x.wav` (~50% storage reduction) via `flac --keep-foreign-metadata --verify` so the custom RIFF `harp` chunk survives byte-for-byte:\n\n- **Safety Gate**: Never deletes source `.x.wav` until both decoded PCM audio AND the preserved `harp` subfile timing table compare byte-identical.\n- **LTSA Parity**: Produces byte-identical spectra and sample offsets in `xwav_read` and `calc_ltsa` across 1-channel and 4-channel 200 kHz deployments.",
+    "settings_files": ["write_hrp2xwavs_opts.json"],
+    "links": [
+      { "label": "Triton XFLAC Technical Specification", "url": "https://github.com/MarineBioAcousticsRC/Triton" }
+    ],
+    "image_url": null
+  }
+}

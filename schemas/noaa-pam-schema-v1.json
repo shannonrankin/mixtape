@@ -1,0 +1,249 @@
+{
+  "id": "noaa-pam-schema",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "name": "NOAA PAM & NMFS Cloud Annotation Database Schema",
+  "organization": "NOAA Fisheries — Passive Acoustic Monitoring National Program",
+  "description": "Unified schema connecting NOAA PAM field deployments, HARP/SoundTrap/Glider sensor calibration, GCS acoustic object containers (.wav, .flac, .x.wav, .x.flac), and the NMFS Acoustic Annotation Database v6 (makara, core, and reconcile namespaces).",
+  "documentation_url": "https://anndb-frontend-app-948464146942.us-east4.run.app/",
+  "namespaces": [
+    {
+      "name": "instrument",
+      "description": "Sensor hardware, hydrophone calibration curves, preamplifiers, and autonomous platform configurations."
+    },
+    {
+      "name": "deployment",
+      "description": "Field mission logs, raw deck offloads, duty-cycle schedules, and vessel/glider navigation tracks."
+    },
+    {
+      "name": "makara",
+      "description": "Authoritative NMFS Makara metadata projection: organizations, deployments, recordings (with GCS recording_uri), sound_sources, and call_types."
+    },
+    {
+      "name": "core",
+      "description": "NMFS Cloud Annotation DB core layer: immutable GCS acoustic_files, unpacked audio_segments (indexed by tstzrange), recording_channels, sampling effort/bins, procedures, annotations, and sharing_scopes."
+    },
+    {
+      "name": "reconcile",
+      "description": "Scheduled discovery and integrity observability: worker_runs, recording_discovery_state, recording_object_observations, findings, and recording_status."
+    },
+    {
+      "name": "products",
+      "description": "Derived acoustic metrics, LTSAs, calibrated SPL NetCDFs, NCEI archive packages, PACM presence summaries, and management reports."
+    }
+  ],
+  "fields": [
+    {
+      "path": "instrument.hydrophone.sensitivity_curve",
+      "namespace": "instrument",
+      "table": "hydrophone_calibration",
+      "column": "sensitivity_curve",
+      "data_type": "application/json",
+      "sql_type": "jsonb",
+      "required": true,
+      "description": "Frequency-dependent end-to-end system sensitivity (dB re 1 V/uPa vs Hz) and preamp gain curve."
+    },
+    {
+      "path": "instrument.platform.config_spec",
+      "namespace": "instrument",
+      "table": "platform_sensor_spec",
+      "column": "config_spec",
+      "data_type": "application/json",
+      "sql_type": "jsonb",
+      "required": true,
+      "description": "Platform configuration (HARP, SoundTrap, MARU, Slocum Glider, Drifting Buoy), channel layout, sample rate, and ADC bit depth."
+    },
+    {
+      "path": "deployment.mission.field_log",
+      "namespace": "deployment",
+      "table": "mission_log",
+      "column": "field_log",
+      "data_type": "application/json",
+      "sql_type": "jsonb",
+      "required": true,
+      "description": "Drop/recovery UTC timestamps, WGS84 coordinates, water depth (m), vessel/cruise identifiers, and deck clock-check offsets."
+    },
+    {
+      "path": "deployment.audio.raw_hrp",
+      "namespace": "deployment",
+      "table": "raw_deck_offload",
+      "column": "raw_hrp",
+      "data_type": "application/octet-stream",
+      "sql_type": "bytea_uri",
+      "required": false,
+      "description": "Raw binary 512-byte sector HARP disk/USB offload (.hrp) prior to XWAV/XFLAC containerization."
+    },
+    {
+      "path": "deployment.audio.raw_wav",
+      "namespace": "deployment",
+      "table": "raw_audio_stream",
+      "column": "raw_wav",
+      "data_type": "audio/wav",
+      "sql_type": "text (gs:// URI or local path)",
+      "required": true,
+      "description": "Uncompressed calibrated WAV or XWAV (.x.wav) acoustic recordings with timing headers.",
+      "compatible_types": ["audio/wav", "audio/x-wav", "audio/flac", "audio/x-flac"]
+    },
+    {
+      "path": "deployment.audio.xflac_container",
+      "namespace": "deployment",
+      "table": "compressed_audio_stream",
+      "column": "xflac_container",
+      "data_type": "audio/x-flac",
+      "sql_type": "text (gs:// URI)",
+      "required": false,
+      "description": "Lossless FLAC-compressed HARP container (.x.flac) created with flac --keep-foreign-metadata preserving the byte-exact harp subfile header chunk.",
+      "compatible_types": ["audio/x-flac", "audio/flac", "audio/wav"]
+    },
+    {
+      "path": "makara.deployments.record",
+      "namespace": "makara",
+      "table": "makara.deployments",
+      "column": "id, code, organization_code, platform_type_code, deployment_datetime, recovery_datetime, latitude, longitude, water_depth_m",
+      "data_type": "application/vnd.makara.deployment+json",
+      "sql_type": "makara.deployments row",
+      "required": true,
+      "description": "Authoritative Makara deployment metadata row including steward organization_code, platform_type_code, and deployment coordinates."
+    },
+    {
+      "path": "makara.recordings.recording_uri",
+      "namespace": "makara",
+      "table": "makara.recordings",
+      "column": "recording_uri, calibration_uri, sample_rate_khz, recording_n_channels, usable_min_frequency_hz, usable_max_frequency_hz",
+      "data_type": "text/uri-list",
+      "sql_type": "text (gs://bucket/prefix)",
+      "required": true,
+      "description": "Authoritative Makara logical recording record pointing to enterprise GCS recording_uri and calibration_uri."
+    },
+    {
+      "path": "makara.tracks.track_positions",
+      "namespace": "makara",
+      "table": "makara.track_positions",
+      "column": "position_datetime, geom, speed_knots, depth_m",
+      "data_type": "application/geo+json",
+      "sql_type": "geography(Point, 4326)",
+      "required": false,
+      "description": "Time-stamped PostGIS WGS84 mobile platform (glider, drifting buoy, towed array) trackline positions."
+    },
+    {
+      "path": "core.acoustic_files.inventory",
+      "namespace": "core",
+      "table": "core.acoustic_files",
+      "column": "id, obj_gsuri, obj_generation_number, obj_crc32c, format, channels, subfile_count",
+      "data_type": "application/vnd.nmfs.acoustic-files+json",
+      "sql_type": "core.acoustic_files[]",
+      "required": true,
+      "description": "Immutable GCS audio container inventory keyed by (obj_gsuri, obj_generation_number) with CRC32C integrity evidence and parsed header provenance."
+    },
+    {
+      "path": "core.audio_segments.stream",
+      "namespace": "core",
+      "table": "core.audio_segments",
+      "column": "id, acoustic_file_id, recording_channel_id, subfile_index, file_channel, tstzrange, sample_rate_hz, bit_depth, data_byte_offset",
+      "data_type": "application/vnd.nmfs.audio-segments+json",
+      "sql_type": "core.audio_segments (GiST tstzrange)",
+      "required": true,
+      "description": "Unpacked per-subfile, per-channel physical audio segments with GiST-indexed tstzrange (abstracted in UI as start_utc / end_utc) and byte offsets."
+    },
+    {
+      "path": "core.recording_channels.timeline",
+      "namespace": "core",
+      "table": "core.recording_channels",
+      "column": "id, recording_id, channel, tstzrange",
+      "data_type": "application/vnd.nmfs.recording-channels+json",
+      "sql_type": "core.recording_channels",
+      "required": true,
+      "description": "Zero-based logical recording channel timeline linking physical audio_segments to annotations (supports multi-file continuous streams like AURALs and per-channel MARU deployments)."
+    },
+    {
+      "path": "core.effort.sampled_bins",
+      "namespace": "core",
+      "table": "core.bins / core.effort / core.effort_procedures",
+      "column": "bin_id, effort_id, recording_channel_id, tstzrange, call_type_code, effproc_assumption_code",
+      "data_type": "application/vnd.nmfs.effort-bins+json",
+      "sql_type": "core.bins + core.effort_procedures",
+      "required": false,
+      "description": "Designated temporal analysis bins and effort protocols (including IMPLIED_NEGATIVE space governance via sharing_negatives_code)."
+    },
+    {
+      "path": "core.annotations.candidates",
+      "namespace": "core",
+      "table": "core.annotations",
+      "column": "recording_channel_id, procedure_id, organization_code, call_type_code, label_code, tstzrange, freqrange, probability",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "sql_type": "core.annotations (label_code='UNVERIFIED')",
+      "required": false,
+      "description": "Unverified automated detector or ML model candidate detections linked strictly via recording_channel_id and organization_code."
+    },
+    {
+      "path": "core.annotations.verified",
+      "namespace": "core",
+      "table": "core.annotations",
+      "column": "id, recording_channel_id, procedure_id, organization_code, call_type_code, label_code, granularity_code, sharing_code, tstzrange, freqrange, polygon, confidence, analyst",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "sql_type": "core.annotations (YES/NO/MAYBE/PROTOCOL_*)",
+      "required": true,
+      "description": "Analyst- or protocol-verified acoustic annotations with sharing_scopes governance (ORG_INTERNAL, NOAA_INTERNAL, PACM_SUMMARY_ONLY, PUBLIC_DATA_ONLY, PUBLIC)."
+    },
+    {
+      "path": "reconcile.findings.audit_report",
+      "namespace": "reconcile",
+      "table": "reconcile.findings / reconcile.recording_status",
+      "column": "finding_key, finding_code, status, state, expected_value, observed_value",
+      "data_type": "application/json",
+      "sql_type": "reconcile.findings[]",
+      "required": false,
+      "description": "Asynchronous temporal containment and integrity audit report (tstzrange containment, header parse errors, sample-rate uniformity, GCS generation drift)."
+    },
+    {
+      "path": "qaqc.report.signal_integrity",
+      "namespace": "products",
+      "table": "qaqc_signal_metrics",
+      "column": "clipping_ratio, clock_drift_ms, noise_floor_db",
+      "data_type": "application/json",
+      "sql_type": "jsonb",
+      "required": false,
+      "description": "Signal-level QAQC diagnostics: ADC clipping flags, hydrophone dropout intervals, clock-drift interpolation, and system self-noise curves."
+    },
+    {
+      "path": "products.acoustic.spl_netcdf",
+      "namespace": "products",
+      "table": "spl_metrics_product",
+      "column": "spl_netcdf",
+      "data_type": "application/x-netcdf",
+      "sql_type": "netcdf4_uri",
+      "required": true,
+      "description": "ISO/MANTA-compliant NetCDF4 time-stamped calibrated broadband, third-octave, and hybrid millidecade Sound Pressure Level (SPL) metrics."
+    },
+    {
+      "path": "products.acoustic.ltsa_matrix",
+      "namespace": "products",
+      "table": "ltsa_spectral_product",
+      "column": "ltsa_matrix",
+      "data_type": "application/x-hdf5",
+      "sql_type": "ltsa_uri",
+      "required": false,
+      "description": "Long-Term Spectral Average (LTSA) compressed spectrogram matrix for multi-month acoustic scene browsing and QAQC."
+    },
+    {
+      "path": "products.archive.ncei_package",
+      "namespace": "products",
+      "table": "ncei_submission_bundle",
+      "column": "passivepacker_bundle",
+      "data_type": "application/zip",
+      "sql_type": "archive_uri",
+      "required": false,
+      "description": "PassivePacker ISO-19115-2 metadata + checksummed acoustic/derived product bundle ready for NOAA NCEI archival."
+    },
+    {
+      "path": "products.management.pacm_presence",
+      "namespace": "products",
+      "table": "pacm_presence_summary",
+      "column": "daily_species_presence",
+      "data_type": "text/csv",
+      "sql_type": "pacm_export",
+      "required": false,
+      "description": "Governance-filtered daily/hourly cetacean acoustic presence summary respecting core.sharing_scopes (PACM_SUMMARY_ONLY / PUBLIC)."
+    }
+  ]
+}

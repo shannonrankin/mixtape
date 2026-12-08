@@ -1,0 +1,50 @@
+{
+  "id": "draft-3d-array-localizer-v1",
+  "short_name": "3D Array TDOA Localizer",
+  "long_name": "Multi-Channel Time-Difference-of-Arrival 3D Animal Track Localizer",
+  "version": "0.3.0-draft",
+  "category": "Analysis & Modeling",
+  "status": "draft",
+  "description": "Experimental 4-channel HARP / volumetric array TDOA hyperbolic localizer targeting Draft Schema v2.0.0 3D PostGIS tracks.",
+  "keywords": ["localization", "TDOA", "4-channel HARP", "3D tracking", "beaked whale"],
+  "citations": ["https://doi.org/10.1121/10.0009821"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "2.0.0",
+  "inputs": [
+    {
+      "name": "xflac_containers",
+      "schema_path": "deployment.audio.xflac_container",
+      "data_type": "audio/x-flac",
+      "required": true,
+      "description": "Synchronized 4-channel lossless .x.flac containers"
+    },
+    {
+      "name": "verified_annotations",
+      "schema_path": "core.annotations.verified",
+      "data_type": "application/vnd.nmfs.annotations+json",
+      "required": true,
+      "description": "Verified click/call detections to localize"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "tracks_3d",
+      "schema_path": "core.localization.tracks_3d",
+      "data_type": "application/geo+json",
+      "required": true,
+      "description": "3D WGS84 PointZ animal localization tracks with covariance ellipsoids"
+    }
+  ],
+  "linked_qaqc": ["qaqc-clock-drift-v1"],
+  "metadata": {
+    "submitted_by": "SWFSC Array Localization Lab",
+    "reviewed_by": "",
+    "related_issues": ["#52"],
+    "readme_markdown": "### Draft Schema v2.0.0 Component\nDemonstrates explicit `schema_version: \"2.0.0\"` tracking in MixTape so workflows built on `1.0.0` flag schema version drift transparently.",
+    "settings_files": ["array_geometry_4ch.yaml"],
+    "links": [
+      { "label": "Array Localization Preprint", "url": "https://doi.org/10.1121/10.0009821" }
+    ],
+    "image_url": null
+  }
+}
