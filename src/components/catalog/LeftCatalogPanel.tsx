@@ -20,6 +20,7 @@ import {
   Settings2,
   ThumbsUp,
 } from 'lucide-react';
+import { isTemplateSandboxLocked } from '../../domain/loader';
 import { buildWishlistIssueUrl } from '../../engine/githubSubmits';
 import { LeftNavMode, useMixStore } from '../../store/useMixStore';
 import { getCategoryIcon } from '../common/StatusAndCategoryBadges';
@@ -45,7 +46,10 @@ export const LeftCatalogPanel: React.FC = () => {
     toggleCategoryVisibility,
     resetCategoriesToDefault,
     exportCurrentDomainConfig,
+    setConfigModalOpen,
   } = useMixStore();
+
+  const sandboxLocked = isTemplateSandboxLocked(config);
 
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
@@ -538,14 +542,24 @@ export const LeftCatalogPanel: React.FC = () => {
                     </p>
                     <div className="flex items-center justify-between pt-1 text-[10px] text-slate-400">
                       <span className="truncate">{item.suggested_category}</span>
-                      <a
-                        href={issueUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-catalog-600 dark:text-catalog-400 hover:underline font-medium shrink-0"
-                      >
-                        Open GitHub Issue ↗
-                      </a>
+                      {sandboxLocked ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfigModalOpen(true)}
+                          className="text-amber-600 dark:text-amber-400 hover:underline font-medium shrink-0"
+                        >
+                          Preview Only (Unlock Repo)
+                        </button>
+                      ) : (
+                        <a
+                          href={issueUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-catalog-600 dark:text-catalog-400 hover:underline font-medium shrink-0"
+                        >
+                          Open GitHub Issue ↗
+                        </a>
+                      )}
                     </div>
                   </div>
                 );

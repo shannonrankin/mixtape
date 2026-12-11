@@ -28,6 +28,7 @@ import {
 } from '../../engine/cloudDryRun';
 import { auditWorkflow } from '../../review-engine';
 import { useMixStore } from '../../store/useMixStore';
+import { InfoDrawerTrigger } from '../common/InfoToggle';
 
 export const ReviewAndDryRunView: React.FC = () => {
   const {
@@ -151,18 +152,18 @@ export const ReviewAndDryRunView: React.FC = () => {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-mix-500/20 text-mix-700 dark:text-mix-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-              Comprehensive Mix Audit
+              Mix Audit
             </span>
             <span className="font-mono text-xs text-slate-500">
-              {activeSchema.schema_ref} @ v{activeSchema.schema_version}
+              {activeSchema.schema_ref}@v{activeSchema.schema_version}
             </span>
+            <InfoDrawerTrigger>
+              Checks missing linked QAQC modules across branches, red I/O mismatches, disconnected orphan nodes, unmapped schema variables, and FAIR/credential hygiene.
+            </InfoDrawerTrigger>
           </div>
           <h1 className="text-lg font-bold text-slate-900 dark:text-slate-50">
-            {myMix.name} — Review, Read-Only Dry-Run &amp; Export
+            {myMix.name}
           </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
-            Evaluates QAQC branch coverage, red/unresolved connections, orphan nodes, unmapped schema variables, and FAIR hygiene.
-          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -377,16 +378,14 @@ export const ReviewAndDryRunView: React.FC = () => {
       {config.features.enableCloudDryRun && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 space-y-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <Cloud className="w-4 h-4 text-sky-500" />
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Read-Only Data Schema Dry-Run (Zero Compute / Zero Mutation)
-                </h2>
-              </div>
-              <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Verify that required input variables, calibration files, or table columns exist before exporting your workflow—without running compute jobs or modifying any dataset.
-              </p>
+            <div className="flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-sky-500" />
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Read-Only Schema Dry-Run
+              </h2>
+              <InfoDrawerTrigger>
+                Verifies that required input variables, files, or table columns exist before exporting—using strictly HTTP GET read-only scopes and memory-only session tokens. Zero compute jobs or writes are ever performed.
+              </InfoDrawerTrigger>
             </div>
 
             <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-950 p-1 border border-slate-200 dark:border-slate-800">

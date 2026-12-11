@@ -3,8 +3,10 @@ import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from '
 import { LeftCatalogPanel } from './components/catalog/LeftCatalogPanel';
 import { TopHeader } from './components/layout/TopHeader';
 import { RightMixPanel } from './components/mix/RightMixPanel';
+import { ConfigWorkspaceModal } from './components/modals/ConfigWorkspaceModal';
 import { ExportBundleModal } from './components/modals/ExportBundleModal';
 import { QaqcPickerModal } from './components/modals/QaqcPickerModal';
+import { QuickTourModal } from './components/modals/QuickTourModal';
 import { CenterStudioPanel } from './components/studio/CenterStudioPanel';
 import { setEphemeralGcpToken } from './engine/cloudDryRun';
 import { useMixStore } from './store/useMixStore';
@@ -109,6 +111,8 @@ export const App: React.FC = () => {
       </div>
       <QaqcPickerModal />
       <ExportBundleModal />
+      <ConfigWorkspaceModal />
+      <QuickTourModal />
     </div>
   );
 };

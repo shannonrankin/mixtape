@@ -8,6 +8,7 @@ import {
   FileUp,
   GitBranch,
   Maximize2,
+  RotateCcw,
   ShieldCheck,
   Trash2,
   Unlink2,
@@ -23,6 +24,7 @@ export const RightMixPanel: React.FC = () => {
   const {
     config,
     myMix,
+    recentMix,
     catalog,
     schemas,
     activeSchemaRef,
@@ -30,6 +32,7 @@ export const RightMixPanel: React.FC = () => {
     communityWorkflows,
     updateMixMetadata,
     loadWorkflowIntoMix,
+    loadRecentMixIntoMix,
     forkCurrentMix,
     clearCurrentMix,
     openFullMixInStudio,
@@ -315,14 +318,43 @@ export const RightMixPanel: React.FC = () => {
       {/* LIVE WORKFLOW SEQUENCER & SCHEMA I/O COMPATIBILITY MONITOR */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
         {orderedNodes.length === 0 ? (
-          <div className="h-48 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 flex flex-col items-center justify-center text-center p-5 space-y-2">
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 flex flex-col items-center justify-center text-center p-5 space-y-3 my-2">
             <GitBranch className="w-6 h-6 text-slate-400" />
-            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Your Mix is Empty
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Your Mix is Empty
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Add tracks from the left Catalog to start building.
+              </p>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Click `+ Add to My Mix` on any Catalog card to start sequencing your pipeline.
-            </p>
+
+            {recentMix && recentMix.nodes.length > 0 ? (
+              <button
+                type="button"
+                onClick={loadRecentMixIntoMix}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-mix-500/40 bg-mix-500/15 hover:bg-mix-500 text-mix-700 dark:text-mix-300 hover:text-slate-950 px-3 py-1.5 text-[11px] font-semibold transition"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate max-w-[200px]">
+                  Load Recent: {recentMix.name}
+                </span>
+              </button>
+            ) : communityWorkflows[0] ? (
+              <button
+                type="button"
+                onClick={() => {
+                  loadWorkflowIntoMix(communityWorkflows[0]);
+                  openFullMixInStudio();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-mix-500/50 px-3 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition"
+              >
+                <RotateCcw className="w-3 h-3 text-mix-500 shrink-0" />
+                <span className="truncate max-w-[200px]">
+                  Try Sample: {communityWorkflows[0].name}
+                </span>
+              </button>
+            ) : null}
           </div>
         ) : (
           orderedNodes.map((node, idx) => {

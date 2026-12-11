@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Star,
 } from 'lucide-react';
+import { isTemplateSandboxLocked } from '../../domain/loader';
 import { triggerBrowserDownload } from '../../engine/exporters';
 import { buildComponentDiscussionSearchUrl } from '../../engine/githubSubmits';
 import { reviewComponent } from '../../review-engine';
@@ -38,7 +39,10 @@ export const ComponentDetailView: React.FC<{
     openCatalogComponentTab,
     ratings,
     addCommunityRating,
+    setConfigModalOpen,
   } = useMixStore();
+
+  const sandboxLocked = isTemplateSandboxLocked(config);
 
   const [copiedJson, setCopiedJson] = useState(false);
   const [showRawJson, setShowRawJson] = useState(false);
@@ -390,15 +394,26 @@ export const ComponentDetailView: React.FC<{
                 </span>
               )}
             </div>
-            <a
-              href={discussionUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-catalog-600 dark:text-catalog-400 hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              <MessageSquarePlus className="w-3.5 h-3.5" />
-              View / Comment in GitHub Discussions (`{comp.id}`) ↗
-            </a>
+            {sandboxLocked ? (
+              <button
+                type="button"
+                onClick={() => setConfigModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300"
+              >
+                <MessageSquarePlus className="w-3.5 h-3.5" />
+                Unlock GitHub Discussions in Config
+              </button>
+            ) : (
+              <a
+                href={discussionUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-catalog-600 dark:text-catalog-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <MessageSquarePlus className="w-3.5 h-3.5" />
+                GitHub Discussions (`{comp.id}`) ↗
+              </a>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

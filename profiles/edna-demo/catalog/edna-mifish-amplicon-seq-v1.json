@@ -1,0 +1,41 @@
+{
+  "id": "edna-mifish-amplicon-seq-v1",
+  "short_name": "MiFish 12S Extraction & Seq",
+  "long_name": "Qiagen Extraction, MiFish-U 12S PCR & Paired-End Sequencing",
+  "version": "2.1.0",
+  "category": "DNA Extraction & PCR",
+  "status": "tested",
+  "description": "Amplifies vertebrate 12S rRNA hypervariable regions in triplicate reactions and outputs demultiplexed Illumina FASTQ.gz reads.",
+  "keywords": ["MiFish", "12S", "PCR", "Illumina", "FASTQ", "metabarcoding"],
+  "citations": ["https://doi.org/10.1098/rsos.150088"],
+  "schema_ref": "miuvig-edna-schema",
+  "schema_version": "2.1.0",
+  "inputs": [
+    {
+      "name": "filter_metadata",
+      "schema_path": "sample.water.filter_metadata",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Preserved filter metadata and plate map"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "paired_fastq",
+      "schema_path": "sequencing.reads.paired_fastq",
+      "data_type": "application/gzip",
+      "required": true,
+      "description": "Demultiplexed R1/R2 FASTQ.gz amplicon files"
+    }
+  ],
+  "linked_qaqc": ["edna-negative-control-qaqc-v1"],
+  "metadata": {
+    "submitted_by": "Marine Molecular Ecology Lab",
+    "reviewed_by": "eDNA Demo Moderator",
+    "related_issues": [],
+    "readme_markdown": "### 12S Vertebrate Metabarcoding\nUses MiFish-U/E universal primers targeting teleost fishes and marine mammals with dual-index adapters.",
+    "settings_files": ["mifish_thermocycler.json"],
+    "links": [{ "label": "FAIR eDNA Guide", "url": "https://fair-edna.github.io/" }],
+    "image_url": null
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "edna-metabarcoding-obis-mix-v1",
+  "name": "Marine eDNA 12S Metabarcoding to OBIS Pipeline",
+  "version": "1.0.0",
+  "description": "End-to-end environmental DNA demo workflow: Niskin Filtration -> MiFish 12S Sequencing -> Negative-Control QAQC -> DADA2 ASV & OBIS Darwin Core Export.",
+  "author": "Open Ocean Genomics Demo",
+  "created_at": "2026-11-10T10:00:00Z",
+  "updated_at": "2026-11-10T10:00:00Z",
+  "schema_ref": "miuvig-edna-schema",
+  "schema_version": "2.1.0",
+  "tags": ["eDNA", "12S", "DADA2", "OBIS", "demo"],
+  "nodes": [
+    { "node_id": "e-1", "component_id": "edna-niskin-filtration-v1", "position": { "x": 60, "y": 180 } },
+    { "node_id": "e-2", "component_id": "edna-mifish-amplicon-seq-v1", "position": { "x": 380, "y": 100 } },
+    { "node_id": "e-3", "component_id": "edna-negative-control-qaqc-v1", "position": { "x": 700, "y": 100 } },
+    { "node_id": "e-4", "component_id": "edna-dada2-obis-dwc-v1", "position": { "x": 1030, "y": 180 } }
+  ],
+  "edges": [
+    { "id": "ee-1", "source": "e-1", "sourceHandle": "out:filter_metadata", "target": "e-2", "targetHandle": "in:filter_metadata" },
+    { "id": "ee-2", "source": "e-2", "sourceHandle": "out:paired_fastq", "target": "e-3", "targetHandle": "in:paired_fastq" },
+    { "id": "ee-3", "source": "e-3", "sourceHandle": "out:cleaned_reads", "target": "e-4", "targetHandle": "in:cleaned_reads" },
+    { "id": "ee-4", "source": "e-1", "sourceHandle": "out:filter_metadata", "target": "e-4", "targetHandle": "in:filter_metadata" }
+  ],
+  "schema_mappings": []
+}

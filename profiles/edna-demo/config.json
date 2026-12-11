@@ -1,10 +1,12 @@
 {
-  "templateVersion": "1.0.0",
+  "templateVersion": "1.1.0",
+  "activeProfile": "edna-demo",
+  "templateSandboxMode": true,
   "branding": {
     "appName": "MixTape",
-    "domainTitle": "Marine eDNA & Metabarcoding Commons",
+    "domainTitle": "Marine eDNA & Metabarcoding Demo",
     "tagline": "FAIR Environmental Genomics Workflow Builder & Amplicon Schema Mapper",
-    "organization": "Open Ocean Genomics Collective",
+    "organization": "Open Ocean Genomics Demo",
     "logoIcon": "dna",
     "panels": {
       "catalog": {
@@ -21,7 +23,7 @@
       "mix": {
         "title": "My Protocol Mix",
         "subtitle": "Workflow",
-        "accentName": "Coral & Emerald",
+        "accentName": "Emerald & Coral",
         "accentRgb": "16 185 129",
         "accentHex": "#10b981",
         "secondaryHex": "#f43f5e"
@@ -29,11 +31,11 @@
     }
   },
   "repository": {
-    "owner": "open-edna-commons",
-    "repo": "mixtape-edna",
+    "owner": "open-edna-demo",
+    "repo": "mixtape-edna-demo",
     "branch": "main",
-    "issuesUrl": "https://github.com/open-edna-commons/mixtape-edna/issues",
-    "discussionsUrl": "https://github.com/open-edna-commons/mixtape-edna/discussions"
+    "issuesUrl": "https://github.com/open-edna-demo/mixtape-edna-demo/issues",
+    "discussionsUrl": "https://github.com/open-edna-demo/mixtape-edna-demo/discussions"
   },
   "features": {
     "enableRatingsAndReviews": false,
@@ -55,7 +57,7 @@
     }
   ],
   "domainNotes": [
-    "Example non-NOAA configuration demonstrating zero-code domain re-theming and category re-scoping by swapping mixtape.config.json."
+    "Self-contained non-acoustic interactive demo showing how MixTape re-themes colors, categories, schemas, and feature toggles for environmental genomics."
   ],
   "categories": [
     {

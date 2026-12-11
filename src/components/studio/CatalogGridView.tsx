@@ -3,6 +3,7 @@ import { ArrowRight, Filter, Plus, Search, Sparkles } from 'lucide-react';
 import { reviewComponent } from '../../review-engine';
 import { useMixStore } from '../../store/useMixStore';
 import { ComponentStatus } from '../../types/mixtape';
+import { InfoDrawerTrigger } from '../common/InfoToggle';
 import {
   CategoryIllustrationBadge,
   FairScoreBadge,
@@ -99,17 +100,15 @@ export const CatalogGridView: React.FC<{ categoryFilter?: string }> = ({
       {/* Search & Filter Toolbar */}
       <div className="shrink-0 border-b border-slate-200 dark:border-slate-800/90 bg-white/80 dark:bg-slate-900/70 px-5 py-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
               {categoryFilter === 'ALL' ? 'All Workflow Building Blocks' : categoryFilter}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Click any card to inspect full methodology &amp; schema contracts in a{' '}
-              <span className="text-catalog-600 dark:text-catalog-400 font-medium">
-                Catalog-accented tab
-              </span>
-              , or add directly to My Mix.
-            </p>
+            <InfoDrawerTrigger>
+              Click any card to inspect its methodology, citations, and I/O ports in a{' '}
+              <strong className="text-catalog-500">Catalog-accented tab</strong>, or click{' '}
+              <strong>+ Add to My Mix</strong> to sequence it into your workflow.
+            </InfoDrawerTrigger>
           </div>
           <span className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-mono text-slate-600 dark:text-slate-300">
             {filtered.length} / {catalog.length} tracks

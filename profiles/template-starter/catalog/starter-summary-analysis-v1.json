@@ -1,0 +1,55 @@
+{
+  "id": "starter-summary-analysis-v1",
+  "short_name": "Standardized Analysis & Archive",
+  "long_name": "Derived Metric Synthesis & FAIR Archival Packager",
+  "version": "1.0.0",
+  "category": "5. Analysis & Modeling",
+  "status": "tested",
+  "description": "Computes derived summary tables from validated observations and packages provenance metadata for repository archival.",
+  "keywords": ["analysis", "summary", "archive", "starter"],
+  "citations": ["https://doi.org/10.1038/sdata.2016.18"],
+  "schema_ref": "open-science-starter",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_dataset",
+      "schema_path": "raw.observations.dataset_uri",
+      "data_type": "application/octet-stream",
+      "required": true,
+      "description": "Primary raw dataset"
+    },
+    {
+      "name": "qaqc_report",
+      "schema_path": "qaqc.validation.audit_report",
+      "data_type": "application/json",
+      "required": false,
+      "description": "Optional upstream QAQC report"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "summary_csv",
+      "schema_path": "derived.products.summary_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Standardized summary table"
+    },
+    {
+      "name": "fair_archive",
+      "schema_path": "derived.archive.fair_bundle",
+      "data_type": "application/zip",
+      "required": false,
+      "description": "Archival submission bundle"
+    }
+  ],
+  "linked_qaqc": ["starter-qaqc-validator-v1"],
+  "metadata": {
+    "submitted_by": "Template Maintainer",
+    "reviewed_by": "Open Science Steward",
+    "related_issues": [],
+    "readme_markdown": "### Starter Analysis & Archival Track\nReplace or supplement these starter files in `/catalog` when customizing MixTape for your research community.",
+    "settings_files": ["analysis_params.yaml"],
+    "links": [{ "label": "FAIR Principles", "url": "https://www.go-fair.org/fair-principles/" }],
+    "image_url": null
+  }
+}

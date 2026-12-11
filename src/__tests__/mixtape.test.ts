@@ -6,6 +6,9 @@ import {
   DEFAULT_DOMAIN_CONFIG,
   DEFAULT_REVIEW_RULESET,
   EDNA_EXAMPLE_CONFIG,
+  isTemplateSandboxLocked,
+  PROFILE_PACKS,
+  STARTER_TEMPLATE_CONFIG,
 } from '../domain/loader';
 import {
   ALLOWED_READONLY_GCP_SCOPES,
@@ -54,6 +57,25 @@ describe('MixTape Engine, Schema Compatibility, Review & Security Gates', () => 
     expect(EDNA_EXAMPLE_CONFIG.branding.domainTitle).toContain('eDNA');
     expect(EDNA_EXAMPLE_CONFIG.features.enableRatingsAndReviews).toBe(false);
     expect(EDNA_EXAMPLE_CONFIG.categories.length).toBeGreaterThan(3);
+
+    // All three clean domain profiles load distinct catalogs, schemas, and workflows
+    expect(PROFILE_PACKS['template-starter'].catalog.length).toBeGreaterThanOrEqual(3);
+    expect(PROFILE_PACKS['edna-demo'].catalog.length).toBeGreaterThanOrEqual(4);
+    expect(PROFILE_PACKS['noaa-pam'].catalog.length).toBe(20);
+
+    // Template sandbox lock requires flipping templateSandboxMode: false + real repo owner
+    expect(isTemplateSandboxLocked(STARTER_TEMPLATE_CONFIG)).toBe(true);
+    expect(
+      isTemplateSandboxLocked({
+        ...STARTER_TEMPLATE_CONFIG,
+        templateSandboxMode: false,
+        repository: {
+          ...STARTER_TEMPLATE_CONFIG.repository,
+          owner: 'shannonrankin',
+          repo: 'pam-noaa',
+        },
+      })
+    ).toBe(false);
   });
 
   it('validates linear and one-to-many fan-out connections as Green in reference NOAA HARP mix', () => {

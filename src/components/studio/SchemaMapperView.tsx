@@ -1,17 +1,18 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
   Database,
   Download,
   ExternalLink,
   FileUp,
-  Info,
   Plus,
   Save,
 } from 'lucide-react';
 import { triggerBrowserDownload } from '../../engine/exporters';
 import { useMixStore } from '../../store/useMixStore';
 import { SavedSchemaMap, SchemaDefinition, SchemaField } from '../../types/mixtape';
+import { InfoDrawerTrigger } from '../common/InfoToggle';
 
 export const SchemaMapperView: React.FC = () => {
   const {
@@ -31,6 +32,7 @@ export const SchemaMapperView: React.FC = () => {
 
   const [mapSaveName, setMapSaveName] = useState('');
   const [newSchemaModal, setNewSchemaModal] = useState(false);
+  const [showFieldDictionary, setShowFieldDictionary] = useState(false);
   const [customRef, setCustomRef] = useState('custom-community-schema');
   const [customVer, setCustomVer] = useState('1.0.0');
   const [customName, setCustomName] = useState('Custom Community Schema');
@@ -49,7 +51,6 @@ export const SchemaMapperView: React.FC = () => {
     [schemas, activeSchemaRef, activeSchemaVersion]
   );
 
-  // Collect all unique schema paths required or emitted by My Mix
   const workflowSchemaRequirements = useMemo(() => {
     const catalogMap = new Map(catalog.map((c) => [c.id, c]));
     const byPath = new Map<
@@ -166,21 +167,45 @@ export const SchemaMapperView: React.FC = () => {
     setNewFieldDesc('');
   };
 
+  if (!activeSchema) return null;
+
   return (
-    <div className="h-full overflow-y-auto p-6 space-y-6">
-      {/* Header & Active Schema Picker */}
-      <div className="rounded-2xl border border-teal-500/35 bg-gradient-to-r from-teal-500/10 via-slate-500/5 to-transparent p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Database className="w-5 h-5 text-teal-500" />
-              <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Interactive Schema Registry &amp; Dataset Field Mapper
-              </h1>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 max-w-3xl">
-              Bind your local files, cloud URIs, or database columns to standardized workflow I/O paths, or create/import versioned community schemas.
-            </p>
+    <div className="h-full overflow-y-auto p-6 space-y-5">
+      {/* Top Box: Clean Active Schema Selector + ⓘ More Information Toggle */}
+      <div className="rounded-2xl border border-teal-500/35 bg-gradient-to-r from-teal-500/10 via-slate-500/5 to-transparent p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Database className="w-5 h-5 text-teal-500 shrink-0" />
+            <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Schema Registry &amp; Mapper
+            </h1>
+            <InfoDrawerTrigger label="Schema Info & Links">
+              <p>{activeSchema.description}</p>
+              {config.domainNotes && config.domainNotes.length > 0 && (
+                <ul className="list-disc pl-4 space-y-1 pt-1">
+                  {config.domainNotes.map((note, idx) => (
+                    <li key={idx}>{note}</li>
+                  ))}
+                </ul>
+              )}
+              {config.domainResources && config.domainResources.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {config.domainResources.map((res) => (
+                    <a
+                      key={res.url}
+                      href={res.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={res.description}
+                      className="inline-flex items-center gap-1 rounded-lg border border-catalog-500/35 bg-catalog-500/10 px-2.5 py-1 text-[11px] font-semibold text-catalog-700 dark:text-catalog-300 hover:bg-catalog-500/20"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>{res.label}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </InfoDrawerTrigger>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -191,29 +216,32 @@ export const SchemaMapperView: React.FC = () => {
                 const [r, v] = e.target.value.split('@');
                 setActiveSchema(r, v);
               }}
-              className="rounded-xl border border-teal-500/40 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100"
+              className="rounded-xl border border-teal-500/40 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono font-semibold"
             >
               {schemas.map((s) => (
-                <option key={`${s.schema_ref}@${s.schema_version}`} value={`${s.schema_ref}@${s.schema_version}`}>
-                  {s.name} ({s.schema_ref} @ v{s.schema_version})
+                <option
+                  key={`${s.schema_ref}@${s.schema_version}`}
+                  value={`${s.schema_ref}@${s.schema_version}`}
+                >
+                  {s.name} ({s.schema_ref}@v{s.schema_version})
                 </option>
               ))}
             </select>
 
             <button
               onClick={() => setNewSchemaModal((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Plus className="w-3.5 h-3.5" />
-              New Schema
+              New
             </button>
 
             <button
               onClick={() => schemaUploadRef.current?.click()}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <FileUp className="w-3.5 h-3.5" />
-              Import Schema
+              Import
             </button>
             <input
               ref={schemaUploadRef}
@@ -231,15 +259,14 @@ export const SchemaMapperView: React.FC = () => {
                   'application/json'
                 )
               }
-              className="inline-flex items-center gap-1 rounded-xl bg-teal-500 hover:bg-teal-600 text-slate-950 font-semibold px-3 py-2 text-xs"
+              className="inline-flex items-center gap-1 rounded-xl bg-teal-500 hover:bg-teal-600 text-slate-950 font-semibold px-3 py-1.5 text-xs"
             >
               <Download className="w-3.5 h-3.5" />
-              Export Schema JSON
+              Export
             </button>
           </div>
         </div>
 
-        {/* Create New Custom Schema Inline Form */}
         {newSchemaModal && (
           <form
             onSubmit={(e) => {
@@ -257,7 +284,7 @@ export const SchemaMapperView: React.FC = () => {
               upsertSchemaDefinition(forked);
               setNewSchemaModal(false);
             }}
-            className="rounded-xl border border-teal-500/30 bg-white dark:bg-slate-950 p-3.5 grid grid-cols-1 md:grid-cols-4 gap-2.5 text-xs"
+            className="rounded-xl border border-teal-500/30 bg-white dark:bg-slate-950 p-3 grid grid-cols-1 md:grid-cols-4 gap-2 text-xs"
           >
             <input
               value={customName}
@@ -268,79 +295,44 @@ export const SchemaMapperView: React.FC = () => {
             <input
               value={customRef}
               onChange={(e) => setCustomRef(e.target.value)}
-              placeholder="schema_ref (kebab-case)"
+              placeholder="schema_ref"
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 font-mono"
             />
             <input
               value={customVer}
               onChange={(e) => setCustomVer(e.target.value)}
-              placeholder="schema_version (e.g. 1.0.0)"
+              placeholder="1.0.0"
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 font-mono"
             />
             <button
               type="submit"
               className="rounded-lg bg-teal-500 text-slate-950 font-semibold px-3 py-1.5"
             >
-              Create &amp; Activate Fork
+              Create Fork
             </button>
           </form>
         )}
       </div>
 
-      {/* Domain Architecture Notes & Interactive ERD Links (Driven strictly from mixtape.config.json) */}
-      {(config.domainResources?.length || config.domainNotes?.length) && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4 space-y-3 text-xs">
-          <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-[11px]">
-            <Info className="w-4 h-4 text-catalog-500" />
-            <span>Domain Schema Context &amp; Reference Architecture</span>
-          </div>
-          {config.domainNotes && (
-            <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-300">
-              {config.domainNotes.map((note, idx) => (
-                <li key={idx}>{note}</li>
-              ))}
-            </ul>
-          )}
-          {config.domainResources && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              {config.domainResources.map((res) => (
-                <a
-                  key={res.url}
-                  href={res.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={res.description}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-catalog-500/30 bg-catalog-500/10 hover:bg-catalog-500/20 px-3 py-1.5 font-medium text-catalog-700 dark:text-catalog-300 transition"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>{res.label}</span>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* VISUAL WORKFLOW FIELD-MAPPING MATRIX */}
+      {/* Visual Dataset-to-Workflow Field Mapper */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Visual Dataset-to-Workflow Schema Mapper (`{myMix.name}`)
+              Field Mapping (`{myMix.name}`)
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Map your dataset columns, GCS bucket prefixes, or local paths to the schema paths required by your active Mix. Tip: Mapping two different schema paths to the same dataset variable also bridges custom connections!
-            </p>
+            <InfoDrawerTrigger>
+              Bind your dataset columns, cloud bucket prefixes, or local paths to the schema paths required by steps in My Mix. Mapping two different schema paths to the same variable bridges custom connections automatically.
+            </InfoDrawerTrigger>
           </div>
 
-          {/* Save / Load / Export Schema Map (.json) */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <input
               type="text"
               value={mapSaveName}
               onChange={(e) => setMapSaveName(e.target.value)}
-              placeholder="Reusable Map Name..."
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+              placeholder="Map name..."
+              className="w-32 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 text-xs"
             />
             <button
               onClick={() => {
@@ -350,7 +342,7 @@ export const SchemaMapperView: React.FC = () => {
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Save className="w-3.5 h-3.5" />
-              Save Map
+              Save
             </button>
             {savedSchemaMaps.length > 0 && (
               <select
@@ -361,10 +353,10 @@ export const SchemaMapperView: React.FC = () => {
                 }}
                 className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1.5"
               >
-                <option value="">Load Saved Map...</option>
+                <option value="">Saved Maps...</option>
                 {savedSchemaMaps.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name} ({m.schema_ref}@{m.schema_version})
+                    {m.name}
                   </option>
                 ))}
               </select>
@@ -374,7 +366,7 @@ export const SchemaMapperView: React.FC = () => {
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <FileUp className="w-3.5 h-3.5" />
-              Load `.json`
+              Import Map
             </button>
             <input
               ref={mapUploadRef}
@@ -405,23 +397,23 @@ export const SchemaMapperView: React.FC = () => {
               className="inline-flex items-center gap-1 rounded-lg bg-mix-500 hover:bg-mix-600 text-slate-950 font-semibold px-2.5 py-1.5"
             >
               <Download className="w-3.5 h-3.5" />
-              Export Map `.json`
+              Export Map
             </button>
           </div>
         </div>
 
         {workflowSchemaRequirements.length === 0 ? (
           <p className="text-xs italic text-slate-400">
-            Add components to My Mix to map their Input/Output schema paths.
+            Add tracks to My Mix to map their Input/Output schema paths here.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500">
-                  <th className="py-2 pr-3">Workflow Schema Path</th>
-                  <th className="py-2 px-3">Used By Steps</th>
-                  <th className="py-2 px-3">Bound Dataset Variable / URI / Table Column</th>
+                  <th className="py-2 pr-3">Schema Path</th>
+                  <th className="py-2 px-3">Steps</th>
+                  <th className="py-2 px-3">Dataset Variable / URI / Column</th>
                   <th className="py-2 pl-3">Status</th>
                 </tr>
               </thead>
@@ -452,8 +444,8 @@ export const SchemaMapperView: React.FC = () => {
                           onChange={(e) =>
                             updateSchemaMapping(req.schemaPath, e.target.value, current?.notes)
                           }
-                          placeholder={`e.g., gs://my-bucket/${req.schemaPath.split('.').pop()} or db.column`}
-                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-500"
+                          placeholder={`Bind path or column...`}
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 font-mono text-xs focus:outline-none focus:border-teal-500"
                         />
                       </td>
                       <td className="py-2.5 pl-3 align-top whitespace-nowrap">
@@ -481,74 +473,80 @@ export const SchemaMapperView: React.FC = () => {
         )}
       </div>
 
-      {/* FULL ACTIVE SCHEMA FIELD REGISTRY + ADD FIELD */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Schema Field Dictionary: `{activeSchema.schema_ref}` (v{activeSchema.schema_version})
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {activeSchema.description}
-            </p>
-          </div>
-          <span className="font-mono text-xs text-slate-500">
-            {activeSchema.fields.length} authoritative fields
-          </span>
-        </div>
-
-        {/* Add Custom Field to Active Schema */}
-        <form
-          onSubmit={handleAddFieldToActiveSchema}
-          className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3 text-xs"
+      {/* Collapsible Schema Field Dictionary (Hidden by default to reduce clutter!) */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowFieldDictionary((v) => !v)}
+          className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/40 transition"
         >
-          <input
-            value={newFieldPath}
-            onChange={(e) => setNewFieldPath(e.target.value)}
-            placeholder="Add field path (e.g. core.annotations.snr_db)"
-            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono"
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Schema Field Dictionary (`{activeSchema.schema_ref}@v{activeSchema.schema_version}`)
+            </span>
+            <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-500">
+              {activeSchema.fields.length} fields
+            </span>
+          </div>
+          <ChevronDown
+            className={`w-4 h-4 text-slate-400 transition-transform ${
+              showFieldDictionary ? 'rotate-180' : ''
+            }`}
           />
-          <input
-            value={newFieldType}
-            onChange={(e) => setNewFieldType(e.target.value)}
-            placeholder="MIME / data_type"
-            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono"
-          />
-          <input
-            value={newFieldDesc}
-            onChange={(e) => setNewFieldDesc(e.target.value)}
-            placeholder="Field description"
-            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold px-3 py-1.5"
-          >
-            + Register Field in Schema
-          </button>
-        </form>
+        </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {activeSchema.fields.map((f) => (
-            <div
-              key={f.path}
-              className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 p-3 space-y-1 text-xs"
+        {showFieldDictionary && (
+          <div className="p-5 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-4">
+            <form
+              onSubmit={handleAddFieldToActiveSchema}
+              className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3 text-xs"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-semibold text-teal-700 dark:text-teal-300">
-                  {f.path}
-                </span>
-                <span className="rounded bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:text-slate-300">
-                  {f.data_type}
-                </span>
-              </div>
-              <div className="text-[10px] font-mono text-slate-400">
-                Table: {f.table} {f.sql_type ? `• SQL: ${f.sql_type}` : ''}
-              </div>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300">{f.description}</p>
+              <input
+                value={newFieldPath}
+                onChange={(e) => setNewFieldPath(e.target.value)}
+                placeholder="field.path"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono"
+              />
+              <input
+                value={newFieldType}
+                onChange={(e) => setNewFieldType(e.target.value)}
+                placeholder="MIME type"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono"
+              />
+              <input
+                value={newFieldDesc}
+                onChange={(e) => setNewFieldDesc(e.target.value)}
+                placeholder="Description"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold px-3 py-1.5"
+              >
+                + Register Field
+              </button>
+            </form>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {activeSchema.fields.map((f) => (
+                <div
+                  key={f.path}
+                  className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 p-3 space-y-1 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-teal-700 dark:text-teal-300">
+                      {f.path}
+                    </span>
+                    <span className="rounded bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:text-slate-300">
+                      {f.data_type}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">{f.description}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

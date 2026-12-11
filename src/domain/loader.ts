@@ -1,40 +1,161 @@
-import rawDefaultConfig from '../../mixtape.config.json';
-import rawEdnaExampleConfig from '../../examples/edna-biodiversity.config.json';
+import rawRootConfig from '../../mixtape.config.json';
+import rawNoaaConfig from '../../profiles/noaa-pam/config.json';
+import rawEdnaConfig from '../../profiles/edna-demo/config.json';
 import rawDefaultRules from '../../review-rules/default-rules.json';
 import { ReviewRuleset } from '../review-engine';
 import {
   CatalogComponent,
   MixtapeConfig,
+  ProfileId,
   SchemaDefinition,
   WorkflowDefinition,
 } from '../types/mixtape';
 
-const catalogModules = import.meta.glob<{ default: CatalogComponent }>('../../catalog/*.json', {
-  eager: true,
-});
-const schemaModules = import.meta.glob<{ default: SchemaDefinition }>('../../schemas/*.json', {
-  eager: true,
-});
-const workflowModules = import.meta.glob<{ default: WorkflowDefinition }>(
-  '../../workflows/*.json',
+// Root /catalog, /schemas, /workflows (NOAA PAM reference collection + global schemas)
+const rootCatalogModules = import.meta.glob<{ default: CatalogComponent }>(
+  '../../catalog/*.json',
+  { eager: true }
+);
+const starterCatalogModules = import.meta.glob<{ default: CatalogComponent }>(
+  '../../profiles/template-starter/catalog/*.json',
+  { eager: true }
+);
+const ednaCatalogModules = import.meta.glob<{ default: CatalogComponent }>(
+  '../../profiles/edna-demo/catalog/*.json',
   { eager: true }
 );
 
-export const DEFAULT_DOMAIN_CONFIG: MixtapeConfig = rawDefaultConfig as unknown as MixtapeConfig;
-export const EDNA_EXAMPLE_CONFIG: MixtapeConfig = rawEdnaExampleConfig as unknown as MixtapeConfig;
+const rootSchemaModules = import.meta.glob<{ default: SchemaDefinition }>(
+  '../../schemas/*.json',
+  { eager: true }
+);
+
+const rootWorkflowModules = import.meta.glob<{ default: WorkflowDefinition }>(
+  '../../workflows/*.json',
+  { eager: true }
+);
+const starterWorkflowModules = import.meta.glob<{ default: WorkflowDefinition }>(
+  '../../profiles/template-starter/workflows/*.json',
+  { eager: true }
+);
+const ednaWorkflowModules = import.meta.glob<{ default: WorkflowDefinition }>(
+  '../../profiles/edna-demo/workflows/*.json',
+  { eager: true }
+);
+
+export const STARTER_TEMPLATE_CONFIG: MixtapeConfig = rawRootConfig as unknown as MixtapeConfig;
+export const NOAA_PAM_CONFIG: MixtapeConfig = rawNoaaConfig as unknown as MixtapeConfig;
+export const EDNA_DEMO_CONFIG: MixtapeConfig = rawEdnaConfig as unknown as MixtapeConfig;
+
+// Backwards-compatible aliases for tests & external consumers
+export const DEFAULT_DOMAIN_CONFIG: MixtapeConfig = NOAA_PAM_CONFIG;
+export const EDNA_EXAMPLE_CONFIG: MixtapeConfig = EDNA_DEMO_CONFIG;
 export const DEFAULT_REVIEW_RULESET: ReviewRuleset = rawDefaultRules as unknown as ReviewRuleset;
 
-export const BUNDLED_CATALOG: CatalogComponent[] = Object.values(catalogModules)
+const noaaCatalog = Object.values(rootCatalogModules)
   .map((m) => m.default)
   .sort((a, b) => a.short_name.localeCompare(b.short_name));
 
-export const BUNDLED_SCHEMAS: SchemaDefinition[] = Object.values(schemaModules)
+const starterCatalog = Object.values(starterCatalogModules)
   .map((m) => m.default)
-  .sort((a, b) => `${a.schema_ref}@${a.schema_version}`.localeCompare(`${b.schema_ref}@${b.schema_version}`));
+  .sort((a, b) => a.short_name.localeCompare(b.short_name));
 
-export const BUNDLED_WORKFLOWS: WorkflowDefinition[] = Object.values(workflowModules)
+const ednaCatalog = Object.values(ednaCatalogModules)
+  .map((m) => m.default)
+  .sort((a, b) => a.short_name.localeCompare(b.short_name));
+
+const allSchemas = Object.values(rootSchemaModules)
+  .map((m) => m.default)
+  .sort((a, b) =>
+    `${a.schema_ref}@${a.schema_version}`.localeCompare(`${b.schema_ref}@${b.schema_version}`)
+  );
+
+const noaaWorkflows = Object.values(rootWorkflowModules)
   .map((m) => m.default)
   .sort((a, b) => a.name.localeCompare(b.name));
+
+const starterWorkflows = Object.values(starterWorkflowModules)
+  .map((m) => m.default)
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const ednaWorkflows = Object.values(ednaWorkflowModules)
+  .map((m) => m.default)
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+export const BUNDLED_CATALOG: CatalogComponent[] = noaaCatalog;
+export const BUNDLED_SCHEMAS: SchemaDefinition[] = allSchemas;
+export const BUNDLED_WORKFLOWS: WorkflowDefinition[] = noaaWorkflows;
+
+export interface DomainProfilePack {
+  id: ProfileId;
+  badge: string;
+  label: string;
+  summary: string;
+  config: MixtapeConfig;
+  catalog: CatalogComponent[];
+  schemas: SchemaDefinition[];
+  workflows: WorkflowDefinition[];
+}
+
+export const PROFILE_PACKS: Record<Exclude<ProfileId, 'custom'>, DomainProfilePack> = {
+  'template-starter': {
+    id: 'template-starter',
+    badge: 'Default',
+    label: 'Starter Template (Ready to Build)',
+    summary: 'Clean slate for new research groups to define categories, schemas, and components.',
+    config: STARTER_TEMPLATE_CONFIG,
+    catalog: starterCatalog,
+    schemas: allSchemas.filter((s) => s.schema_ref === 'open-science-starter'),
+    workflows: starterWorkflows,
+  },
+  'edna-demo': {
+    id: 'edna-demo',
+    badge: 'Demo',
+    label: 'Marine eDNA & Metabarcoding',
+    summary: 'Interactive non-acoustic showcase with 12S amplicon tracks & Darwin Core schema.',
+    config: EDNA_DEMO_CONFIG,
+    catalog: ednaCatalog,
+    schemas: allSchemas.filter((s) => s.schema_ref === 'miuvig-edna-schema'),
+    workflows: ednaWorkflows,
+  },
+  'noaa-pam': {
+    id: 'noaa-pam',
+    badge: 'Domain Pack',
+    label: 'NOAA Fisheries PAM',
+    summary: 'Full passive acoustic monitoring library, HARP .x.flac, and NMFS Annotation DB v6.',
+    config: NOAA_PAM_CONFIG,
+    catalog: noaaCatalog,
+    schemas: allSchemas.filter((s) => s.schema_ref === 'noaa-pam-schema'),
+    workflows: noaaWorkflows,
+  },
+};
+
+export function resolveInitialProfileId(): Exclude<ProfileId, 'custom'> {
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('profile');
+    if (q === 'noaa-pam' || q === 'edna-demo' || q === 'template-starter') {
+      return q;
+    }
+  }
+  const cfgProfile = STARTER_TEMPLATE_CONFIG.activeProfile;
+  if (cfgProfile === 'noaa-pam' || cfgProfile === 'edna-demo' || cfgProfile === 'template-starter') {
+    return cfgProfile;
+  }
+  return 'template-starter';
+}
+
+/**
+ * Returns true if this deployment is running as an unconfigured/upstream template preview,
+ * preventing visitors from accidentally opening GitHub Issues/Wishlist items against the
+ * upstream template repository while still allowing full local exploration & file exports.
+ */
+export function isTemplateSandboxLocked(config: MixtapeConfig): boolean {
+  if (config.templateSandboxMode === true) return true;
+  const owner = config.repository?.owner ?? '';
+  if (!owner || owner === 'YOUR_GITHUB_ORG_OR_USER') return true;
+  return false;
+}
 
 function hexToRgbTriplet(hex: string | undefined, fallback: string): string {
   if (!hex || !/^#?[0-9a-fA-F]{6}$/.test(hex.trim())) return fallback;
@@ -45,10 +166,6 @@ function hexToRgbTriplet(hex: string | undefined, fallback: string): string {
   return `${r} ${g} ${b}`;
 }
 
-/**
- * Applies domain theme variables from mixtape.config.json onto :root so swapping
- * mixtape.config.json immediately re-themes Catalog tabs, My Mix tabs, and badges.
- */
 export function applyDomainThemeToDocument(config: MixtapeConfig): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;

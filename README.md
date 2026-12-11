@@ -1,49 +1,99 @@
 # MixTape — Open Science FAIR Workflow Builder, Schema Mapper & Track Library
 
-**MixTape** is a static-first, zero-backend web application and reusable GitHub Pages template grounded in **FAIR principles** (*Findable, Accessible, Interoperable, Reproducible*).
+**MixTape** is a static-first, zero-backend web application and reusable **GitHub Template** grounded in **FAIR principles** (*Findable, Accessible, Interoperable, Reproducible*).
 
-Out of the box, MixTape ships with a complete reference implementation for the **NOAA Fisheries Passive Acoustic Monitoring (PAM) National Program** and the **NMFS Cloud Acoustic Annotation Database v6** (`makara`, `core`, and `reconcile` schemas, HARP `.x.wav` / lossless `.x.flac` containers, MANTA/PyPAM calibrated SPL, LTSAs, QAQC modules, NCEI PassivePacker archival, and PACM presence governance).
+Just like a classic mixtape, researchers select existing scientific building blocks ("tracks") from a curated library, wire them into a visual workflow, map their dataset variables to versioned schemas, and export reproducible documentation or reactive Python notebooks.
 
 ---
 
-## Template-First Architecture (Strict Engine vs. Domain Separation)
+## Quick Start: Create Your Own Instance ("Use this template")
 
-Any research community (eDNA/metabarcoding, oceanographic CTD synthesis, satellite remote sensing, bio-logging) can fork this repository and customize their own domain instance with **zero code rewrites**:
+> **Why is the live template preview in Sandbox Mode?**
+> On the hosted template site, `"templateSandboxMode": true` is enabled in [`mixtape.config.json`](./mixtape.config.json). Visitors can freely explore all profiles, wire workflows, run dry-runs, and download exports locally—**without** opening test GitHub Issues or Wishlist items against the upstream template repository.
+>
+> Making **one small edit** in your own copy unlocks live GitHub Issue, Wishlist, and Discussions routing for your community!
 
-| Path | Responsibility |
-| :--- | :--- |
-| [`mixtape.config.json`](./mixtape.config.json) | Top-level branding, panel titles/accent colors, default categories, GitHub repository links, domain resources, and feature flags (`enableRatingsAndReviews`, `enableCloudDryRun`, etc.). |
-| [`/catalog/*.json`](./catalog) | Individual standardized JSON specs for workflow building blocks. Drop a new `.json` file here via Pull Request and Vite discovers it automatically. |
-| [`/schemas/*.json`](./schemas) | Versioned database & dataset schemas (`schema_ref` + `schema_version`) powering real-time port compatibility and visual field mapping. |
-| [`/workflows/*.json`](./workflows) | Shared Community Mixes with full node coordinates, port wiring, and dataset schema mappings. |
-| [`/review-rules/default-rules.json`](./review-rules/default-rules.json) | Declarative FAIR & structural scoring weights executed locally in the browser by [`/src/review-engine/`](./src/review-engine). |
-| [`/examples/edna-biodiversity.config.json`](./examples/edna-biodiversity.config.json) | Example non-NOAA configuration demonstrating instant re-theming and category re-scoping. |
+### Step 1 — Create Your Repository from This Template
+1. Click the green **`Use this template`** button at the top of this GitHub repository and select **Create a new repository** (e.g., `your-org/your-mixtape`).
+
+### Step 2 — Unlock Your Repository in `mixtape.config.json` (The 1-Minute Edit)
+Open [`mixtape.config.json`](./mixtape.config.json) in your new repository and update **two fields**:
+
+1. Set `"templateSandboxMode": false`
+2. Point `"repository"` (and `"branding"`) to your new GitHub repository:
+
+```json
+{
+  "templateVersion": "1.1.0",
+  "activeProfile": "template-starter",
+  "templateSandboxMode": false,
+  "branding": {
+    "appName": "MixTape",
+    "domainTitle": "Your Research Community",
+    "...": "..."
+  },
+  "repository": {
+    "owner": "your-github-org-or-username",
+    "repo": "your-repo-name",
+    "branch": "main",
+    "issuesUrl": "https://github.com/your-github-org-or-username/your-repo-name/issues",
+    "discussionsUrl": "https://github.com/your-github-org-or-username/your-repo-name/discussions"
+  }
+}
+```
+*(Tip: If you are building off one of the included domain profiles—such as `noaa-pam`—you can copy [`profiles/noaa-pam/config.json`](./profiles/noaa-pam/config.json) into `mixtape.config.json`, set `"templateSandboxMode": false`, and update `"repository"`!)*
+
+### Step 3 — Enable GitHub Pages Deployment
+1. In your new GitHub repository, go to **Settings → Pages**.
+2. Under **Build and deployment → Source**, select **GitHub Actions** (ignore the suggested Jekyll/Static HTML starter cards—[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) is already included).
+3. Push your `mixtape.config.json` commit to `main` (or trigger **Deploy MixTape to GitHub Pages** in the **Actions** tab). Your site will publish automatically at `https://<your-org>.github.io/<your-repo>/`!
+
+---
+
+## Built-In Domain Profiles & URL Deep-Linking
+
+Out of the box, MixTape includes three clean profiles selectable from **Profiles & Config** in the top bar (or via `?profile=` URL query parameters):
+
+| Profile ID | Purpose & Direct Link Query | Config & Assets |
+| :--- | :--- | :--- |
+| **`template-starter`** *(Default)* | **Ready-to-Build Starter**: Clean slate with generic stages and minimal starter tracks for new communities. (`?profile=template-starter`) | [`mixtape.config.json`](./mixtape.config.json), [`/profiles/template-starter`](./profiles/template-starter), [`/schemas/open-science-starter-v1.json`](./schemas/open-science-starter-v1.json) |
+| **`edna-demo`** | **Interactive Demo (Marine eDNA)**: Self-contained showcase with 12S metabarcoding tracks, QAQC blanks, and Darwin Core OBIS export. (`?profile=edna-demo`) | [`/profiles/edna-demo`](./profiles/edna-demo), [`/schemas/miuvig-edna-schema-v2.json`](./schemas/miuvig-edna-schema-v2.json) |
+| **`noaa-pam`** | **NOAA Fisheries PAM**: Full 9-category passive acoustic library, HARP `.x.flac`, MANTA SPL, LTSAs, and NMFS Cloud Annotation DB v6 (`makara`, `core`, `reconcile`). (`?profile=noaa-pam`) | [`/profiles/noaa-pam/config.json`](./profiles/noaa-pam/config.json), [`/catalog`](./catalog), [`/schemas/noaa-pam-schema-v1.json`](./schemas/noaa-pam-schema-v1.json), [`/workflows`](./workflows) |
+
+---
+
+## Exporting & Importing Configurations and Saved Workspaces
+
+Open **Profiles & Config** in the top navigation bar at any time to:
+- **Save / Load Workspace in Browser**: Persist your active schema, field mappings, custom categories, and recent workflows locally without cluttering the initial launch screen.
+- **Export or Import All Config Documents**:
+  - **All-in-One Workspace Bundle (`.json`)** — Portable snapshot of your entire domain config, schemas, mappings, catalog, ruleset, and active Mix.
+  - Individual `mixtape.config.json`, `Schema (.json)`, `Schema Field Map (.json)`, `Review Ruleset (.json)`, and `Catalog & Workflows Pack (.json)`.
 
 ---
 
 ## Three-Pane Studio Workspace
 
 1. **Left Panel — Catalog (*The Track Library*)**
-   - Configurable 9-stage NOAA PAM category tree with local customization (`rename`, `reorder`, `add`, `hide` persisted in `localStorage` + 1-click export of updated `mixtape.config.json`).
-   - Browse **Components**, **Community Mixes**, **Add New** builders / raw `.json` upload, and the community **Wishlist**.
+   - Browse **Components**, **Community Mixes**, **Add New** builders / drag-and-drop `.json` import, and the **Wishlist**. Rename, reorder, add, or hide categories locally and export an updated `mixtape.config.json`.
 2. **Center Panel — Canvas (*The Studio*)**
-   - **Color-Coded Multi-Tab System**: Cool Cerulean tabs for Catalog inspections alongside Warm Amber/Teal tabs for active `My Mix` nodes and graph views.
-   - **Draw.io-Style Interactive Workflow Graph (`@xyflow/react`)**: Auto-layout & preliminary port alignment across linear chains, one-to-many fan-out branches, and parallel tracks—with full manual drag-and-drop rewiring.
-   - **Interactive Schema Registry & Mapper**: Bind dataset columns/URIs to workflow inputs/outputs and save/load reusable Schema Maps (`.json`).
+   - Opens cleanly on **Studio Home** with a Quick Tour, collapsible *"What do you want to do?"* guides, and rotating Tips & Tricks.
+   - **Color-Coded Multi-Tabs**: Cool Cerulean (`Lib`) tabs for Catalog specs alongside Warm Amber/Teal (`Mix`) tabs for active workflow steps and the Draw.io-style `@xyflow/react` graph editor.
+   - **Schema Registry & Mapper**: Bind dataset columns/URIs to workflow ports with collapsible `ⓘ` reference guides.
 3. **Right Panel — My Mix (*Workflow*)**
-   - Real-time synchronized workflow sequencer, `Save As` forking, contextual non-intrusive `linked_qaqc` prompts, and live **Green** (compatible) vs. **Red** (mismatched with diagnostic hover tooltip) I/O status badges.
+   - Defaults to a clean empty state with a 1-click shortcut to resume your most recent workflow, real-time **Green** (valid) vs. **Red** (mismatch tooltip) port validation, `Save As` forking, and non-intrusive `linked_qaqc` prompts.
 
 ---
 
 ## Security & Read-Only Guarantees
 
-- **Zero Credentials or Server Database**: MixTape runs 100% statically on GitHub Pages. Run `npm run audit:security` at any time to verify zero secrets, tokens, or project IDs exist anywhere in the repository.
-- **Strict Sandboxed Dry-Run**: Optional Google Cloud Platform dry-run checks use ephemeral session-only OAuth tokens in memory with strictly read-only scopes (`devstorage.read_only`, `bigquery.readonly`) and an architectural `GET`-only guard (`safeReadOnlyGcpGet`) that cannot execute compute jobs or mutate external data.
-- **Multi-Format Exports**: Export complete bundles in **JSON**, **Markdown (`.md`)**, runnable reactive **Marimo Python Notebooks (`.py`)** (with verbose raw metadata tucked inside collapsed `mo.accordion()` blocks), and print-formatted **PDF** summaries.
+- **Zero Credentials or Server Database**: Run `npm run audit:security` to verify zero secrets, API keys, OAuth client IDs, or tokens exist anywhere in the codebase, `.env.example`, or configuration files.
+- **Strict Sandboxed Dry-Run**: Optional Google Cloud Platform dry-run checks use ephemeral memory-only OAuth tokens with strictly read-only scopes (`devstorage.read_only`, `bigquery.readonly`) and an HTTP `GET`-only guard (`safeReadOnlyGcpGet`) that cannot run compute jobs or mutate data.
+- **Multi-Format Exports**: Export complete workflow bundles in **JSON**, **Markdown (`.md`)**, runnable reactive **Marimo Python Notebooks (`.py`)** (with verbose raw metadata tucked inside collapsed `mo.accordion()` blocks), and print-formatted **PDF** reports.
 
 ---
 
-## Local Development & Deployment
+## Local Development
 
 ```bash
 npm install

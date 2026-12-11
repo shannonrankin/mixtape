@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Blocks,
   CheckSquare,
+  Compass,
   Database,
   FilePlus2,
   GitBranch,
@@ -14,10 +15,13 @@ import { ComponentDetailView } from './ComponentDetailView';
 import { ReviewAndDryRunView } from './ReviewAndDryRunView';
 import { SchemaMapperView } from './SchemaMapperView';
 import { SubmissionStudioView } from './SubmissionStudioView';
+import { WelcomeHomeView } from './WelcomeHomeView';
 import { WorkflowCanvasView } from './WorkflowCanvasView';
 
 function tabIcon(tab: StudioTab) {
   switch (tab.kind) {
+    case 'welcome-home':
+      return <Compass className="w-3.5 h-3.5 shrink-0" />;
     case 'catalog-grid':
       return <Blocks className="w-3.5 h-3.5 shrink-0" />;
     case 'workflow-canvas':
@@ -99,7 +103,13 @@ export const CenterStudioPanel: React.FC = () => {
                         : 'bg-teal-500/15 text-teal-700 dark:text-teal-300'
                   }`}
                 >
-                  {tab.accent === 'catalog' ? 'Lib' : tab.accent === 'mix' ? 'Mix' : 'Map'}
+                  {tab.kind === 'welcome-home'
+                    ? 'Home'
+                    : tab.accent === 'catalog'
+                      ? 'Lib'
+                      : tab.accent === 'mix'
+                        ? 'Mix'
+                        : 'Map'}
                 </span>
                 {tab.closable && (
                   <button
@@ -133,6 +143,7 @@ export const CenterStudioPanel: React.FC = () => {
 
       {/* Active Studio Tab Viewport */}
       <div className="flex-1 min-h-0 overflow-hidden">
+        {activeTab.kind === 'welcome-home' && <WelcomeHomeView />}
         {activeTab.kind === 'catalog-grid' && (
           <CatalogGridView categoryFilter={activeTab.categoryFilter} />
         )}

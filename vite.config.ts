@@ -9,7 +9,7 @@ import path from 'node:path';
  * in dev so adopters can fork the repo and edit root JSON files with zero code changes.
  */
 function domainConfigAssetsPlugin(): Plugin {
-  const rootDirs = ['catalog', 'schemas', 'workflows', 'review-rules', 'examples'];
+  const rootDirs = ['catalog', 'schemas', 'workflows', 'review-rules', 'profiles'];
   const rootFiles = ['mixtape.config.json'];
 
   const copyRecursive = (src: string, dest: string) => {

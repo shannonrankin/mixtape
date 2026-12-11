@@ -1,0 +1,60 @@
+{
+  "id": "open-science-starter",
+  "schema_ref": "open-science-starter",
+  "schema_version": "1.0.0",
+  "name": "Open Science Starter Schema (Template Baseline)",
+  "organization": "Your Research Community",
+  "description": "Clean baseline schema for new communities adopting the MixTape template. Edit fields directly in the Studio Schema Registry or import your own schema JSON.",
+  "namespaces": [
+    { "name": "raw", "description": "Primary field observations, sensor streams, or raw files." },
+    { "name": "qaqc", "description": "Validation flags, calibration logs, and quality reports." },
+    { "name": "derived", "description": "Standardized analytical outputs and archival bundles." }
+  ],
+  "fields": [
+    {
+      "path": "raw.observations.dataset_uri",
+      "namespace": "raw",
+      "table": "raw_observations",
+      "column": "dataset_uri",
+      "data_type": "application/octet-stream",
+      "required": true,
+      "description": "URI or local path to primary raw instrument or survey files."
+    },
+    {
+      "path": "raw.metadata.sample_sheet",
+      "namespace": "raw",
+      "table": "sample_metadata",
+      "column": "sample_sheet",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Structured deployment, station, or calibration metadata record."
+    },
+    {
+      "path": "qaqc.validation.audit_report",
+      "namespace": "qaqc",
+      "table": "qaqc_reports",
+      "column": "audit_report",
+      "data_type": "application/json",
+      "required": false,
+      "description": "Automated quality-control flags and completeness summary."
+    },
+    {
+      "path": "derived.products.summary_table",
+      "namespace": "derived",
+      "table": "derived_products",
+      "column": "summary_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Analysis-ready standardized product table."
+    },
+    {
+      "path": "derived.archive.fair_bundle",
+      "namespace": "derived",
+      "table": "fair_archive",
+      "column": "fair_bundle",
+      "data_type": "application/zip",
+      "required": false,
+      "description": "Checksummed archival submission package with provenance metadata."
+    }
+  ]
+}

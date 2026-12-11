@@ -1,0 +1,41 @@
+{
+  "id": "edna-negative-control-qaqc-v1",
+  "short_name": "Blank & Chimera QAQC",
+  "long_name": "Field/Extraction Negative Blank Decontamination & Chimera Audit",
+  "version": "1.2.0",
+  "category": "QAQC",
+  "status": "tested",
+  "description": "Screens field blanks, extraction negatives, and PCR no-template controls for index hopping or reagent contamination.",
+  "keywords": ["QAQC", "decontam", "negative control", "chimera", "eDNA"],
+  "citations": ["https://doi.org/10.1186/s40168-018-0605-2"],
+  "schema_ref": "miuvig-edna-schema",
+  "schema_version": "2.1.0",
+  "inputs": [
+    {
+      "name": "paired_fastq",
+      "schema_path": "sequencing.reads.paired_fastq",
+      "data_type": "application/gzip",
+      "required": true,
+      "description": "Sample and negative-control FASTQ reads"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "cleaned_reads",
+      "schema_path": "sequencing.reads.paired_fastq",
+      "data_type": "application/gzip",
+      "required": true,
+      "description": "Primer-trimmed, blank-audited amplicon reads"
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "Pelagic eDNA Lab",
+    "reviewed_by": "eDNA Demo Moderator",
+    "related_issues": [],
+    "readme_markdown": "### Contamination & Index-Hopping QAQC\nApplies prevalence and frequency thresholds across negative controls prior to taxonomic assignment.",
+    "settings_files": ["decontam_thresholds.yaml"],
+    "links": [{ "label": "FAIR eDNA Guide", "url": "https://fair-edna.github.io/" }],
+    "image_url": null
+  }
+}

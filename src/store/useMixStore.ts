@@ -1,11 +1,9 @@
 import { create } from 'zustand';
 import {
   applyDomainThemeToDocument,
-  BUNDLED_CATALOG,
-  BUNDLED_SCHEMAS,
-  BUNDLED_WORKFLOWS,
-  DEFAULT_DOMAIN_CONFIG,
   DEFAULT_REVIEW_RULESET,
+  PROFILE_PACKS,
+  resolveInitialProfileId,
 } from '../domain/loader';
 import { computePreliminaryAutoEdges } from '../engine/compatibility';
 import { triggerBrowserDownload } from '../engine/exporters';
@@ -17,6 +15,7 @@ import {
   CommunityRatingEntry,
   MixtapeConfig,
   PendingQaqcPrompt,
+  ProfileId,
   SavedSchemaMap,
   SchemaDefinition,
   SchemaMappingEntry,
@@ -28,13 +27,8 @@ import {
 } from '../types/mixtape';
 
 const STORAGE_KEYS = {
-  CATEGORIES: 'mixtape_local_categories_v1',
-  CUSTOM_COMPONENTS: 'mixtape_custom_components_v1',
-  CUSTOM_SCHEMAS: 'mixtape_custom_schemas_v1',
-  SAVED_SCHEMA_MAPS: 'mixtape_saved_schema_maps_v1',
-  SAVED_MIXES: 'mixtape_saved_workflows_v1',
-  ACTIVE_MIX: 'mixtape_active_mix_v1',
-  WISHLIST: 'mixtape_wishlist_v1',
+  RECENT_MIX_PREFIX: 'mixtape_recent_mix_v2_',
+  SAVED_WORKSPACE: 'mixtape_saved_workspace_v2',
   RATINGS: 'mixtape_community_ratings_v1',
   THEME: 'mixtape_dark_mode_v1',
 };
@@ -54,6 +48,24 @@ function safeWriteJson(key: string, value: unknown): void {
   } catch {
     // Non-fatal quota / private mode
   }
+}
+
+export interface WorkspaceSnapshot {
+  bundleType: 'mixtape-workspace-bundle';
+  version: '1.1.0';
+  savedAt: string;
+  activeProfileId: ProfileId;
+  config: MixtapeConfig;
+  categories: CategoryConfig[];
+  activeSchemaRef: string;
+  activeSchemaVersion: string;
+  schemas: SchemaDefinition[];
+  savedSchemaMaps: SavedSchemaMap[];
+  catalog: CatalogComponent[];
+  communityWorkflows: WorkflowDefinition[];
+  ruleset: ReviewRuleset;
+  myMix: WorkflowDefinition;
+  wishlist: WishlistItem[];
 }
 
 const SEED_RATINGS: CommunityRatingEntry[] = [
@@ -79,35 +91,19 @@ const SEED_RATINGS: CommunityRatingEntry[] = [
     created_at: '2026-11-26',
     github_discussion_ref: 'Discussion #23',
   },
-  {
-    id: 'r-3',
-    component_id: 'analysis-cetacean-ml-detector-v1',
-    author: 'NEFSC Passive Acoustics Analyst',
-    affiliation: 'NOAA Fisheries NEFSC',
-    rating: 4,
-    comment:
-      'Strong recall on humpback song and NARW upcalls; pair with qaqc-clipping-check-v1 on shallow moorings with snapping shrimp.',
-    created_at: '2026-12-01',
-    github_discussion_ref: 'Discussion #39',
-  },
 ];
 
-function createDefaultStarterMix(config: MixtapeConfig): WorkflowDefinition {
-  // Start with the flagship NOAA HARP Soundscape Mix loaded or clean forkable workspace
-  const starter = BUNDLED_WORKFLOWS.find((w) => w.id === 'noaa-harp-soundscape-ncei-mix-v1');
-  if (starter) {
-    return JSON.parse(JSON.stringify(starter)) as WorkflowDefinition;
-  }
+export function createEmptyMix(schemaRef: string, schemaVersion: string): WorkflowDefinition {
   return {
-    id: 'my-custom-mix-v1',
-    name: 'Untitled Acoustic Mix',
+    id: `mix-${Date.now().toString(36)}-v1`,
+    name: 'Untitled Mix',
     version: '1.0.0',
-    description: 'Interactive open-science workflow built in MixTape.',
+    description: 'Select tracks from the Catalog to build your reproducible workflow.',
     author: '',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    schema_ref: config.defaults.schemaRef,
-    schema_version: config.defaults.schemaVersion,
+    schema_ref: schemaRef,
+    schema_version: schemaVersion,
     tags: [],
     nodes: [],
     edges: [],
@@ -115,14 +111,27 @@ function createDefaultStarterMix(config: MixtapeConfig): WorkflowDefinition {
   };
 }
 
+function makeDefaultWelcomeTabs(): StudioTab[] {
+  return [
+    {
+      id: 'tab-welcome-home',
+      kind: 'welcome-home',
+      title: 'Studio Home',
+      accent: 'neutral',
+      closable: false,
+    },
+  ];
+}
+
 export type LeftNavMode = 'components' | 'workflows' | 'add-new' | 'wishlist';
 
 export interface MixStoreState {
+  activeProfileId: ProfileId;
   config: MixtapeConfig;
   ruleset: ReviewRuleset;
   darkMode: boolean;
   leftNavMode: LeftNavMode;
-  selectedCategory: string; // 'ALL' or category.name
+  selectedCategory: string;
   categories: CategoryConfig[];
 
   catalog: CatalogComponent[];
@@ -133,6 +142,8 @@ export interface MixStoreState {
 
   communityWorkflows: WorkflowDefinition[];
   myMix: WorkflowDefinition;
+  recentMix: WorkflowDefinition | null;
+  hasLocalWorkspaceSnapshot: boolean;
   isDirty: boolean;
 
   tabs: StudioTab[];
@@ -142,6 +153,8 @@ export interface MixStoreState {
   qaqcPickerModalOpen: boolean;
   deferredQaqcNoticeCount: number;
   exportModalOpen: boolean;
+  configModalOpen: boolean;
+  quickTourOpen: boolean;
 
   wishlist: WishlistItem[];
   ratings: CommunityRatingEntry[];
@@ -151,10 +164,16 @@ export interface MixStoreState {
   setLeftNavMode: (mode: LeftNavMode) => void;
   selectCategoryAndBrowse: (categoryName: string) => void;
 
-  // Domain Config Swapping (Template Portability)
+  // Profile, Config & Full Workspace Management
+  selectProfile: (profileId: Exclude<ProfileId, 'custom'>) => void;
   swapDomainConfig: (newConfig: MixtapeConfig) => void;
   resetDomainConfig: () => void;
   exportCurrentDomainConfig: () => void;
+  updateRuleset: (ruleset: ReviewRuleset) => void;
+  saveWorkspaceToBrowser: () => void;
+  restoreWorkspaceFromBrowser: () => boolean;
+  buildWorkspaceBundleObject: () => WorkspaceSnapshot;
+  importWorkspaceBundleObject: (bundle: Partial<WorkspaceSnapshot>) => void;
 
   // Local Category Customization
   renameCategory: (id: string, newName: string) => void;
@@ -166,6 +185,7 @@ export interface MixStoreState {
   // Multi-Tab Studio System
   setActiveTab: (tabId: string) => void;
   closeTab: (tabId: string) => void;
+  openWelcomeHomeTab: () => void;
   openCatalogComponentTab: (componentId: string) => void;
   openMixNodeTab: (nodeId: string) => void;
   openFullMixInStudio: () => void;
@@ -175,6 +195,8 @@ export interface MixStoreState {
 
   // Catalog & Schema Management
   upsertCatalogComponent: (comp: CatalogComponent) => void;
+  importCatalogPack: (items: CatalogComponent[]) => void;
+  importWorkflowsPack: (items: WorkflowDefinition[]) => void;
   setActiveSchema: (schemaRef: string, schemaVersion: string) => void;
   upsertSchemaDefinition: (schema: SchemaDefinition) => void;
   updateSchemaMapping: (schemaPath: string, datasetVariable: string, notes?: string) => void;
@@ -207,15 +229,18 @@ export interface MixStoreState {
     patch: Partial<Pick<WorkflowDefinition, 'name' | 'version' | 'description' | 'author' | 'tags'>>
   ) => void;
   loadWorkflowIntoMix: (workflow: WorkflowDefinition) => void;
+  loadRecentMixIntoMix: () => void;
   forkCurrentMix: (newName: string) => void;
   clearCurrentMix: () => void;
   markMixSaved: () => void;
 
-  // Contextual QAQC Prompting
+  // Modals & Prompts
   dismissQaqcPromptAndDefer: () => void;
   openQaqcPickerModal: () => void;
   closeQaqcPickerModal: () => void;
   setExportModalOpen: (open: boolean) => void;
+  setConfigModalOpen: (open: boolean) => void;
+  setQuickTourOpen: (open: boolean) => void;
 
   // Wishlist & Optional Ratings
   addWishlistItem: (item: WishlistItem) => void;
@@ -224,19 +249,19 @@ export interface MixStoreState {
 }
 
 const initialDark = safeReadJson<boolean>(STORAGE_KEYS.THEME, true);
+const initialProfileId = resolveInitialProfileId();
+const initialPack = PROFILE_PACKS[initialProfileId];
+
 if (typeof document !== 'undefined') {
   document.documentElement.classList.toggle('dark', initialDark);
-  applyDomainThemeToDocument(DEFAULT_DOMAIN_CONFIG);
+  applyDomainThemeToDocument(initialPack.config);
 }
 
-const storedCategories = safeReadJson<CategoryConfig[] | null>(STORAGE_KEYS.CATEGORIES, null);
-const customComponents = safeReadJson<CatalogComponent[]>(STORAGE_KEYS.CUSTOM_COMPONENTS, []);
-const customSchemas = safeReadJson<SchemaDefinition[]>(STORAGE_KEYS.CUSTOM_SCHEMAS, []);
-const savedMaps = safeReadJson<SavedSchemaMap[]>(STORAGE_KEYS.SAVED_SCHEMA_MAPS, []);
-const customMixes = safeReadJson<WorkflowDefinition[]>(STORAGE_KEYS.SAVED_MIXES, []);
-const savedActiveMix = safeReadJson<WorkflowDefinition | null>(STORAGE_KEYS.ACTIVE_MIX, null);
-const storedWishlist = safeReadJson<WishlistItem[] | null>(STORAGE_KEYS.WISHLIST, null);
 const storedRatings = safeReadJson<CommunityRatingEntry[] | null>(STORAGE_KEYS.RATINGS, null);
+const existingWorkspaceSnap = safeReadJson<WorkspaceSnapshot | null>(
+  STORAGE_KEYS.SAVED_WORKSPACE,
+  null
+);
 
 function mergeById<T extends { id: string }>(base: T[], extra: T[]): T[] {
   const map = new Map<string, T>();
@@ -252,61 +277,54 @@ function mergeSchemas(base: SchemaDefinition[], extra: SchemaDefinition[]): Sche
   return Array.from(map.values());
 }
 
-export const useMixStore = create<MixStoreState>((set, get) => {
-  const initialMix = savedActiveMix ?? createDefaultStarterMix(DEFAULT_DOMAIN_CONFIG);
+function persistRecentMixIfNonEmpty(profileId: ProfileId, mix: WorkflowDefinition) {
+  if (mix.nodes.length > 0) {
+    safeWriteJson(`${STORAGE_KEYS.RECENT_MIX_PREFIX}${profileId}`, mix);
+  }
+}
 
-  const initialTabs: StudioTab[] = [
-    {
-      id: 'tab-catalog-grid',
-      kind: 'catalog-grid',
-      title: 'Track Library',
-      accent: 'catalog',
-      closable: false,
-      categoryFilter: 'ALL',
-    },
-    {
-      id: 'tab-workflow-canvas',
-      kind: 'workflow-canvas',
-      title: 'My Mix Studio Graph',
-      accent: 'mix',
-      closable: false,
-    },
-    {
-      id: 'tab-schema-mapper',
-      kind: 'schema-mapper',
-      title: 'Schema Registry & Mapper',
-      accent: 'neutral',
-      closable: true,
-    },
-  ];
+export const useMixStore = create<MixStoreState>((set, get) => {
+  const initialSchemaRef = initialPack.config.defaults.schemaRef;
+  const initialSchemaVer = initialPack.config.defaults.schemaVersion;
+  const initialRecentMix = safeReadJson<WorkflowDefinition | null>(
+    `${STORAGE_KEYS.RECENT_MIX_PREFIX}${initialProfileId}`,
+    null
+  );
 
   return {
-    config: DEFAULT_DOMAIN_CONFIG,
+    activeProfileId: initialProfileId,
+    config: initialPack.config,
     ruleset: DEFAULT_REVIEW_RULESET,
     darkMode: initialDark,
     leftNavMode: 'components',
     selectedCategory: 'ALL',
-    categories: storedCategories ?? DEFAULT_DOMAIN_CONFIG.categories,
+    categories: initialPack.config.categories,
 
-    catalog: mergeById(BUNDLED_CATALOG, customComponents),
-    schemas: mergeSchemas(BUNDLED_SCHEMAS, customSchemas),
-    activeSchemaRef: initialMix.schema_ref || DEFAULT_DOMAIN_CONFIG.defaults.schemaRef,
-    activeSchemaVersion: initialMix.schema_version || DEFAULT_DOMAIN_CONFIG.defaults.schemaVersion,
-    savedSchemaMaps: savedMaps,
+    catalog: initialPack.catalog,
+    schemas: initialPack.schemas,
+    activeSchemaRef: initialSchemaRef,
+    activeSchemaVersion: initialSchemaVer,
+    savedSchemaMaps: [],
 
-    communityWorkflows: mergeById(BUNDLED_WORKFLOWS, customMixes),
-    myMix: initialMix,
+    communityWorkflows: initialPack.workflows,
+    // Requirement 4d: Right panel defaults to "Your Mix is Empty" (never auto-populated on open!)
+    myMix: createEmptyMix(initialSchemaRef, initialSchemaVer),
+    recentMix: initialRecentMix,
+    hasLocalWorkspaceSnapshot: Boolean(existingWorkspaceSnap),
     isDirty: false,
 
-    tabs: initialTabs,
-    activeTabId: 'tab-catalog-grid',
+    // Requirement 4b: Center Canvas starts cleanly on Studio Home instructions!
+    tabs: makeDefaultWelcomeTabs(),
+    activeTabId: 'tab-welcome-home',
 
     pendingQaqcPrompt: null,
     qaqcPickerModalOpen: false,
     deferredQaqcNoticeCount: 0,
     exportModalOpen: false,
+    configModalOpen: false,
+    quickTourOpen: false,
 
-    wishlist: storedWishlist ?? (DEFAULT_DOMAIN_CONFIG.wishlistSeedItems ?? []),
+    wishlist: initialPack.config.wishlistSeedItems ?? [],
     ratings: storedRatings ?? SEED_RATINGS,
 
     toggleDarkMode: () => {
@@ -323,26 +341,21 @@ export const useMixStore = create<MixStoreState>((set, get) => {
     selectCategoryAndBrowse: (categoryName) => {
       const { tabs } = get();
       const hasGrid = tabs.some((t) => t.id === 'tab-catalog-grid');
+      const title = categoryName === 'ALL' ? 'Track Library' : categoryName;
       const nextTabs: StudioTab[] = hasGrid
         ? tabs.map((t) =>
-            t.id === 'tab-catalog-grid'
-              ? {
-                  ...t,
-                  categoryFilter: categoryName,
-                  title: categoryName === 'ALL' ? 'Track Library' : categoryName,
-                }
-              : t
+            t.id === 'tab-catalog-grid' ? { ...t, categoryFilter: categoryName, title } : t
           )
         : [
+            ...tabs,
             {
               id: 'tab-catalog-grid',
               kind: 'catalog-grid',
-              title: categoryName === 'ALL' ? 'Track Library' : categoryName,
+              title,
               accent: 'catalog',
-              closable: false,
+              closable: true,
               categoryFilter: categoryName,
             },
-            ...tabs,
           ];
       set({
         leftNavMode: 'components',
@@ -352,21 +365,51 @@ export const useMixStore = create<MixStoreState>((set, get) => {
       });
     },
 
+    selectProfile: (profileId) => {
+      const pack = PROFILE_PACKS[profileId];
+      applyDomainThemeToDocument(pack.config);
+      const sRef = pack.config.defaults.schemaRef;
+      const sVer = pack.config.defaults.schemaVersion;
+      const savedRecent = safeReadJson<WorkflowDefinition | null>(
+        `${STORAGE_KEYS.RECENT_MIX_PREFIX}${profileId}`,
+        null
+      );
+
+      set({
+        activeProfileId: profileId,
+        config: pack.config,
+        categories: pack.config.categories,
+        selectedCategory: 'ALL',
+        catalog: pack.catalog,
+        schemas: pack.schemas,
+        activeSchemaRef: sRef,
+        activeSchemaVersion: sVer,
+        communityWorkflows: pack.workflows,
+        myMix: createEmptyMix(sRef, sVer),
+        recentMix: savedRecent,
+        wishlist: pack.config.wishlistSeedItems ?? [],
+        tabs: makeDefaultWelcomeTabs(),
+        activeTabId: 'tab-welcome-home',
+        pendingQaqcPrompt: null,
+        isDirty: false,
+      });
+    },
+
     swapDomainConfig: (newConfig) => {
       applyDomainThemeToDocument(newConfig);
+      const prof = newConfig.activeProfile ?? 'custom';
       const matchingSchema = get().schemas.find(
         (s) =>
           s.schema_ref === newConfig.defaults.schemaRef &&
           s.schema_version === newConfig.defaults.schemaVersion
       );
       set({
+        activeProfileId: prof,
         config: newConfig,
         categories: newConfig.categories,
         selectedCategory: 'ALL',
-        wishlist: newConfig.wishlistSeedItems ?? [],
-        activeSchemaRef: matchingSchema
-          ? matchingSchema.schema_ref
-          : get().activeSchemaRef,
+        wishlist: newConfig.wishlistSeedItems ?? get().wishlist,
+        activeSchemaRef: matchingSchema ? matchingSchema.schema_ref : get().activeSchemaRef,
         activeSchemaVersion: matchingSchema
           ? matchingSchema.schema_version
           : get().activeSchemaVersion,
@@ -374,16 +417,12 @@ export const useMixStore = create<MixStoreState>((set, get) => {
     },
 
     resetDomainConfig: () => {
-      applyDomainThemeToDocument(DEFAULT_DOMAIN_CONFIG);
-      safeWriteJson(STORAGE_KEYS.CATEGORIES, DEFAULT_DOMAIN_CONFIG.categories);
-      set({
-        config: DEFAULT_DOMAIN_CONFIG,
-        categories: DEFAULT_DOMAIN_CONFIG.categories,
-        selectedCategory: 'ALL',
-        wishlist: storedWishlist ?? (DEFAULT_DOMAIN_CONFIG.wishlistSeedItems ?? []),
-        activeSchemaRef: DEFAULT_DOMAIN_CONFIG.defaults.schemaRef,
-        activeSchemaVersion: DEFAULT_DOMAIN_CONFIG.defaults.schemaVersion,
-      });
+      const currentProf = get().activeProfileId;
+      if (currentProf !== 'custom') {
+        get().selectProfile(currentProf);
+      } else {
+        get().selectProfile('template-starter');
+      }
     },
 
     exportCurrentDomainConfig: () => {
@@ -398,12 +437,77 @@ export const useMixStore = create<MixStoreState>((set, get) => {
       );
     },
 
+    updateRuleset: (ruleset) => set({ ruleset }),
+
+    buildWorkspaceBundleObject: () => {
+      const st = get();
+      return {
+        bundleType: 'mixtape-workspace-bundle',
+        version: '1.1.0',
+        savedAt: new Date().toISOString(),
+        activeProfileId: st.activeProfileId,
+        config: { ...st.config, categories: st.categories },
+        categories: st.categories,
+        activeSchemaRef: st.activeSchemaRef,
+        activeSchemaVersion: st.activeSchemaVersion,
+        schemas: st.schemas,
+        savedSchemaMaps: st.savedSchemaMaps,
+        catalog: st.catalog,
+        communityWorkflows: st.communityWorkflows,
+        ruleset: st.ruleset,
+        myMix: st.myMix,
+        wishlist: st.wishlist,
+      };
+    },
+
+    saveWorkspaceToBrowser: () => {
+      const snap = get().buildWorkspaceBundleObject();
+      safeWriteJson(STORAGE_KEYS.SAVED_WORKSPACE, snap);
+      persistRecentMixIfNonEmpty(snap.activeProfileId, snap.myMix);
+      set({ hasLocalWorkspaceSnapshot: true, isDirty: false });
+    },
+
+    restoreWorkspaceFromBrowser: () => {
+      const snap = safeReadJson<WorkspaceSnapshot | null>(STORAGE_KEYS.SAVED_WORKSPACE, null);
+      if (!snap) return false;
+      get().importWorkspaceBundleObject(snap);
+      return true;
+    },
+
+    importWorkspaceBundleObject: (bundle) => {
+      const nextCfg = bundle.config ?? get().config;
+      applyDomainThemeToDocument(nextCfg);
+      const nextSchemas = bundle.schemas?.length ? bundle.schemas : get().schemas;
+      const sRef = bundle.activeSchemaRef ?? nextCfg.defaults.schemaRef;
+      const sVer = bundle.activeSchemaVersion ?? nextCfg.defaults.schemaVersion;
+      const nextMix = bundle.myMix ?? createEmptyMix(sRef, sVer);
+
+      set({
+        activeProfileId: bundle.activeProfileId ?? nextCfg.activeProfile ?? 'custom',
+        config: nextCfg,
+        categories: bundle.categories ?? nextCfg.categories,
+        schemas: nextSchemas,
+        activeSchemaRef: sRef,
+        activeSchemaVersion: sVer,
+        savedSchemaMaps: bundle.savedSchemaMaps ?? get().savedSchemaMaps,
+        catalog: bundle.catalog ?? get().catalog,
+        communityWorkflows: bundle.communityWorkflows ?? get().communityWorkflows,
+        ruleset: bundle.ruleset ?? get().ruleset,
+        myMix: nextMix,
+        wishlist: bundle.wishlist ?? nextCfg.wishlistSeedItems ?? [],
+        isDirty: false,
+      });
+
+      if (nextMix.nodes.length > 0) {
+        get().openFullMixInStudio();
+      }
+    },
+
     renameCategory: (id, newName) => {
       const trimmed = newName.trim();
       if (!trimmed) return;
       const oldCat = get().categories.find((c) => c.id === id);
       const updated = get().categories.map((c) => (c.id === id ? { ...c, name: trimmed } : c));
-      safeWriteJson(STORAGE_KEYS.CATEGORIES, updated);
       set({
         categories: updated,
         selectedCategory:
@@ -420,7 +524,6 @@ export const useMixStore = create<MixStoreState>((set, get) => {
       sorted[idx] = sorted[swapIdx];
       sorted[swapIdx] = temp;
       const reindexed = sorted.map((c, i) => ({ ...c, order: i + 1 }));
-      safeWriteJson(STORAGE_KEYS.CATEGORIES, reindexed);
       set({ categories: reindexed });
     },
 
@@ -435,23 +538,19 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         order: get().categories.length + 1,
         visible: true,
       };
-      const updated = [...get().categories, next];
-      safeWriteJson(STORAGE_KEYS.CATEGORIES, updated);
-      set({ categories: updated });
+      set({ categories: [...get().categories, next] });
     },
 
     toggleCategoryVisibility: (id) => {
-      const updated = get().categories.map((c) =>
-        c.id === id ? { ...c, visible: !c.visible } : c
-      );
-      safeWriteJson(STORAGE_KEYS.CATEGORIES, updated);
-      set({ categories: updated });
+      set({
+        categories: get().categories.map((c) =>
+          c.id === id ? { ...c, visible: !c.visible } : c
+        ),
+      });
     },
 
     resetCategoriesToDefault: () => {
-      const defaults = get().config.categories;
-      safeWriteJson(STORAGE_KEYS.CATEGORIES, defaults);
-      set({ categories: defaults, selectedCategory: 'ALL' });
+      set({ categories: get().config.categories, selectedCategory: 'ALL' });
     },
 
     setActiveTab: (tabId) => set({ activeTabId: tabId }),
@@ -463,9 +562,21 @@ export const useMixStore = create<MixStoreState>((set, get) => {
       const remaining = tabs.filter((t) => t.id !== tabId);
       const nextActive =
         activeTabId === tabId
-          ? remaining[remaining.length - 1]?.id ?? 'tab-catalog-grid'
+          ? remaining[remaining.length - 1]?.id ?? 'tab-welcome-home'
           : activeTabId;
       set({ tabs: remaining, activeTabId: nextActive });
+    },
+
+    openWelcomeHomeTab: () => {
+      const existing = get().tabs.find((t) => t.id === 'tab-welcome-home');
+      if (existing) {
+        set({ activeTabId: 'tab-welcome-home' });
+      } else {
+        set({
+          tabs: [...makeDefaultWelcomeTabs(), ...get().tabs],
+          activeTabId: 'tab-welcome-home',
+        });
+      }
     },
 
     openCatalogComponentTab: (componentId) => {
@@ -502,7 +613,7 @@ export const useMixStore = create<MixStoreState>((set, get) => {
       const newTab: StudioTab = {
         id: tabId,
         kind: 'component-detail',
-        title: `${node.label_override || comp.short_name} (Mix)`,
+        title: `${node.label_override || comp.short_name}`,
         accent: 'mix',
         closable: true,
         componentId: comp.id,
@@ -519,9 +630,9 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         const tab: StudioTab = {
           id: 'tab-workflow-canvas',
           kind: 'workflow-canvas',
-          title: 'My Mix Studio Graph',
+          title: 'My Mix Graph',
           accent: 'mix',
-          closable: false,
+          closable: true,
         };
         set({ tabs: [...get().tabs, tab], activeTabId: tab.id });
       }
@@ -535,7 +646,7 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         const tab: StudioTab = {
           id: 'tab-schema-mapper',
           kind: 'schema-mapper',
-          title: 'Schema Registry & Mapper',
+          title: 'Schema Registry',
           accent: 'neutral',
           closable: true,
         };
@@ -552,7 +663,7 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         const tab: StudioTab = {
           id: tabId,
           kind: 'review-audit',
-          title: 'Review Mix & Dry-Run',
+          title: 'Review & Dry-Run',
           accent: 'mix',
           closable: true,
         };
@@ -562,10 +673,10 @@ export const useMixStore = create<MixStoreState>((set, get) => {
 
     openSubmissionTab: (mode = 'component') => {
       const labels: Record<NonNullable<StudioTab['submissionMode']>, string> = {
-        component: 'New Component Builder',
-        workflow: 'Share Mix to Community',
+        component: 'New Component',
+        workflow: 'Share Mix',
         wishlist: 'Wishlist Request',
-        'json-import': 'Upload / Paste JSON',
+        'json-import': 'Import JSON',
       };
       const tabId = `tab-submit-${mode}`;
       const existing = get().tabs.find((t) => t.id === tabId);
@@ -585,12 +696,15 @@ export const useMixStore = create<MixStoreState>((set, get) => {
     },
 
     upsertCatalogComponent: (comp) => {
-      const nextCatalog = mergeById(get().catalog, [comp]);
-      const extraOnly = nextCatalog.filter(
-        (c) => !BUNDLED_CATALOG.some((b) => b.id === c.id) || JSON.stringify(c) !== JSON.stringify(BUNDLED_CATALOG.find((b) => b.id === c.id))
-      );
-      safeWriteJson(STORAGE_KEYS.CUSTOM_COMPONENTS, extraOnly);
-      set({ catalog: nextCatalog });
+      set({ catalog: mergeById(get().catalog, [comp]) });
+    },
+
+    importCatalogPack: (items) => {
+      set({ catalog: mergeById(get().catalog, items) });
+    },
+
+    importWorkflowsPack: (items) => {
+      set({ communityWorkflows: mergeById(get().communityWorkflows, items) });
     },
 
     setActiveSchema: (schemaRef, schemaVersion) => {
@@ -600,24 +714,15 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         schema_version: schemaVersion,
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, updatedMix);
       set({
         activeSchemaRef: schemaRef,
         activeSchemaVersion: schemaVersion,
         myMix: updatedMix,
-        isDirty: true,
       });
     },
 
     upsertSchemaDefinition: (schema) => {
       const nextSchemas = mergeSchemas(get().schemas, [schema]);
-      const customOnly = nextSchemas.filter(
-        (s) =>
-          !BUNDLED_SCHEMAS.some(
-            (b) => b.schema_ref === s.schema_ref && b.schema_version === s.schema_version
-          )
-      );
-      safeWriteJson(STORAGE_KEYS.CUSTOM_SCHEMAS, customOnly);
       set({
         schemas: nextSchemas,
         activeSchemaRef: schema.schema_ref,
@@ -646,7 +751,7 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         schema_mappings: nextMappings,
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
+      persistRecentMixIfNonEmpty(get().activeProfileId, nextMix);
       set({ myMix: nextMix, isDirty: true });
     },
 
@@ -660,9 +765,7 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         created_at: new Date().toISOString(),
         mappings: [...get().myMix.schema_mappings],
       };
-      const next = [entry, ...get().savedSchemaMaps];
-      safeWriteJson(STORAGE_KEYS.SAVED_SCHEMA_MAPS, next);
-      set({ savedSchemaMaps: next });
+      set({ savedSchemaMaps: [entry, ...get().savedSchemaMaps] });
     },
 
     applySavedSchemaMap: (mapId) => {
@@ -675,7 +778,6 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         schema_mappings: [...found.mappings],
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
       set({
         myMix: nextMix,
         activeSchemaRef: found.schema_ref,
@@ -685,7 +787,7 @@ export const useMixStore = create<MixStoreState>((set, get) => {
     },
 
     addComponentToMix: (componentId, opts) => {
-      const { catalog, myMix } = get();
+      const { catalog, myMix, activeProfileId } = get();
       const catalogMap = new Map(catalog.map((c) => [c.id, c]));
       const comp = catalogMap.get(componentId);
       const newNodeId = `node-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
@@ -719,7 +821,6 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         updated_at: new Date().toISOString(),
       };
 
-      // Contextual QAQC check: check if component declares linked_qaqc not yet present in mix
       const presentCompIds = new Set(laidOutNodes.map((n) => n.component_id));
       const missingQaqc = (comp.linked_qaqc ?? []).filter(
         (qId) => !presentCompIds.has(qId) && catalogMap.has(qId)
@@ -734,9 +835,10 @@ export const useMixStore = create<MixStoreState>((set, get) => {
             }
           : get().pendingQaqcPrompt;
 
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
+      persistRecentMixIfNonEmpty(activeProfileId, nextMix);
       set({
         myMix: nextMix,
+        recentMix: nextMix,
         pendingQaqcPrompt: qaqcPrompt,
         isDirty: true,
       });
@@ -744,7 +846,7 @@ export const useMixStore = create<MixStoreState>((set, get) => {
     },
 
     removeNodeFromMix: (nodeId) => {
-      const { myMix, tabs, activeTabId, pendingQaqcPrompt } = get();
+      const { myMix, tabs, activeTabId, pendingQaqcPrompt, activeProfileId } = get();
       const nextNodes = myMix.nodes.filter((n) => n.node_id !== nodeId);
       const nextEdges = myMix.edges.filter((e) => e.source !== nodeId && e.target !== nodeId);
       const nextMix: WorkflowDefinition = {
@@ -754,16 +856,16 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         updated_at: new Date().toISOString(),
       };
       const filteredTabs = tabs.filter((t) => t.nodeId !== nodeId);
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
+      persistRecentMixIfNonEmpty(activeProfileId, nextMix);
       set({
         myMix: nextMix,
         tabs: filteredTabs,
         activeTabId: filteredTabs.some((t) => t.id === activeTabId)
           ? activeTabId
-          : 'tab-workflow-canvas',
+          : filteredTabs[0]?.id ?? 'tab-welcome-home',
         pendingQaqcPrompt:
           pendingQaqcPrompt?.sourceNodeId === nodeId ? null : pendingQaqcPrompt,
-        isDirty: true,
+        isDirty: nextNodes.length > 0,
       });
     },
 
@@ -772,8 +874,8 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         n.node_id === nodeId ? { ...n, position } : n
       );
       const nextMix = { ...get().myMix, nodes: nextNodes };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
-      set({ myMix: nextMix, isDirty: true });
+      persistRecentMixIfNonEmpty(get().activeProfileId, nextMix);
+      set({ myMix: nextMix, recentMix: nextMix, isDirty: true });
     },
 
     connectMixPorts: (source, sourceHandle, target, targetHandle) => {
@@ -800,8 +902,8 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         edges: [...get().myMix.edges, newEdge],
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
-      set({ myMix: nextMix, isDirty: true });
+      persistRecentMixIfNonEmpty(get().activeProfileId, nextMix);
+      set({ myMix: nextMix, recentMix: nextMix, isDirty: true });
     },
 
     reconnectMixEdge: (oldEdgeId, newSource, newSourceHandle, newTarget, newTargetHandle) => {
@@ -823,8 +925,8 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         edges: nextEdges,
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
-      set({ myMix: nextMix, isDirty: true });
+      persistRecentMixIfNonEmpty(get().activeProfileId, nextMix);
+      set({ myMix: nextMix, recentMix: nextMix, isDirty: true });
     },
 
     deleteMixEdge: (edgeId) => {
@@ -833,8 +935,8 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         edges: get().myMix.edges.filter((e) => e.id !== edgeId),
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
-      set({ myMix: nextMix, isDirty: true });
+      persistRecentMixIfNonEmpty(get().activeProfileId, nextMix);
+      set({ myMix: nextMix, recentMix: nextMix, isDirty: true });
     },
 
     runAutoLayoutOnMix: () => {
@@ -845,8 +947,8 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         nodes: laidOut,
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
-      set({ myMix: nextMix, isDirty: true });
+      persistRecentMixIfNonEmpty(get().activeProfileId, nextMix);
+      set({ myMix: nextMix, recentMix: nextMix, isDirty: true });
     },
 
     updateMixMetadata: (patch) => {
@@ -855,8 +957,8 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         ...patch,
         updated_at: new Date().toISOString(),
       };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, nextMix);
-      set({ myMix: nextMix, isDirty: true });
+      persistRecentMixIfNonEmpty(get().activeProfileId, nextMix);
+      set({ myMix: nextMix, isDirty: get().myMix.nodes.length > 0 });
     },
 
     loadWorkflowIntoMix: (workflow) => {
@@ -864,14 +966,22 @@ export const useMixStore = create<MixStoreState>((set, get) => {
       const schemaExists = get().schemas.some(
         (s) => s.schema_ref === cloned.schema_ref && s.schema_version === cloned.schema_version
       );
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, cloned);
+      persistRecentMixIfNonEmpty(get().activeProfileId, cloned);
       set({
         myMix: cloned,
+        recentMix: cloned,
         activeSchemaRef: schemaExists ? cloned.schema_ref : get().activeSchemaRef,
         activeSchemaVersion: schemaExists ? cloned.schema_version : get().activeSchemaVersion,
         pendingQaqcPrompt: null,
         isDirty: false,
       });
+    },
+
+    loadRecentMixIntoMix: () => {
+      const rec = get().recentMix;
+      if (!rec) return;
+      get().loadWorkflowIntoMix(rec);
+      get().openFullMixInStudio();
     },
 
     forkCurrentMix: (newName) => {
@@ -889,36 +999,21 @@ export const useMixStore = create<MixStoreState>((set, get) => {
         updated_at: new Date().toISOString(),
       };
       const nextCommunity = mergeById(get().communityWorkflows, [forked]);
-      const extraOnly = nextCommunity.filter(
-        (w) => !BUNDLED_WORKFLOWS.some((b) => b.id === w.id)
-      );
-      safeWriteJson(STORAGE_KEYS.SAVED_MIXES, extraOnly);
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, forked);
+      persistRecentMixIfNonEmpty(get().activeProfileId, forked);
       set({
         myMix: forked,
+        recentMix: forked,
         communityWorkflows: nextCommunity,
         isDirty: false,
       });
     },
 
     clearCurrentMix: () => {
-      const empty: WorkflowDefinition = {
-        id: `custom-mix-${Date.now().toString(36)}-v1`,
-        name: 'Untitled Acoustic Mix',
-        version: '1.0.0',
-        description: 'Build your workflow by adding tracks from the Catalog.',
-        author: '',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        schema_ref: get().activeSchemaRef,
-        schema_version: get().activeSchemaVersion,
-        tags: [],
-        nodes: [],
-        edges: [],
-        schema_mappings: [],
-      };
-      safeWriteJson(STORAGE_KEYS.ACTIVE_MIX, empty);
-      set({ myMix: empty, pendingQaqcPrompt: null, isDirty: false });
+      set({
+        myMix: createEmptyMix(get().activeSchemaRef, get().activeSchemaVersion),
+        pendingQaqcPrompt: null,
+        isDirty: false,
+      });
     },
 
     markMixSaved: () => set({ isDirty: false }),
@@ -932,19 +1027,19 @@ export const useMixStore = create<MixStoreState>((set, get) => {
     openQaqcPickerModal: () => set({ qaqcPickerModalOpen: true }),
     closeQaqcPickerModal: () => set({ qaqcPickerModalOpen: false, pendingQaqcPrompt: null }),
     setExportModalOpen: (open) => set({ exportModalOpen: open }),
+    setConfigModalOpen: (open) => set({ configModalOpen: open }),
+    setQuickTourOpen: (open) => set({ quickTourOpen: open }),
 
     addWishlistItem: (item) => {
-      const next = [item, ...get().wishlist];
-      safeWriteJson(STORAGE_KEYS.WISHLIST, next);
-      set({ wishlist: next });
+      set({ wishlist: [item, ...get().wishlist] });
     },
 
     upvoteWishlistItem: (id) => {
-      const next = get().wishlist.map((w) =>
-        w.id === id ? { ...w, upvotes: w.upvotes + 1 } : w
-      );
-      safeWriteJson(STORAGE_KEYS.WISHLIST, next);
-      set({ wishlist: next });
+      set({
+        wishlist: get().wishlist.map((w) =>
+          w.id === id ? { ...w, upvotes: w.upvotes + 1 } : w
+        ),
+      });
     },
 
     addCommunityRating: (entry) => {

@@ -1,0 +1,48 @@
+{
+  "id": "starter-qaqc-validator-v1",
+  "short_name": "Metadata & Range QAQC",
+  "long_name": "Automated Schema Completeness & Physical Range Validator",
+  "version": "1.0.0",
+  "category": "4. QAQC",
+  "status": "tested",
+  "description": "Checks incoming raw datasets and sample metadata for missing required fields, timestamp monotonicity, and out-of-range values.",
+  "keywords": ["QAQC", "validation", "completeness", "starter"],
+  "citations": ["https://doi.org/10.1038/sdata.2016.18"],
+  "schema_ref": "open-science-starter",
+  "schema_version": "1.0.0",
+  "inputs": [
+    {
+      "name": "raw_dataset",
+      "schema_path": "raw.observations.dataset_uri",
+      "data_type": "application/octet-stream",
+      "required": true,
+      "description": "Raw dataset stream to inspect"
+    },
+    {
+      "name": "sample_metadata",
+      "schema_path": "raw.metadata.sample_sheet",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Sample metadata JSON"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "qaqc_report",
+      "schema_path": "qaqc.validation.audit_report",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Structured QAQC pass/warning report"
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "Template Maintainer",
+    "reviewed_by": "Open Science Steward",
+    "related_issues": [],
+    "readme_markdown": "### Starter QAQC Module\nDemonstrates contextual QAQC linking (`linked_qaqc`) when upstream steps are added to My Mix.",
+    "settings_files": ["qaqc_thresholds.json"],
+    "links": [{ "label": "FAIR Principles", "url": "https://www.go-fair.org/fair-principles/" }],
+    "image_url": null
+  }
+}

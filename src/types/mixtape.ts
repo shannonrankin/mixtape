@@ -39,8 +39,12 @@ export interface WishlistItem {
   github_issue_label: string;
 }
 
+export type ProfileId = 'template-starter' | 'edna-demo' | 'noaa-pam' | 'custom';
+
 export interface MixtapeConfig {
   templateVersion: string;
+  activeProfile?: ProfileId;
+  templateSandboxMode?: boolean;
   branding: {
     appName: string;
     domainTitle: string;
@@ -210,6 +214,7 @@ export interface EdgeValidationResult {
 export type TabAccent = 'catalog' | 'mix' | 'neutral';
 
 export type StudioTabKind =
+  | 'welcome-home'
   | 'catalog-grid'
   | 'component-detail'
   | 'workflow-canvas'

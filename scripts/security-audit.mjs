@@ -70,8 +70,17 @@ if (failures === 0) {
   pass(`Scanned ${allFiles.length} tracked workspace files: zero credentials, API keys, or hardcoded OAuth IDs found.`);
 }
 
-// Check explicit schema_ref and schema_version across catalog, schemas, workflows
-for (const folder of ['catalog', 'schemas', 'workflows']) {
+// Check explicit schema_ref and schema_version across catalog, schemas, workflows, and profile packs
+const jsonModelDirs = [
+  'catalog',
+  'schemas',
+  'workflows',
+  path.join('profiles', 'template-starter', 'catalog'),
+  path.join('profiles', 'template-starter', 'workflows'),
+  path.join('profiles', 'edna-demo', 'catalog'),
+  path.join('profiles', 'edna-demo', 'workflows'),
+];
+for (const folder of jsonModelDirs) {
   const dirPath = path.join(ROOT, folder);
   if (!fs.existsSync(dirPath)) continue;
   const jsonFiles = fs.readdirSync(dirPath).filter((f) => f.endsWith('.json'));
@@ -81,7 +90,7 @@ for (const folder of ['catalog', 'schemas', 'workflows']) {
       fail(`${folder}/${jf} is missing explicit "schema_ref" or "schema_version".`);
     }
   }
-  pass(`Verified explicit schema_ref & schema_version on all ${jsonFiles.length} files in /${folder}.`);
+  pass(`Verified explicit schema_ref & schema_version on all ${jsonFiles.length} files in /${folder.replace(/\\/g, '/')}.`);
 }
 
 // Verify cloudDryRun.ts read-only invariants

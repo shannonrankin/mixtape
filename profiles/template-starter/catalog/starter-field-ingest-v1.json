@@ -1,0 +1,40 @@
+{
+  "id": "starter-field-ingest-v1",
+  "short_name": "Field Dataset Ingest",
+  "long_name": "Standardized Field Dataset & Metadata Ingestion",
+  "version": "1.0.0",
+  "category": "1. Sensor & Field Collection",
+  "status": "tested",
+  "description": "Registers primary raw observations alongside structured station or instrument metadata.",
+  "keywords": ["starter", "ingestion", "field metadata", "FAIR"],
+  "citations": ["https://doi.org/10.1038/sdata.2016.18"],
+  "schema_ref": "open-science-starter",
+  "schema_version": "1.0.0",
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "raw_dataset",
+      "schema_path": "raw.observations.dataset_uri",
+      "data_type": "application/octet-stream",
+      "required": true,
+      "description": "Primary raw instrument or field data URI"
+    },
+    {
+      "name": "sample_metadata",
+      "schema_path": "raw.metadata.sample_sheet",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Structured metadata record"
+    }
+  ],
+  "linked_qaqc": ["starter-qaqc-validator-v1"],
+  "metadata": {
+    "submitted_by": "Template Maintainer",
+    "reviewed_by": "Open Science Steward",
+    "related_issues": [],
+    "readme_markdown": "### Starter Source Track\nExample root component demonstrating how source steps emit typed schema paths for downstream processing and QAQC.",
+    "settings_files": ["ingest_config.yaml"],
+    "links": [{ "label": "FAIR Principles", "url": "https://www.go-fair.org/fair-principles/" }],
+    "image_url": null
+  }
+}
