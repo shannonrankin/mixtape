@@ -136,7 +136,7 @@ export const GuidedTourModal: React.FC = () => {
         )
       );
       cardStyle = {
-        top: Math.min(targetRect.bottom + 22, window.innerHeight - 340),
+        top: Math.min(targetRect.top + targetRect.height + 22, window.innerHeight - 340),
         left
       };
       arrowIndicator = '↑ Pointing to Highlighted Bar Above';
