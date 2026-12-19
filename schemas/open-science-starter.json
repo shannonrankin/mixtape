@@ -1,0 +1,55 @@
+{
+  "id": "open-science-starter",
+  "schema_ref": "open-science-starter",
+  "schema_version": "1.0.0",
+  "name": "Open Science FAIR Starter Schema",
+  "organization": "Open Science Workflow Community",
+  "description": "Discipline-neutral tabular & sensor dataset schema for rapid adaptation across wildlife, forests, camera traps, and field surveys.",
+  "documentation_url": "https://www.go-fair.org/fair-principles/",
+  "namespaces": [
+    { "name": "raw", "description": "Primary field observations, media, or sensor captures." },
+    { "name": "validated", "description": "Pointblank QAQC-verified clean tables with standardized units." },
+    { "name": "products", "description": "Model outputs, occupancy summaries, and archival bundles." }
+  ],
+  "fields": [
+    {
+      "path": "raw.survey.observations",
+      "namespace": "raw",
+      "table": "survey_observations",
+      "column": "source_uri",
+      "data_type": "text/csv",
+      "sql_type": "text",
+      "units": "raw records",
+      "required": true,
+      "description": "Raw field survey table or sensor log exported from instruments.",
+      "compatible_types": ["text/csv", "text/tab-separated-values", "application/parquet"],
+      "expected_file_extensions": [".csv", ".tsv", ".parquet"]
+    },
+    {
+      "path": "validated.survey.clean_table",
+      "namespace": "validated",
+      "table": "clean_observations",
+      "column": "validated_uri",
+      "data_type": "text/csv",
+      "sql_type": "text",
+      "units": "QAQC-verified records",
+      "required": true,
+      "description": "Pointblank-validated survey records with verified timestamps, coordinates, and standardized units.",
+      "compatible_types": ["text/csv", "application/parquet"],
+      "expected_file_extensions": [".csv", ".parquet"]
+    },
+    {
+      "path": "products.analysis.summary_metrics",
+      "namespace": "products",
+      "table": "summary_metrics",
+      "column": "metrics_uri",
+      "data_type": "application/json",
+      "sql_type": "jsonb",
+      "units": "standardized indices",
+      "required": true,
+      "description": "Reproducible summary indicators and uncertainty intervals ready for archiving.",
+      "compatible_types": ["application/json", "text/csv"],
+      "expected_file_extensions": [".json", ".csv"]
+    }
+  ]
+}

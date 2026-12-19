@@ -1,0 +1,41 @@
+[
+  {
+    "id": "starter-beaked-whale-calibrated",
+    "name": "Sample 1: Calibrated 192 kHz Drift-Buoy Deployment (Ready)",
+    "description": "Complete Standard-tier deployment manifest with calibrated 192 kHz WAV recordings and hydrophone transfer function.",
+    "schema_ref": "noaa-pam-schema",
+    "schema_version": "1.0.0",
+    "storageTier": "STANDARD",
+    "availablePaths": [
+      "makara.recordings.raw_audio_stream",
+      "makara.recordings.calibration_curve"
+    ],
+    "availableFiles": [
+      { "uri": "deployments/ADRIFT_024/calibrations/HTI_96_min_tf.json", "mimeType": "application/json", "sizeBytes": 14820 },
+      { "uri": "deployments/ADRIFT_024/audio/ADRIFT_024_20260814_000000Z.wav", "mimeType": "audio/wav", "sizeBytes": 512480000 },
+      { "uri": "deployments/ADRIFT_024/audio/ADRIFT_024_20260814_020000Z.wav", "mimeType": "audio/wav", "sizeBytes": 512480000 }
+    ],
+    "availableColumns": [
+      "makara.recordings.recording_uri",
+      "core.recording_channels.channel"
+    ]
+  },
+  {
+    "id": "starter-archive-coldline-batch",
+    "name": "Sample 2: 48-File Cloud Archive Batch (Triggers Retrieval Warning)",
+    "description": "Simulates a multi-terabyte GCS Archive/Autoclass folder without calibration curve to test dry-run warnings.",
+    "schema_ref": "noaa-pam-schema",
+    "schema_version": "1.0.0",
+    "storageTier": "ARCHIVE",
+    "batchObjectCount": 48,
+    "availablePaths": [
+      "makara.recordings.raw_audio_stream"
+    ],
+    "availableFiles": [
+      { "uri": "gs://public-ocean-archive-demo/CCES_2018/drift_09_batch_001.x.flac", "mimeType": "audio/x-flac", "sizeBytes": 4890000000 }
+    ],
+    "availableColumns": [
+      "makara.recordings.recording_uri"
+    ]
+  }
+]

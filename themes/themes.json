@@ -1,0 +1,139 @@
+{
+  "version": "2.0.0",
+  "disciplines": [
+    {
+      "id": "acoustics",
+      "label": "Bioacoustics & PAM",
+      "recommendedThemeId": "risograph-reef",
+      "tagline": "Hydrophones, spectrograms, click detectors & hierarchical acoustic classifiers.",
+      "mascotId": "hydrophone-wave",
+      "encouragement": "Clear signals ahead! Every calibrated step brings ocean soundscapes into sharper focus."
+    },
+    {
+      "id": "forests",
+      "label": "Forests & Canopy Ecology",
+      "recommendedThemeId": "minimalist-canopy",
+      "tagline": "Flux towers, LiDAR point clouds, phenology plots & long-term forest inventories.",
+      "mascotId": "canopy-leaf",
+      "encouragement": "Steady growth! Clean provenance roots your ecological pipeline for decades of reuse."
+    },
+    {
+      "id": "camera",
+      "label": "Camera Traps & Vision",
+      "recommendedThemeId": "pop-art-camera",
+      "tagline": "Motion triggers, MegaDetector bounding boxes, CamTrap DP & occupancy matrices.",
+      "mascotId": "shutter-prism",
+      "encouragement": "Snap! Your detection frames and human verification gates are locked in."
+    },
+    {
+      "id": "wildlife",
+      "label": "Wildlife & Telemetry",
+      "recommendedThemeId": "playful-field-notebook",
+      "tagline": "GPS biologgers, line-transect surveys, mark-recapture & habitat models.",
+      "mascotId": "compass-star",
+      "encouragement": "Field notes verified! Ready to turn survey tracks into reproducible insights."
+    },
+    {
+      "id": "genetics",
+      "label": "eDNA & Genomics",
+      "recommendedThemeId": "playful-field-notebook",
+      "tagline": "Metabarcoding reads, ASV denoising, taxonomic assignment & OBIS biodiversity tables.",
+      "mascotId": "helix-spark",
+      "encouragement": "Clean reads! Your amplicon QAQC and taxonomy mappings align seamlessly."
+    }
+  ],
+  "themes": [
+    {
+      "id": "risograph-reef",
+      "name": "Risograph Reef",
+      "subtitle": "Default — Bioacoustics",
+      "recommendedDisciplines": ["acoustics"],
+      "description": "Warm Cream paper with Ocean Cerulean, Coral Amber & Deep Kelp Teal. Subtle halftone card grain, springy rubber-stamp ACCEPTED animations, and sine-wave progress bars.",
+      "colors": {
+        "bgCanvas": "#fdfbf7",
+        "bgSurface": "#ffffff",
+        "bgSubtle": "#f4efe6",
+        "textInk": "#0f172a",
+        "textMuted": "#475569",
+        "accentPrimary": "#0284c7",
+        "accentSecondary": "#f59e0b",
+        "accentTertiary": "#0d9488",
+        "borderColor": "#cbd5e1"
+      },
+      "borderWidthPx": 1,
+      "borderRadiusPx": 14,
+      "grainStyle": "halftone",
+      "progressStyle": "sine-wave",
+      "badgeStyle": "stamp"
+    },
+    {
+      "id": "minimalist-canopy",
+      "name": "Minimalist Canopy",
+      "subtitle": "Forests & Long-Term Plots",
+      "recommendedDisciplines": ["forests"],
+      "description": "Crisp Mist canvas with Moss Green, Cedar Clay & Slate Bark. Breathing whitespace, crisp leaf-rustle hover lifts, and calm sliding drawers.",
+      "colors": {
+        "bgCanvas": "#f4f7f5",
+        "bgSurface": "#ffffff",
+        "bgSubtle": "#e8efea",
+        "textInk": "#1e293b",
+        "textMuted": "#334155",
+        "accentPrimary": "#15803d",
+        "accentSecondary": "#b45309",
+        "accentTertiary": "#334155",
+        "borderColor": "#cbd5ce"
+      },
+      "borderWidthPx": 1,
+      "borderRadiusPx": 12,
+      "grainStyle": "clean-mist",
+      "progressStyle": "canopy-bar",
+      "badgeStyle": "leaf"
+    },
+    {
+      "id": "pop-art-camera",
+      "name": "Pop-Art Camera Trap",
+      "subtitle": "Camera Traps & Computer Vision",
+      "recommendedDisciplines": ["camera"],
+      "description": "Off-white archival paper with Electric Magenta, Sunburst Yellow, and crisp 2px Ink Black borders. Shutter-click badge flips and bold sticker-style status pills.",
+      "colors": {
+        "bgCanvas": "#fafaf9",
+        "bgSurface": "#ffffff",
+        "bgSubtle": "#f5f5f4",
+        "textInk": "#09090b",
+        "textMuted": "#3f3f46",
+        "accentPrimary": "#db2777",
+        "accentSecondary": "#eab308",
+        "accentTertiary": "#2563eb",
+        "borderColor": "#09090b"
+      },
+      "borderWidthPx": 2,
+      "borderRadiusPx": 10,
+      "grainStyle": "pop-dots",
+      "progressStyle": "shutter-ticks",
+      "badgeStyle": "sticker"
+    },
+    {
+      "id": "playful-field-notebook",
+      "name": "Playful Field Notebook",
+      "subtitle": "Wildlife & Genetics",
+      "recommendedDisciplines": ["wildlife", "genetics"],
+      "description": "Notebook Ivory with Berry Plum, Meadow Mint & Warm Apricot. Friendly geometric mascot badges, ruled subtle headers, and encouraging micro-copy.",
+      "colors": {
+        "bgCanvas": "#fefce8",
+        "bgSurface": "#ffffff",
+        "bgSubtle": "#fef9c3",
+        "textInk": "#1e1b4b",
+        "textMuted": "#4c1d95",
+        "accentPrimary": "#7e22ce",
+        "accentSecondary": "#fb923c",
+        "accentTertiary": "#10b981",
+        "borderColor": "#d8b4fe"
+      },
+      "borderWidthPx": 1,
+      "borderRadiusPx": 16,
+      "grainStyle": "notebook-grid",
+      "progressStyle": "bouncy-dots",
+      "badgeStyle": "mascot"
+    }
+  ]
+}

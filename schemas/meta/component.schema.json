@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixtape.science/schemas/meta/component.schema.json",
+  "title": "MixTape v2 Catalog Component",
+  "type": "object",
+  "required": [
+    "id",
+    "short_name",
+    "long_name",
+    "version",
+    "category",
+    "status",
+    "lifecycle",
+    "description",
+    "schema_ref",
+    "schema_version",
+    "inputs",
+    "outputs"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "short_name": { "type": "string", "minLength": 2 },
+    "long_name": { "type": "string", "minLength": 3 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "category": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["tested", "pilot", "draft", "retired", "unknown"]
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["Local Draft", "Under Review", "Community Verified"]
+    },
+    "description": { "type": "string" },
+    "keywords": { "type": "array", "items": { "type": "string" } },
+    "citations": { "type": "array", "items": { "type": "string" } },
+    "schema_ref": { "type": "string", "minLength": 1 },
+    "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "extension_id": { "type": ["string", "null"] },
+    "default_sharing_code": {
+      "type": "string",
+      "enum": ["PUBLIC", "PUBLIC_DATA_ONLY", "PACM_SUMMARY_ONLY", "ORG_INTERNAL", "NOAA_INTERNAL"]
+    },
+    "is_qaqc": { "type": "boolean" },
+    "qaqc_framework": { "type": ["string", "null"] },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "schema_path", "data_type", "required", "description"],
+        "properties": {
+          "name": { "type": "string" },
+          "schema_path": { "type": "string" },
+          "data_type": { "type": "string" },
+          "required": { "type": "boolean" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "schema_path", "data_type", "required", "description"],
+        "properties": {
+          "name": { "type": "string" },
+          "schema_path": { "type": "string" },
+          "data_type": { "type": "string" },
+          "required": { "type": "boolean" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "linked_qaqc": { "type": "array", "items": { "type": "string" } },
+    "metadata": { "type": "object" }
+  }
+}

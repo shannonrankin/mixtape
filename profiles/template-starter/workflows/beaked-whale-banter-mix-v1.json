@@ -1,0 +1,143 @@
+{
+  "id": "beaked-whale-banter-mix-v1",
+  "name": "Beaked Whale BANTER Acoustic Classification Pipeline",
+  "version": "1.0.0",
+  "lifecycle": "Community Verified",
+  "composable": true,
+  "description": "End-to-end passive acoustic beaked whale workflow modeled after shannonrankin/BANTER_BeakedWhales: starts with a PAMGuard click/whistle detector (.psfx handoff kit), extracts standardized event features via PAMpal, runs browser-isolated pointblank QAQC, classifies encounters with hierarchical BANTER random forests, and aligns verified outputs to core.annotations.",
+  "author": "Southwest Acoustic Ecology Lab",
+  "created_at": "2026-11-28T16:00:00Z",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "tags": ["Beaked Whales", "PAMGuard", "psfx", "PAMpal", "BANTER", "pointblank"],
+  "nodes": [
+    {
+      "node_id": "n-pamguard-1",
+      "component_id": "pamguard-beaked-whale-detector-v1",
+      "position": { "x": 60, "y": 160 },
+      "label_override": "1. PAMGuard Detector (.psfx)",
+      "notes": "Handoff kit supplies beaked_whale_detector_v2.psfx for 192 kHz recordings.",
+      "assigned_poc": "K. Acoustic Analyst",
+      "port_bindings": {
+        "raw_hydrophone_audio": "deployments/ADRIFT_024/audio/"
+      },
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/pamguard_binary_ADRIFT_024/",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-pampal-2",
+      "component_id": "pampal-event-features-v1",
+      "position": { "x": 380, "y": 160 },
+      "label_override": "2. PAMpal Event Features",
+      "notes": "Computes peak freq, -10dB BW, upsweep rate, whistle contours & ICI.",
+      "assigned_poc": "S. Bioacoustician",
+      "port_bindings": {
+        "calibration_transfer_fn": "deployments/ADRIFT_024/calibrations/HTI_96_min_tf.json"
+      },
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/ADRIFT_024_AcousticStudy.rds",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-qaqc-3",
+      "component_id": "qaqc-pointblank-acoustic-events-v1",
+      "position": { "x": 700, "y": 80 },
+      "label_override": "3. Pointblank Feature QAQC",
+      "notes": "WASM sandbox verifies zero NaN/Inf, valid 15-95 kHz range, and UTC tstzrange.",
+      "assigned_poc": "Data Quality Steward",
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/ADRIFT_024_validated_events.csv",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-banter-4",
+      "component_id": "banter-beaked-whale-classifier-v1",
+      "position": { "x": 1020, "y": 160 },
+      "label_override": "4. BANTER Species Classifier",
+      "notes": "Two-stage hierarchical Random Forest (Zc, Md, Ms, BW43).",
+      "assigned_poc": "M. Lead Modeler",
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/ADRIFT_024_banter_predictions.csv",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-align-5",
+      "component_id": "qaqc-banter-confidence-audit-v1",
+      "position": { "x": 1340, "y": 160 },
+      "label_override": "5. Confidence QAQC & DB Commit",
+      "notes": "Routes <0.65 posteriors for review and formats core.annotations.",
+      "assigned_poc": "Archive Curator",
+      "intermediary_storage": {
+        "mode": "official_database",
+        "target_uri": "core.annotations",
+        "standardized_name": "beaked_whale_encounter_annotations",
+        "standardized_units": "UTC tstzrange [start, end), Hz freqrange, posterior probability [0-1]",
+        "standardized_definition": "Verified & protocol-classified Ziphiidae acoustic encounters linked to 0-based recording_channel_id."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-pg-pampal",
+      "source": "n-pamguard-1",
+      "sourceHandle": "out:pamguard_binary_events",
+      "target": "n-pampal-2",
+      "targetHandle": "in:pamguard_binary_events",
+      "manual_override": false
+    },
+    {
+      "id": "e-pampal-qaqc",
+      "source": "n-pampal-2",
+      "sourceHandle": "out:acoustic_study_features",
+      "target": "n-qaqc-3",
+      "targetHandle": "in:raw_event_features",
+      "manual_override": false
+    },
+    {
+      "id": "e-qaqc-banter",
+      "source": "n-qaqc-3",
+      "sourceHandle": "out:validated_event_features",
+      "target": "n-banter-4",
+      "targetHandle": "in:validated_event_features",
+      "manual_override": false
+    },
+    {
+      "id": "e-banter-align",
+      "source": "n-banter-4",
+      "sourceHandle": "out:banter_species_predictions",
+      "target": "n-align-5",
+      "targetHandle": "in:banter_species_predictions",
+      "manual_override": false
+    }
+  ],
+  "schema_mappings": [
+    {
+      "schema_path": "makara.recordings.raw_audio_stream",
+      "dataset_variable": "deployments/ADRIFT_024/audio/*.wav",
+      "notes": "192 kHz 16-bit PCM drifting hydrophone recordings"
+    },
+    {
+      "schema_path": "makara.recordings.calibration_curve",
+      "dataset_variable": "deployments/ADRIFT_024/calibrations/HTI_96_min_tf.json",
+      "notes": "Calibrated hydrophone sensitivity curve"
+    }
+  ]
+}

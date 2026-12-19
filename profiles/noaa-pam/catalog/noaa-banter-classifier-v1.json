@@ -1,0 +1,46 @@
+{
+  "id": "noaa-banter-classifier-v1",
+  "short_name": "BANTER Classifier",
+  "long_name": "BANTER Two-Stage Beaked Whale Encounter Classifier",
+  "version": "1.0.0",
+  "category": "Analysis & Modeling",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Hierarchical Random Forest species classifier (Rankin et al. 2017) predicting Cuvier's, Blainville's, Stejneger's, and BW43 beaked whale acoustic encounters.",
+  "keywords": ["BANTER", "beaked whales", "species classification", "random forest"],
+  "citations": ["https://doi.org/10.1121/1.4976080", "https://github.com/shannonrankin/BANTER_BeakedWhales"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-banter-classifier-kit",
+  "default_sharing_code": "NOAA_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "validated_event_features",
+      "schema_path": "reconcile.qaqc.validated_acoustic_events",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Pointblank-certified acoustic event features."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "banter_species_predictions",
+      "schema_path": "events.banter.species_predictions",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "BANTER event species predictions and posterior probability scores."
+    }
+  ],
+  "linked_qaqc": ["noaa-ncei-core-align-v1"],
+  "metadata": {
+    "submitted_by": "SWFSC Bioacoustics Program",
+    "reviewed_by": "NOAA PAM Working Group",
+    "related_issues": ["#204"],
+    "readme_markdown": "### BANTER Species Classifier\nImplements the reproducible `shannonrankin/BANTER_BeakedWhales` two-stage random forest pipeline.",
+    "settings_files": ["banter_beaked_whale_model.yaml"],
+    "links": [{ "label": "BANTER_BeakedWhales", "url": "https://github.com/shannonrankin/BANTER_BeakedWhales" }],
+    "image_url": null
+  }
+}

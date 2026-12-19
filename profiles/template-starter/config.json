@@ -1,0 +1,111 @@
+{
+  "profileId": "template-starter",
+  "templateVersion": "2.0.0",
+  "templateSandboxMode": true,
+  "defaultThemeId": "risograph-reef",
+  "defaultDiscipline": "acoustics",
+  "extensionsPolicy": "vetted_registry",
+  "branding": {
+    "appName": "MixTape",
+    "domainTitle": "Open Science Starter & Bioacoustics Demo",
+    "tagline": "Just like a mixtape, select vetted tracks from the library to build, validate, and run reproducible FAIR workflows.",
+    "organization": "Open Science Workflow Community",
+    "logoIcon": "cassette-wave",
+    "panels": {
+      "catalog": {
+        "title": "Catalog",
+        "subtitle": "Track Library",
+        "accentName": "Ocean Cerulean",
+        "accentRgb": "2 132 199",
+        "accentHex": "#0284c7"
+      },
+      "studio": {
+        "title": "Canvas",
+        "subtitle": "The Studio"
+      },
+      "mix": {
+        "title": "My Mix",
+        "subtitle": "Workflow",
+        "accentName": "Coral Amber & Kelp Teal",
+        "accentRgb": "245 158 11",
+        "accentHex": "#f59e0b",
+        "secondaryHex": "#0d9488"
+      }
+    }
+  },
+  "repository": {
+    "owner": "YOUR_GITHUB_ORG_OR_USER",
+    "repo": "mixtape",
+    "branch": "main",
+    "issuesUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/mixtape/issues",
+    "discussionsUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/mixtape/discussions"
+  },
+  "defaults": {
+    "schemaRef": "noaa-pam-schema",
+    "schemaVersion": "1.0.0",
+    "featuredWorkflowId": "beaked-whale-banter-mix-v1"
+  },
+  "domainResources": [
+    {
+      "label": "BANTER Beaked Whales Tutorial",
+      "url": "https://github.com/shannonrankin/BANTER_BeakedWhales",
+      "description": "Reference two-stage acoustic event classifier workflow using PAMGuard, PAMpal, and BANTER."
+    },
+    {
+      "label": "PAMGuard Bioacoustics Suite",
+      "url": "https://www.pamguard.org/",
+      "description": "Open-source passive acoustic click/whistle detection and .psfx configuration framework."
+    },
+    {
+      "label": "Pointblank QAQC Validation",
+      "url": "https://rstudio.github.io/pointblank/",
+      "description": "Declarative table validation assertions and human-readable data quality reports."
+    }
+  ],
+  "domainNotes": [
+    "Featured Demo: Try the Beaked Whale BANTER workflow to inspect a PAMGuard .psfx Handoff Kit, PAMpal feature extraction, WASM Pointblank QAQC, and hierarchical BANTER classification.",
+    "Composable Mixes: Combine reusable Sub-Mixes directly into larger pipelines from the Catalog -> Mixes tab."
+  ],
+  "categories": [
+    {
+      "id": "data-capture-detection",
+      "name": "Capture & Detection",
+      "description": "Automated detectors, sensor offloads, and primary event candidate generation.",
+      "icon": "radio",
+      "order": 1,
+      "visible": true
+    },
+    {
+      "id": "feature-engineering",
+      "name": "Feature Extraction",
+      "description": "Signal parameter calculation, calibration transfer functions, and event grouping.",
+      "icon": "sliders",
+      "order": 2,
+      "visible": true
+    },
+    {
+      "id": "qaqc-validation",
+      "name": "QAQC & Validation",
+      "description": "Pointblank table assertions, NaN/Inf screening, and sensor health checks.",
+      "icon": "shield-check",
+      "order": 3,
+      "visible": true
+    },
+    {
+      "id": "classification-modeling",
+      "name": "Classification & Modeling",
+      "description": "Multi-stage BANTER random forests, species attribution, and uncertainty scoring.",
+      "icon": "sparkles",
+      "order": 4,
+      "visible": true
+    },
+    {
+      "id": "archive-publishing",
+      "name": "Archive & Publishing",
+      "description": "Standardized annotation alignment and public repository packaging.",
+      "icon": "archive",
+      "order": 5,
+      "visible": true
+    }
+  ]
+}

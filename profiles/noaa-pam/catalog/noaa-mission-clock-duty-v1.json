@@ -1,0 +1,46 @@
+{
+  "id": "noaa-mission-clock-duty-v1",
+  "short_name": "Mission & Clock Log",
+  "long_name": "Deployment Recovery, Duty-Cycle & UTC Clock Drift Verification",
+  "version": "1.0.0",
+  "category": "Mission Execution",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Standardizes vessel deployment/recovery coordinates, duty-cycle schedules, and deck-unit GPS clock-drift offsets into Makara deployment logs.",
+  "keywords": ["deployment", "clock drift", "duty cycle", "UTC", "makara"],
+  "citations": ["https://www.ncei.noaa.gov/products/passive-acoustic-data"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": null,
+  "default_sharing_code": "NOAA_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "calibration_curve",
+      "schema_path": "makara.recordings.calibration_curve",
+      "data_type": "application/json",
+      "required": false,
+      "description": "Sensor calibration specification attached at pre-cruise check."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "raw_deck_recordings",
+      "schema_path": "makara.recordings.raw_audio_stream",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Time-corrected raw hydrophone audio containers offloaded post-recovery."
+    }
+  ],
+  "linked_qaqc": ["noaa-pointblank-events-qaqc-v1"],
+  "metadata": {
+    "submitted_by": "NOAA PAM Field Operations",
+    "reviewed_by": "NOAA PAM Curators",
+    "related_issues": ["#207"],
+    "readme_markdown": "### Mission Execution & UTC Clock Drift Track\nRecords pre/post-deployment GPS time checks and ensures all `tstzrange` windows reflect true UTC.",
+    "settings_files": ["mission_recovery_checklist.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

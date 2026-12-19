@@ -1,0 +1,63 @@
+{
+  "profileId": "edna-demo",
+  "templateVersion": "2.0.0",
+  "templateSandboxMode": true,
+  "defaultThemeId": "playful-field-notebook",
+  "defaultDiscipline": "genetics",
+  "extensionsPolicy": "vetted_registry",
+  "branding": {
+    "appName": "MixTape · Marine eDNA",
+    "domainTitle": "Marine eDNA Metabarcoding & OBIS Publishing Studio",
+    "tagline": "Cross-discipline proof: zero acoustic assumptions in the engine — wire FASTQ amplicon reads to OBIS Darwin Core.",
+    "organization": "Marine Biodiversity & eDNA Open Science Working Group",
+    "logoIcon": "dna-helix",
+    "panels": {
+      "catalog": {
+        "title": "eDNA Catalog",
+        "subtitle": "Bioinformatics Library",
+        "accentName": "Berry Plum",
+        "accentRgb": "126 34 206",
+        "accentHex": "#7e22ce"
+      },
+      "studio": {
+        "title": "Canvas",
+        "subtitle": "eDNA Studio"
+      },
+      "mix": {
+        "title": "My Mix",
+        "subtitle": "Amplicon Pipeline",
+        "accentName": "Warm Apricot & Mint",
+        "accentRgb": "251 146 60",
+        "accentHex": "#fb923c",
+        "secondaryHex": "#10b981"
+      }
+    }
+  },
+  "repository": {
+    "owner": "YOUR_GITHUB_ORG_OR_USER",
+    "repo": "edna-mixtape",
+    "branch": "main",
+    "issuesUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/edna-mixtape/issues",
+    "discussionsUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/edna-mixtape/discussions"
+  },
+  "defaults": {
+    "schemaRef": "edna-obis-schema",
+    "schemaVersion": "1.0.0",
+    "featuredWorkflowId": "edna-obis-metabarcoding-mix-v1"
+  },
+  "domainResources": [
+    {
+      "label": "OBIS Darwin Core DNA Extension",
+      "url": "https://obis.org/manual/darwincore/",
+      "description": "Global marine biodiversity standard for DNA-derived occurrence records."
+    }
+  ],
+  "domainNotes": [
+    "Proves Engine Purity: Switching to edna-demo dynamically swaps schemas (chemical/seq-na-fastq <-> fastq.gz), sample manifests, categories, and theme without changing a single line of /src."
+  ],
+  "categories": [
+    { "id": "amplicon-denoising", "name": "Amplicon Denoising", "description": "Primer trimming, paired-end merging, and DADA2 ASV inference.", "icon": "sliders", "order": 1, "visible": true },
+    { "id": "blank-qaqc", "name": "Blank & Pointblank QAQC", "description": "Field/extraction negative control decontamination and read-depth thresholds.", "icon": "shield-check", "order": 2, "visible": true },
+    { "id": "taxonomy-obis", "name": "Taxonomy & OBIS Archive", "description": "BLAST/RDP assignment, WoRMS AphiaID matching, and Darwin Core packaging.", "icon": "globe", "order": 3, "visible": true }
+  ]
+}

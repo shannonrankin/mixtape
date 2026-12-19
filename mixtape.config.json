@@ -1,0 +1,159 @@
+{
+  "templateVersion": "2.0.0",
+  "activeProfile": "template-starter",
+  "templateSandboxMode": true,
+  "defaultThemeId": "risograph-reef",
+  "defaultDiscipline": "acoustics",
+  "extensionsPolicy": "vetted_registry",
+  "allowlistDomains": [
+    "api.obis.org",
+    "www.ncei.noaa.gov",
+    "storage.googleapis.com",
+    "bigquery.googleapis.com",
+    "raw.githubusercontent.com",
+    "gist.githubusercontent.com"
+  ],
+  "storageAdapter": {
+    "mode": "static_local",
+    "dbName": "mixtape_v2_studio_manager",
+    "enterpriseApiBaseUrl": null
+  },
+  "branding": {
+    "appName": "MixTape",
+    "domainTitle": "Open Science FAIR Workflow Studio",
+    "tagline": "Build once, wire cleanly, validate with human-in-the-loop QAQC, and share reproducible science via portable JSON.",
+    "organization": "Open Science Research Community",
+    "logoIcon": "cassette-wave",
+    "panels": {
+      "catalog": {
+        "title": "Catalog",
+        "subtitle": "Track Library",
+        "accentName": "Ocean Cerulean",
+        "accentRgb": "2 132 199",
+        "accentHex": "#0284c7"
+      },
+      "studio": {
+        "title": "Canvas",
+        "subtitle": "The Studio"
+      },
+      "mix": {
+        "title": "My Mix",
+        "subtitle": "Workflow",
+        "accentName": "Coral Amber & Kelp Teal",
+        "accentRgb": "245 158 11",
+        "accentHex": "#f59e0b",
+        "secondaryHex": "#0d9488"
+      }
+    }
+  },
+  "repository": {
+    "owner": "YOUR_GITHUB_ORG_OR_USER",
+    "repo": "mixtape",
+    "branch": "main",
+    "issuesUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/mixtape/issues",
+    "discussionsUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/mixtape/discussions"
+  },
+  "features": {
+    "enableRatingsAndReviews": true,
+    "enableCloudDryRun": true,
+    "enableWishlist": true,
+    "enableLocalCategoryCustomization": true,
+    "enableComposableSubMixes": true,
+    "enableDirectPortBinding": true,
+    "enableUrlLoadSharing": true,
+    "promptExitReviewOnUnsavedChanges": true
+  },
+  "defaults": {
+    "schemaRef": "noaa-pam-schema",
+    "schemaVersion": "1.0.0",
+    "reviewRulesPath": "review-rules/default-rules.json",
+    "featuredWorkflowId": "beaked-whale-banter-mix-v1"
+  },
+  "domainResources": [
+    {
+      "label": "BANTER Beaked Whales Reference",
+      "url": "https://github.com/shannonrankin/BANTER_BeakedWhales",
+      "description": "Reproducible R tutorial & acoustic event classification pipeline using PAMpal and BANTER."
+    },
+    {
+      "label": "PAMGuard Open-Source Bioacoustics",
+      "url": "https://www.pamguard.org/",
+      "description": "Passive acoustic monitoring detection, localization, and .psfx configuration platform."
+    },
+    {
+      "label": "Pointblank Data Validation",
+      "url": "https://rstudio.github.io/pointblank/",
+      "description": "Declarative data quality reporting and validation thresholds for scientific tables."
+    }
+  ],
+  "domainNotes": [
+    "Template Sandbox Mode is enabled by default: explore 100% of Build, Deploy, and Studio Manager features locally without creating upstream GitHub issues.",
+    "All domain schemas, MIME compatibility groups, and extension allowlists live in declarative JSON so any discipline can fork this template cleanly."
+  ],
+  "categories": [
+    {
+      "id": "data-capture-detection",
+      "name": "Capture & Detection",
+      "description": "Sensor ingestion, automated detectors, and standardized raw event extraction.",
+      "icon": "radio",
+      "order": 1,
+      "visible": true
+    },
+    {
+      "id": "feature-engineering",
+      "name": "Feature Extraction",
+      "description": "Standardized signal, morphological, genomic, or ecological feature calculation.",
+      "icon": "sliders",
+      "order": 2,
+      "visible": true
+    },
+    {
+      "id": "qaqc-validation",
+      "name": "QAQC & Validation",
+      "description": "Pointblank data quality checks, calibration audits, and schema verification.",
+      "icon": "shield-check",
+      "order": 3,
+      "visible": true
+    },
+    {
+      "id": "classification-modeling",
+      "name": "Classification & Modeling",
+      "description": "Hierarchical classifiers, species occupancy models, and statistical inference.",
+      "icon": "sparkles",
+      "order": 4,
+      "visible": true
+    },
+    {
+      "id": "archive-publishing",
+      "name": "Archive & Publishing",
+      "description": "Public repository packaging, metadata provenance, and decision-ready products.",
+      "icon": "archive",
+      "order": 5,
+      "visible": true
+    }
+  ],
+  "wishlistSeedItems": [
+    {
+      "id": "wish-banter-diagnostics",
+      "title": "Confusion Matrix & Proximity Plot Sub-Mix for BANTER Models",
+      "request_type": "workflow",
+      "suggested_category": "Classification & Modeling",
+      "submitted_by": "Bioacoustics Community",
+      "created_at": "2026-11-20",
+      "upvotes": 14,
+      "comments": "Would love a drop-in nested Mix that generates rfPermute variable importance and confusion matrices right after BANTER classification.",
+      "github_issue_label": "wishlist"
+    },
+    {
+      "id": "wish-camtrap-dp-mapper",
+      "title": "CamTrap DP v1.0 Pointblank QAQC Validator",
+      "request_type": "component",
+      "suggested_category": "QAQC & Validation",
+      "submitted_by": "Terrestrial Wildlife Lab",
+      "created_at": "2026-12-02",
+      "upvotes": 9,
+      "comments": "Validate deployment start/end timestamps, coordinate precision, and media checksums for camera trap surveys.",
+      "github_issue_label": "wishlist"
+    }
+  ]
+}

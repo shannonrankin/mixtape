@@ -1,0 +1,46 @@
+{
+  "id": "noaa-pointblank-events-qaqc-v1",
+  "short_name": "Pointblank QAQC",
+  "long_name": "Pointblank Acoustic Event & Channel Integrity Validator",
+  "version": "1.0.0",
+  "category": "QAQC",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Validates PAMpal event tables inside an isolated WASM sandbox: checks 0-based channel alignment, tstzrange monotonicity, 15–95 kHz frequency bounds, and zero NaN predictors.",
+  "keywords": ["pointblank", "QAQC", "tstzrange", "0-based channel"],
+  "citations": ["https://rstudio.github.io/pointblank/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-wasm-pointblank-validator",
+  "default_sharing_code": "NOAA_INTERNAL",
+  "is_qaqc": true,
+  "qaqc_framework": "pointblank",
+  "inputs": [
+    {
+      "name": "raw_event_features",
+      "schema_path": "events.pampal.acoustic_study_features",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "PAMpal acoustic event feature matrix."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "validated_event_features",
+      "schema_path": "reconcile.qaqc.validated_acoustic_events",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "QAQC-certified event features + pointblank JSON audit."
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "NOAA PAM Data Stewards",
+    "reviewed_by": "NOAA PAM Working Group",
+    "related_issues": ["#203"],
+    "readme_markdown": "### Pointblank Acoustic Event QAQC\nPrevents physical vs. logical channel mismatches (`file_channel` vs `recording_channel`) and screens corrupt spectral rows.",
+    "settings_files": ["pointblank_validation_plan.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

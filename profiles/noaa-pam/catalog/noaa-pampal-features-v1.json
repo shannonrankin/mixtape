@@ -1,0 +1,53 @@
+{
+  "id": "noaa-pampal-features-v1",
+  "short_name": "PAMpal Features",
+  "long_name": "PAMpal AcousticStudy Spectral & ICI Feature Extraction",
+  "version": "1.0.0",
+  "category": "Process Raw Audio Data",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Applies calibration transfer functions and extracts call-level spectral/temporal features + event-level ICI metrics via R PAMpal.",
+  "keywords": ["PAMpal", "AcousticStudy", "calibration", "BANTER"],
+  "citations": ["https://doi.org/10.1111/2041-210X.13398"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-pampal-feature-kit",
+  "default_sharing_code": "NOAA_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "pamguard_binary_events",
+      "schema_path": "events.pamguard.binary_and_sqlite",
+      "data_type": "application/x-pamguard-bundle",
+      "required": true,
+      "description": "PAMGuard binary files + SQLite event definitions."
+    },
+    {
+      "name": "calibration_curve",
+      "schema_path": "makara.recordings.calibration_curve",
+      "data_type": "application/json",
+      "required": false,
+      "description": "Hydrophone transfer function in dB re 1 V/uPa."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "acoustic_study_features",
+      "schema_path": "events.pampal.acoustic_study_features",
+      "data_type": "application/x-r-rds",
+      "required": true,
+      "description": "AcousticStudy RDS and BANTER detector feature tables."
+    }
+  ],
+  "linked_qaqc": ["noaa-pointblank-events-qaqc-v1"],
+  "metadata": {
+    "submitted_by": "SWFSC Bioacoustics Program",
+    "reviewed_by": "NOAA PAM Working Group",
+    "related_issues": ["#202"],
+    "readme_markdown": "### PAMpal Feature Extraction\nLabels units explicitly (`dB re 1 uPa` when calibrated, `Relative dB FS` when uncalibrated) and prepares `export_banter()` lists.",
+    "settings_files": ["pampal_pps_settings.yaml"],
+    "links": [{ "label": "BANTER_BeakedWhales", "url": "https://github.com/shannonrankin/BANTER_BeakedWhales" }],
+    "image_url": null
+  }
+}

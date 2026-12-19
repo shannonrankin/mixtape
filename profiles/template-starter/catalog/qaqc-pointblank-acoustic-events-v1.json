@@ -1,0 +1,48 @@
+{
+  "id": "qaqc-pointblank-acoustic-events-v1",
+  "short_name": "Pointblank Event QAQC",
+  "long_name": "Pointblank Acoustic Feature & Timestamp QAQC Gate",
+  "version": "1.0.0",
+  "category": "QAQC & Validation",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Executes declarative pointblank table assertions on extracted acoustic event features: verifies non-null event IDs, monotonic UTC tstzrange bounds, valid 15–95 kHz peak frequencies, zero NaN/Inf spectral values, and minimum detection counts per event.",
+  "keywords": ["pointblank", "QAQC", "validation", "NaN screening", "WASM"],
+  "citations": ["https://rstudio.github.io/pointblank/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-wasm-pointblank-validator",
+  "default_sharing_code": "PUBLIC",
+  "is_qaqc": true,
+  "qaqc_framework": "pointblank",
+  "inputs": [
+    {
+      "name": "raw_event_features",
+      "schema_path": "events.pampal.acoustic_study_features",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Extracted PAMpal call and event feature tables."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "validated_event_features",
+      "schema_path": "reconcile.qaqc.validated_acoustic_events",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "QAQC-certified event feature matrix + pointblank HTML/JSON validation summary."
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "MixTape Core QAQC Working Group",
+    "reviewed_by": "Open Science Data Stewards",
+    "related_issues": ["#103"],
+    "readme_markdown": "### Pointblank Acoustic Event QAQC (`wasm_sandbox`)\nRuns directly inside MixTape's isolated browser WebAssembly/Worker sandbox (or locally via R/Python `pointblank`) to certify feature integrity before statistical modeling.",
+    "settings_files": ["pointblank_validation_plan.yaml"],
+    "links": [
+      { "label": "Pointblank Documentation", "url": "https://rstudio.github.io/pointblank/" }
+    ],
+    "image_url": null
+  }
+}

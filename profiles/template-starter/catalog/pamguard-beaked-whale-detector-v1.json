@@ -1,0 +1,49 @@
+{
+  "id": "pamguard-beaked-whale-detector-v1",
+  "short_name": "PAMGuard Detector",
+  "long_name": "PAMGuard Beaked Whale Click & Whistle Detector (.psfx)",
+  "version": "1.0.0",
+  "category": "Capture & Detection",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Runs PAMGuard Click Detector (15–90 kHz FM upsweep trigger) and Whistle & Moan Detector using a versioned .psfx configuration template, outputting paired Binary Store files and an Acoustic Event SQLite database.",
+  "keywords": ["PAMGuard", "psfx", "beaked whale", "echolocation clicks", "whistles"],
+  "citations": ["https://doi.org/10.1121/1.2943026", "https://www.pamguard.org/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-pamguard-detector-kit",
+  "default_sharing_code": "ORG_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "raw_hydrophone_audio",
+      "schema_path": "makara.recordings.raw_audio_stream",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "High-sample-rate (>=96 kHz, 192 kHz recommended) WAV/XWAV/XFLAC hydrophone audio files."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "pamguard_binary_events",
+      "schema_path": "events.pamguard.binary_and_sqlite",
+      "data_type": "application/x-pamguard-bundle",
+      "required": true,
+      "description": "PAMGuard Binary Store (.pgdf) directory paired with SQLite3 event table."
+    }
+  ],
+  "linked_qaqc": ["qaqc-pointblank-acoustic-events-v1"],
+  "metadata": {
+    "submitted_by": "Southwest Acoustic Ecology Lab",
+    "reviewed_by": "Open Bioacoustics Review Curators",
+    "related_issues": ["#101"],
+    "readme_markdown": "### PAMGuard Beaked Whale Detector (`handoff_kit`)\nConfigured for odontocete high-frequency FM upsweep pulses (*Ziphius*, *Mesoplodon*, *Berardius*) alongside delphinid whistles and cepstrum burst-pulses.\n\n- **Included Handoff Kit Artifact:** `beaked_whale_detector_v2.psfx`\n- **Channel Indexing:** Uses 0-based `recording_channel` alignment.\n- **Provenance:** Emits `run-receipt.json` capturing exact PAMGuard build version (`2.02.09`) to prevent silent detector drift.",
+    "settings_files": ["beaked_whale_detector_v2.psfx"],
+    "links": [
+      { "label": "PAMGuard Documentation", "url": "https://www.pamguard.org/" },
+      { "label": "BANTER Beaked Whales Guide", "url": "https://github.com/shannonrankin/BANTER_BeakedWhales" }
+    ],
+    "image_url": null
+  }
+}

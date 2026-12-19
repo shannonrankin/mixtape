@@ -1,0 +1,41 @@
+[
+  {
+    "id": "noaa-swfsc-drift-manifest",
+    "name": "SWFSC Calibrated Drifting Buoy Manifest (Standard Tier)",
+    "description": "Complete Makara deployment manifest with 192 kHz audio stream, HTI calibration JSON, and 0-based channel metadata.",
+    "schema_ref": "noaa-pam-schema",
+    "schema_version": "1.0.0",
+    "storageTier": "STANDARD",
+    "availablePaths": [
+      "makara.recordings.raw_audio_stream",
+      "makara.recordings.calibration_curve"
+    ],
+    "availableFiles": [
+      { "uri": "deployments/SWFSC_CCES_014/calibrations/sensor_tf.json", "mimeType": "application/json", "sizeBytes": 16200 },
+      { "uri": "deployments/SWFSC_CCES_014/audio/CCES_014_ch0.x.flac", "mimeType": "audio/x-flac", "sizeBytes": 845120000 }
+    ],
+    "availableColumns": [
+      "makara.recordings.recording_uri",
+      "core.recording_channels.channel",
+      "core.audio_segments.tstzrange"
+    ]
+  },
+  {
+    "id": "noaa-autoclass-archive-manifest",
+    "name": "Multi-Year Archive Container Batch (Triggers Autoclass Warning)",
+    "description": "Unindexed archival container set in Coldline/Archive tier missing calibration transfer function.",
+    "schema_ref": "noaa-pam-schema",
+    "schema_version": "1.0.0",
+    "storageTier": "ARCHIVE",
+    "batchObjectCount": 120,
+    "availablePaths": [
+      "makara.recordings.raw_audio_stream"
+    ],
+    "availableFiles": [
+      { "uri": "archive/historical_2014/mooring_01.x.wav", "mimeType": "audio/x-wav", "sizeBytes": 9200000000 }
+    ],
+    "availableColumns": [
+      "makara.recordings.recording_uri"
+    ]
+  }
+]

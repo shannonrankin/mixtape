@@ -1,0 +1,25 @@
+name: "Submit Extension Adapter & 3-AI Audit"
+description: "Register a vetted extension (handoff_kit, wasm_sandbox, or linked_service) with 3-AI Review Synthesis."
+labels: ["extension-submission", "security-review"]
+body:
+  - type: input
+    id: extension_id
+    attributes:
+      label: Extension ID & Version
+      placeholder: "e.g., ext-pamguard-detector (1.0.0)"
+    validations:
+      required: true
+  - type: textarea
+    id: ai_synthesis
+    attributes:
+      label: 3-AI Synthesizer PR Audit Report (Prompt B Output)
+      description: "Paste the combined GREEN / YELLOW / RED audit synthesis from Reviewer Models 1, 2, and Synthesizer Model 3."
+    validations:
+      required: true
+  - type: textarea
+    id: extension_json
+    attributes:
+      label: Extension Manifest JSON
+      render: json
+    validations:
+      required: true

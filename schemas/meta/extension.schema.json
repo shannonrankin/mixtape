@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixtape.science/schemas/meta/extension.schema.json",
+  "title": "MixTape v2 Extension Manifest",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "version",
+    "adapter_kind",
+    "trust_tier",
+    "max_sharing_code",
+    "schema_ref",
+    "schema_version",
+    "description"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "adapter_kind": {
+      "type": "string",
+      "enum": ["handoff_kit", "wasm_sandbox", "linked_service"]
+    },
+    "trust_tier": {
+      "type": "string",
+      "enum": ["vetted-org", "community-static", "local-user-code", "external-manual"]
+    },
+    "max_sharing_code": {
+      "type": "string",
+      "enum": ["PUBLIC", "PUBLIC_DATA_ONLY", "PACM_SUMMARY_ONLY", "ORG_INTERNAL", "NOAA_INTERNAL"]
+    },
+    "schema_ref": { "type": "string" },
+    "schema_version": { "type": "string" },
+    "service_domain": { "type": ["string", "null"] },
+    "warns_on_cloud_archive_batch": { "type": "boolean" },
+    "qaqc_hook": { "type": "string" },
+    "config_template_filename": { "type": "string" },
+    "config_template_content": { "type": "string" },
+    "cli_snippet": { "type": "string" },
+    "sop_checklist": { "type": "array", "items": { "type": "string" } }
+  }
+}

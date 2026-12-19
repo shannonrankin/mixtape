@@ -1,0 +1,38 @@
+{
+  "id": "noaa-harp-drifter-sensor-v1",
+  "short_name": "Hydrophone & TF Spec",
+  "long_name": "Calibrated Hydrophone & Drifting Buoy / HARP Platform Specification",
+  "version": "1.0.0",
+  "category": "Platform & Sensor",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Registers hydrophone serial numbers, preamp sensitivity curves (dB re 1 V/uPa), sample rate (96–576 kHz), and 0-based channel topology into Makara deployment metadata.",
+  "keywords": ["HARP", "drifting buoy", "SoundTrap", "calibration curve", "makara"],
+  "citations": ["https://www.ncei.noaa.gov/products/passive-acoustic-data"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": null,
+  "default_sharing_code": "NOAA_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "calibration_curve",
+      "schema_path": "makara.recordings.calibration_curve",
+      "data_type": "application/json",
+      "required": true,
+      "description": "Frequency-dependent hydrophone transfer function JSON/CSV."
+    }
+  ],
+  "linked_qaqc": ["noaa-pointblank-events-qaqc-v1"],
+  "metadata": {
+    "submitted_by": "NOAA PAM Sensor Calibration Group",
+    "reviewed_by": "NOAA PAM Curators",
+    "related_issues": ["#206"],
+    "readme_markdown": "### Platform & Hydrophone Calibration Track\nLinks preamp + transducer transfer functions to `makara.recordings.calibration_uri` so downstream spectral products report calibrated `dB re 1 uPa`.",
+    "settings_files": ["sensor_tf_template.json"],
+    "links": [{ "label": "NCEI PAM Standards", "url": "https://www.ncei.noaa.gov/products/passive-acoustic-data" }],
+    "image_url": null
+  }
+}

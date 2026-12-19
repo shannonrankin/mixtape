@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixtape.science/schemas/meta/workflow.schema.json",
+  "title": "MixTape v2 Workflow / Composable Mix Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "version",
+    "description",
+    "author",
+    "schema_ref",
+    "schema_version",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 2 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["Local Draft", "Under Review", "Community Verified"]
+    },
+    "composable": { "type": "boolean" },
+    "description": { "type": "string" },
+    "author": { "type": "string" },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" },
+    "schema_ref": { "type": "string" },
+    "schema_version": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["node_id", "position"],
+        "properties": {
+          "node_id": { "type": "string" },
+          "component_id": { "type": "string" },
+          "submix_id": { "type": "string" },
+          "position": {
+            "type": "object",
+            "required": ["x", "y"],
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" }
+            }
+          },
+          "label_override": { "type": "string" },
+          "notes": { "type": "string" },
+          "assigned_poc": { "type": "string" },
+          "port_bindings": { "type": "object" },
+          "intermediary_storage": {
+            "type": "object",
+            "properties": {
+              "mode": { "type": "string", "enum": ["temporary_file", "official_database"] },
+              "target_uri": { "type": "string" },
+              "standardized_name": { "type": "string" },
+              "standardized_units": { "type": "string" },
+              "standardized_definition": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "sourceHandle", "target", "targetHandle"],
+        "properties": {
+          "id": { "type": "string" },
+          "source": { "type": "string" },
+          "sourceHandle": { "type": "string" },
+          "target": { "type": "string" },
+          "targetHandle": { "type": "string" },
+          "manual_override": { "type": "boolean" }
+        }
+      }
+    },
+    "schema_mappings": { "type": "array" }
+  }
+}

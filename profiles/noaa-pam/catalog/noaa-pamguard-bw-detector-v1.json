@@ -1,0 +1,46 @@
+{
+  "id": "noaa-pamguard-bw-detector-v1",
+  "short_name": "PAMGuard Detector",
+  "long_name": "PAMGuard Click & Whistle Detector (.psfx Handoff)",
+  "version": "1.0.0",
+  "category": "Pre-Processing",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Executes PAMGuard Click, Whistle & Moan, and Cepstrum detectors using a version-pinned .psfx settings file across 0-based hydrophone recording channels.",
+  "keywords": ["PAMGuard", "psfx", "beaked whales", "click detector"],
+  "citations": ["https://doi.org/10.1121/1.2943026"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-pamguard-detector-kit",
+  "default_sharing_code": "NOAA_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "raw_hydrophone_audio",
+      "schema_path": "makara.recordings.raw_audio_stream",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Lossless XFLAC, WAV, or XWAV recordings (>= 96 kHz)."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "pamguard_binary_events",
+      "schema_path": "events.pamguard.binary_and_sqlite",
+      "data_type": "application/x-pamguard-bundle",
+      "required": true,
+      "description": "PAMGuard binary detections (.pgdf) + SQLite3 acoustic event groupings."
+    }
+  ],
+  "linked_qaqc": ["noaa-pointblank-events-qaqc-v1"],
+  "metadata": {
+    "submitted_by": "SWFSC Bioacoustics Program",
+    "reviewed_by": "NOAA PAM Working Group",
+    "related_issues": ["#201"],
+    "readme_markdown": "### NOAA PAMGuard Detector Track\nDelivers `beaked_whale_detector_v2.psfx` in a zero-install Handoff Kit with `run-receipt.json` version verification.",
+    "settings_files": ["beaked_whale_detector_v2.psfx"],
+    "links": [{ "label": "PAMGuard", "url": "https://www.pamguard.org/" }],
+    "image_url": null
+  }
+}

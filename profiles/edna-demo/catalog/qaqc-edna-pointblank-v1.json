@@ -1,0 +1,46 @@
+{
+  "id": "qaqc-edna-pointblank-v1",
+  "short_name": "Pointblank Blank QAQC",
+  "long_name": "Pointblank Negative Control & Minimum Read-Depth QAQC",
+  "version": "1.0.0",
+  "category": "Blank & Pointblank QAQC",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Audits field and extraction negative controls using pointblank rules, flags index-hopping chimeras, and filters low-depth singleton ASVs.",
+  "keywords": ["pointblank", "QAQC", "negative controls", "eDNA"],
+  "citations": ["https://rstudio.github.io/pointblank/"],
+  "schema_ref": "edna-obis-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-wasm-pointblank-validator",
+  "default_sharing_code": "PUBLIC",
+  "is_qaqc": true,
+  "qaqc_framework": "pointblank",
+  "inputs": [
+    {
+      "name": "raw_asv_table",
+      "schema_path": "bioinformatics.asv.feature_table",
+      "data_type": "text/tab-separated-values",
+      "required": true,
+      "description": "Denoised ASV abundance table including blank control columns."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "decontaminated_asv_table",
+      "schema_path": "bioinformatics.qaqc.decontaminated_asv",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "QAQC-certified decontaminated ASV matrix."
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "Marine eDNA Working Group",
+    "reviewed_by": "OBIS Bioinformatics Curators",
+    "related_issues": ["#302"],
+    "readme_markdown": "### Pointblank eDNA Blank Control Validator\nVerifies negative blank read ratios < 0.01 before taxonomic publishing.",
+    "settings_files": ["edna_blank_thresholds.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

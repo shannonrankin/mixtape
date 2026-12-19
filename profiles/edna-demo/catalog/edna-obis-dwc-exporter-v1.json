@@ -1,0 +1,46 @@
+{
+  "id": "edna-obis-dwc-exporter-v1",
+  "short_name": "OBIS Taxon & DwC",
+  "long_name": "WoRMS/OBIS Taxon Resolver & Darwin Core DNA Exporter",
+  "version": "1.0.0",
+  "category": "Taxonomy & OBIS Archive",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Matches representative ASV taxonomy against OBIS/WoRMS AphiaIDs via allowlisted GET lookup and formats Darwin Core Occurrence + DNA-derived Data Extension tables.",
+  "keywords": ["OBIS", "WoRMS", "Darwin Core", "AphiaID"],
+  "citations": ["https://obis.org/manual/darwincore/"],
+  "schema_ref": "edna-obis-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-obis-taxon-service",
+  "default_sharing_code": "PUBLIC",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "decontaminated_asv_table",
+      "schema_path": "bioinformatics.qaqc.decontaminated_asv",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Pointblank-decontaminated ASV matrix."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "obis_dwc_archive",
+      "schema_path": "dwc.occurrence.obis_ready_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "OBIS-ready Darwin Core Occurrence & DNA extension CSV."
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "Marine eDNA Working Group",
+    "reviewed_by": "OBIS Node Manager",
+    "related_issues": ["#303"],
+    "readme_markdown": "### OBIS Taxon & Darwin Core Exporter (`linked_service`)\nQueries `api.obis.org` when `extensionsPolicy` allows, or degrades cleanly to an offline WoRMS snapshot Run Kit.",
+    "settings_files": ["obis_taxon_lookup.json"],
+    "links": [],
+    "image_url": null
+  }
+}

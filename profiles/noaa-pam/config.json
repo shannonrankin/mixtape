@@ -1,0 +1,76 @@
+{
+  "profileId": "noaa-pam",
+  "templateVersion": "2.0.0",
+  "templateSandboxMode": true,
+  "defaultThemeId": "risograph-reef",
+  "defaultDiscipline": "acoustics",
+  "extensionsPolicy": "vetted_registry",
+  "branding": {
+    "appName": "MixTape · NOAA PAM",
+    "domainTitle": "NOAA Fisheries Passive Acoustic Monitoring Studio",
+    "tagline": "Standardized sensor-to-archive passive acoustic workflows aligned with Makara, Core Annotations, and NCEI.",
+    "organization": "NOAA Fisheries — Passive Acoustic Monitoring National Program",
+    "logoIcon": "cassette-wave",
+    "panels": {
+      "catalog": {
+        "title": "PAM Catalog",
+        "subtitle": "9-Stage Track Library",
+        "accentName": "Ocean Cerulean",
+        "accentRgb": "2 132 199",
+        "accentHex": "#0284c7"
+      },
+      "studio": {
+        "title": "Canvas",
+        "subtitle": "PAM Studio"
+      },
+      "mix": {
+        "title": "My Mix",
+        "subtitle": "PAM Pipeline",
+        "accentName": "Coral Amber & Kelp Teal",
+        "accentRgb": "245 158 11",
+        "accentHex": "#f59e0b",
+        "secondaryHex": "#0d9488"
+      }
+    }
+  },
+  "repository": {
+    "owner": "YOUR_GITHUB_ORG_OR_USER",
+    "repo": "pam-mixtape",
+    "branch": "main",
+    "issuesUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/pam-mixtape/issues",
+    "discussionsUrl": "https://github.com/YOUR_GITHUB_ORG_OR_USER/pam-mixtape/discussions"
+  },
+  "defaults": {
+    "schemaRef": "noaa-pam-schema",
+    "schemaVersion": "1.0.0",
+    "featuredWorkflowId": "beaked-whale-banter-noaa-v1"
+  },
+  "domainResources": [
+    {
+      "label": "BANTER Beaked Whales Reference",
+      "url": "https://github.com/shannonrankin/BANTER_BeakedWhales",
+      "description": "Two-stage acoustic event classification with PAMGuard, PAMpal, and BANTER."
+    },
+    {
+      "label": "NCEI Passive Acoustic Data Portal",
+      "url": "https://www.ncei.noaa.gov/products/passive-acoustic-data",
+      "description": "National archive standards for raw audio, calibration curves, and ISO metadata."
+    }
+  ],
+  "domainNotes": [
+    "Relational Integrity: Keep core.acoustic_files (immutable containers), core.audio_segments (subfiles), and 0-based core.recording_channels distinct.",
+    "GCS Autoclass Guard: Exploratory browsing and dry-runs warn before reading Archive/Coldline batches (>6-12 clips).",
+    "Sharing Governance: Propagate sharing_code (ORG_INTERNAL, NOAA_INTERNAL, PACM_SUMMARY_ONLY, PUBLIC_DATA_ONLY, PUBLIC) across every step."
+  ],
+  "categories": [
+    { "id": "platform-sensor", "name": "Platform & Sensor", "description": "Hydrophones, calibration curves, HARPs, SoundTraps, gliders, and drifting buoys.", "icon": "radio", "order": 1, "visible": true },
+    { "id": "mission-execution", "name": "Mission Execution", "description": "Deployment/recovery logs, clock drift measurements, and duty-cycle schedules.", "icon": "compass", "order": 2, "visible": true },
+    { "id": "data-transfer-storage", "name": "Data Transfer & Storage", "description": "Lossless XFLAC compression, SHA-256 container verification, and cloud staging.", "icon": "hard-drive", "order": 3, "visible": true },
+    { "id": "pre-processing", "name": "Pre-Processing", "description": "Decimation, channel demultiplexing, and PAMGuard .psfx candidate detection.", "icon": "sliders", "order": 4, "visible": true },
+    { "id": "qaqc", "name": "QAQC", "description": "Pointblank feature validation, clipping/self-noise checks, and calibration verification.", "icon": "shield-check", "order": 5, "visible": true },
+    { "id": "process-raw-audio", "name": "Process Raw Audio Data", "description": "PAMpal AcousticStudy extraction, hybrid millidecade SPL, and LTSA generation.", "icon": "activity", "order": 6, "visible": true },
+    { "id": "analysis-modeling", "name": "Analysis & Modeling", "description": "BANTER hierarchical species classification, acoustic density estimation, and diel modeling.", "icon": "sparkles", "order": 7, "visible": true },
+    { "id": "archive-metadata", "name": "Archive Data/Metadata", "description": "Makara & core.annotations alignment and NCEI ISO 19115-2 submission bundles.", "icon": "archive", "order": 8, "visible": true },
+    { "id": "management-products", "name": "Management Products", "description": "Stock assessment acoustic indices, PACM summaries, and sanctuary soundscape reports.", "icon": "file-check", "order": 9, "visible": true }
+  ]
+}

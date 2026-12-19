@@ -1,0 +1,68 @@
+{
+  "id": "edna-obis-schema",
+  "schema_ref": "edna-obis-schema",
+  "schema_version": "1.0.0",
+  "name": "Marine eDNA Metabarcoding & OBIS Darwin Core Schema",
+  "organization": "Marine Biodiversity & eDNA Open Science Working Group",
+  "description": "Connects raw paired-end amplicon FASTQ reads, denoised ASV abundance matrices, pointblank blank-control QAQC, and OBIS/WoRMS Darwin Core occurrence tables.",
+  "documentation_url": "https://obis.org/manual/darwincore/",
+  "namespaces": [
+    { "name": "sequencing", "description": "Demultiplexed paired-end FASTQ reads and sample metadata." },
+    { "name": "bioinformatics", "description": "Denoised Amplicon Sequence Variants (ASVs) and negative control audits." },
+    { "name": "dwc", "description": "Darwin Core Occurrence + DNA-derived extension tables matched to WoRMS AphiaIDs." }
+  ],
+  "fields": [
+    {
+      "path": "sequencing.reads.paired_fastq",
+      "namespace": "sequencing",
+      "table": "fastq_manifest",
+      "column": "read_uri",
+      "data_type": "chemical/seq-na-fastq",
+      "sql_type": "text",
+      "units": "Phred Q-scored reads",
+      "required": true,
+      "description": "Demultiplexed paired-end FASTQ or compressed FASTQ.GZ amplicon files.",
+      "compatible_types": ["chemical/seq-na-fastq", "application/gzip", "application/x-fastq-gz"],
+      "expected_file_extensions": [".fastq", ".fq", ".fastq.gz", ".fq.gz"]
+    },
+    {
+      "path": "bioinformatics.asv.feature_table",
+      "namespace": "bioinformatics",
+      "table": "asv_counts",
+      "column": "asv_matrix_uri",
+      "data_type": "text/tab-separated-values",
+      "sql_type": "text",
+      "units": "read counts per ASV",
+      "required": true,
+      "description": "DADA2 denoised chimera-filtered ASV count table and representative FASTA sequences.",
+      "compatible_types": ["text/tab-separated-values", "text/csv", "application/biom"],
+      "expected_file_extensions": [".tsv", ".csv", ".biom", ".fasta"]
+    },
+    {
+      "path": "bioinformatics.qaqc.decontaminated_asv",
+      "namespace": "bioinformatics",
+      "table": "clean_asv_counts",
+      "column": "clean_asv_uri",
+      "data_type": "text/csv",
+      "sql_type": "text",
+      "units": "decontaminated ASV reads",
+      "required": true,
+      "description": "Pointblank & field-blank QAQC verified ASV matrix free of extraction blank cross-contamination.",
+      "compatible_types": ["text/csv", "text/tab-separated-values"],
+      "expected_file_extensions": [".csv", ".tsv"]
+    },
+    {
+      "path": "dwc.occurrence.obis_ready_table",
+      "namespace": "dwc",
+      "table": "occurrence_dna_ext",
+      "column": "occurrence_id",
+      "data_type": "text/csv",
+      "sql_type": "text",
+      "units": "Darwin Core occurrences",
+      "required": true,
+      "description": "OBIS-ready Darwin Core Occurrence + DNA-derived Data Extension with verified WoRMS AphiaIDs.",
+      "compatible_types": ["text/csv", "application/zip"],
+      "expected_file_extensions": [".csv", ".zip"]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "noaa-ncei-core-align-v1",
+  "short_name": "Core DB & NCEI Align",
+  "long_name": "Core Annotations Standardization & NCEI Metadata Readiness",
+  "version": "1.0.0",
+  "category": "Archive Data/Metadata",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Maps verified BANTER encounter predictions to core.annotations (recording_channel_id, tstzrange, label_code, sharing_code) and runs NCEI ISO 19115-2 metadata checks.",
+  "keywords": ["core.annotations", "NCEI", "sharing_code", "pointblank"],
+  "citations": ["https://www.ncei.noaa.gov/products/passive-acoustic-data"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-ncei-archive-service",
+  "default_sharing_code": "PUBLIC_DATA_ONLY",
+  "is_qaqc": true,
+  "qaqc_framework": "pointblank",
+  "inputs": [
+    {
+      "name": "banter_species_predictions",
+      "schema_path": "events.banter.species_predictions",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "BANTER event species predictions."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "standardized_annotations",
+      "schema_path": "core.annotations.standardized_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Standardized core.annotations CSV + NCEI readiness receipt."
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "NOAA PAM Archive Working Group",
+    "reviewed_by": "NCEI PAM Curators",
+    "related_issues": ["#205"],
+    "readme_markdown": "### Core Annotations & NCEI Readiness\nEnforces `sharing_code` governance before external export.",
+    "settings_files": ["ncei_submission_manifest.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

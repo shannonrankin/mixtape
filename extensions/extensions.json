@@ -1,0 +1,138 @@
+{
+  "registry_id": "mixtape-core-extensions",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "extensions": [
+    {
+      "id": "ext-pamguard-detector-kit",
+      "name": "PAMGuard Click & Whistle Detector Run Kit",
+      "version": "2.02.09",
+      "adapter_kind": "handoff_kit",
+      "trust_tier": "vetted-org",
+      "max_sharing_code": "NOAA_INTERNAL",
+      "schema_ref": "noaa-pam-schema",
+      "schema_version": "1.0.0",
+      "service_domain": null,
+      "warns_on_cloud_archive_batch": true,
+      "qaqc_hook": "qaqc-pointblank-acoustic-events-v1",
+      "description": "Generates a portable local Handoff Run Kit with a pre-configured PAMGuard Beaked Whale .psfx XML settings template, CLI invocation script, Marimo inspection notebook, and run-receipt.json generator.",
+      "config_template_filename": "beaked_whale_detector_v2.psfx",
+      "config_template_content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PAMGuardSettings version=\"2.02.09\" profile=\"BeakedWhale_Click_Whistle_Sweep\">\n  <Module type=\"Sound_Acquisition\" sampleRateHz=\"192000\" channels=\"2\" zeroBasedIndexing=\"true\" />\n  <Module type=\"Click_Detector\" name=\"BW_FM_Pulse_Detector\">\n    <PreFilter type=\"ButterworthBandPass\" lowCutHz=\"15000\" highCutHz=\"90000\" poles=\"4\" />\n    <Trigger thresholdDb=\"12.0\" minClickSeparationSamples=\"192\" />\n    <SweepClassifier minUpsweepKhzPerMs=\"1.2\" durationRangeUs=\"180-650\" />\n  </Module>\n  <Module type=\"Whistle_and_Moan_Detector\" freqRangeHz=\"2000-24000\" />\n  <Output binaryStorePath=\"./pamguard_binary/\" sqliteDbPath=\"./pamguard_events.sqlite3\" />\n</PAMGuardSettings>",
+      "cli_snippet": "java -Xms4g -Xmx12g -jar PAMGuardBatch.jar -psf ./beaked_whale_detector_v2.psfx -wav ./input_recordings/ -out ./pamguard_binary/",
+      "sop_checklist": [
+        "Verify hydrophone sample rate >= 96 kHz (192 kHz recommended for Mesoplodon & Ziphius FM pulses).",
+        "Confirm 0-based channel mapping matches deployment sensor log before launching batch run.",
+        "Ensure output SQLite database and binary store folder write to fast local SSD before archival sync.",
+        "Upload emitted run-receipt.json in MixTape Play Mode to record provenance & verify PAMGuard version."
+      ]
+    },
+    {
+      "id": "ext-pampal-feature-kit",
+      "name": "PAMpal AcousticStudy Feature Extractor Kit",
+      "version": "1.2.0",
+      "adapter_kind": "handoff_kit",
+      "trust_tier": "vetted-org",
+      "max_sharing_code": "NOAA_INTERNAL",
+      "schema_ref": "noaa-pam-schema",
+      "schema_version": "1.0.0",
+      "service_domain": null,
+      "warns_on_cloud_archive_batch": true,
+      "qaqc_hook": "qaqc-pointblank-acoustic-events-v1",
+      "description": "Packages an R PAMpal processing script + calibration transfer function config to join PAMGuard binary detections and SQLite event tables into standardized AcousticStudy click/whistle/cepstrum parameters.",
+      "config_template_filename": "pampal_pps_settings.yaml",
+      "config_template_content": "pampal_study:\n  sr_hz: 192000\n  filterfrom_khz: 10\n  filterto_khz: 92\n  winLen_sec: 0.0025\n  calibration_applied: true\n  grouping_mode: event_sqlite\n  export_banter_ready: true\n",
+      "cli_snippet": "Rscript run_pampal_extract.R --config pampal_pps_settings.yaml --binaries ./pamguard_binary --db ./pamguard_events.sqlite3 --out ./acoustic_study_features.rds",
+      "sop_checklist": [
+        "Attach hydrophone sensitivity curve (.json/.csv) if reporting calibrated dB re 1 uPa levels.",
+        "Check that every acoustic event contains at least 3 valid detections across detector streams.",
+        "Run pointblank validation on exported event feature CSV before training or predicting with BANTER."
+      ]
+    },
+    {
+      "id": "ext-wasm-pointblank-validator",
+      "name": "Browser WASM Pointblank Table & Event QAQC Sandbox",
+      "version": "1.0.0",
+      "adapter_kind": "wasm_sandbox",
+      "trust_tier": "community-static",
+      "max_sharing_code": "NOAA_INTERNAL",
+      "schema_ref": "noaa-pam-schema",
+      "schema_version": "1.0.0",
+      "service_domain": null,
+      "warns_on_cloud_archive_batch": false,
+      "qaqc_hook": "self",
+      "description": "Executes isolated client-side Web Worker / WASM-ready pointblank-style assertions (null rates, numeric range bounds, UTC timestamp monotonicity, NaN feature checks) with zero network or credential access.",
+      "config_template_filename": "pointblank_validation_plan.yaml",
+      "config_template_content": "tbl_validation:\n  framework: pointblank\n  thresholds:\n    warn_at: 0.02\n    stop_at: 0.05\n  steps:\n    - col_vals_not_null: [event_id, start_time_utc, peak_freq_khz, bw_10db_khz]\n    - col_vals_between:\n        column: peak_freq_khz\n        left: 15.0\n        right: 95.0\n    - col_vals_gt:\n        column: n_clicks\n        value: 0\n",
+      "cli_snippet": "# Runs 100% inside isolated browser Web Worker sandbox (or locally via R pointblank / Python pointblank)",
+      "sop_checklist": [
+        "Review pass/warn/fail thresholds for peak frequency, bandwidth, and inter-click interval (ICI).",
+        "Confirm zero rows contain NaN/Inf values prior to downstream random forest classification."
+      ]
+    },
+    {
+      "id": "ext-banter-classifier-kit",
+      "name": "BANTER Hierarchical Event Classifier Kit",
+      "version": "0.9.8",
+      "adapter_kind": "handoff_kit",
+      "trust_tier": "vetted-org",
+      "max_sharing_code": "NOAA_INTERNAL",
+      "schema_ref": "noaa-pam-schema",
+      "schema_version": "1.0.0",
+      "service_domain": null,
+      "warns_on_cloud_archive_batch": false,
+      "qaqc_hook": "qaqc-banter-confidence-audit-v1",
+      "description": "Two-stage BioAcoustic eNTityikER (BANTER) random forest classifier modeled after shannonrankin/BANTER_BeakedWhales: Stage 1 call-level detector models feed Stage 2 event-level species classification with uncertainty scores.",
+      "config_template_filename": "banter_beaked_whale_model.yaml",
+      "config_template_content": "banter_model:\n  reference_repo: https://github.com/shannonrankin/BANTER_BeakedWhales\n  stage1_detector_ntree: 1000\n  stage1_sampsize_balanced: true\n  stage2_event_ntree: 5000\n  random_seed: 42\n  target_classes:\n    - Zc  # Ziphius cavirostris (Cuvier's beaked whale)\n    - Md  # Mesoplodon densirostris (Blainville's beaked whale)\n    - Ms  # Mesoplodon stejnegeri (Stejneger's beaked whale)\n    - BW43\n    - Unid_Odontocete\n",
+      "cli_snippet": "Rscript run_banter_predict.R --config banter_beaked_whale_model.yaml --features ./acoustic_study_features.rds --out ./banter_event_predictions.csv",
+      "sop_checklist": [
+        "Confirm random seed and BANTER package version match model training receipt.",
+        "Inspect out-of-bag confusion matrix and marginal posterior probabilities (< 0.65 flagged as MAYBE).",
+        "Human analyst must review & click ACCEPT before committing species calls to core.annotations."
+      ]
+    },
+    {
+      "id": "ext-obis-taxon-service",
+      "name": "OBIS & WoRMS Marine Taxon Read-Only Validator",
+      "version": "1.1.0",
+      "adapter_kind": "linked_service",
+      "trust_tier": "community-static",
+      "max_sharing_code": "PUBLIC",
+      "schema_ref": "edna-obis-schema",
+      "schema_version": "1.0.0",
+      "service_domain": "api.obis.org",
+      "warns_on_cloud_archive_batch": false,
+      "qaqc_hook": "qaqc-edna-pointblank-v1",
+      "description": "Allowlisted GET-only taxonomic AphiaID & scientificName resolver against api.obis.org. Automatically degrades to local handoff_kit when extensionsPolicy is local_handoff_only or when handling non-PUBLIC sharing codes.",
+      "config_template_filename": "obis_taxon_lookup.json",
+      "config_template_content": "{\n  \"endpoint\": \"https://api.obis.org/v3/taxon/\",\n  \"method\": \"GET\",\n  \"require_public_sharing_code\": true\n}",
+      "cli_snippet": "curl -s \"https://api.obis.org/v3/taxon/Ziphius%20cavirostris\"",
+      "sop_checklist": [
+        "Ensure input table contains only taxonomic names (never restricted coordinates) when calling public API.",
+        "Verify returned WoRMS AphiaID matches makara.sound_sources or Darwin Core scientificNameID."
+      ]
+    },
+    {
+      "id": "ext-ncei-archive-service",
+      "name": "NCEI Passive Acoustic Metadata Readiness Checker",
+      "version": "1.0.0",
+      "adapter_kind": "linked_service",
+      "trust_tier": "vetted-org",
+      "max_sharing_code": "PUBLIC_DATA_ONLY",
+      "schema_ref": "noaa-pam-schema",
+      "schema_version": "1.0.0",
+      "service_domain": "www.ncei.noaa.gov",
+      "warns_on_cloud_archive_batch": true,
+      "qaqc_hook": "qaqc-pointblank-acoustic-events-v1",
+      "description": "Validates ISO 19115-2 / NCEI passive acoustic archive package completeness before public submission; falls back cleanly to local checklist in offline/restricted environments.",
+      "config_template_filename": "ncei_submission_manifest.yaml",
+      "config_template_content": "ncei_submission:\n  archive_center: NOAA-NCEI\n  metadata_standard: ISO-19115-2\n  verify_calibration_attached: true\n  verify_sharing_scope_cleared: true\n",
+      "cli_snippet": "python verify_ncei_package.py --manifest ncei_submission_manifest.yaml",
+      "sop_checklist": [
+        "Confirm sharing_code has been formally cleared for PUBLIC or PUBLIC_DATA_ONLY release.",
+        "Verify all raw audio containers include SHA-256 checksums and calibration transfer functions."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "noaa-xflac-container-transfer-v1",
+  "short_name": "XFLAC & SHA-256 Stage",
+  "long_name": "Lossless XFLAC Container Compression & Cloud Checksum Staging",
+  "version": "1.0.0",
+  "category": "Data Transfer & Storage",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Compresses WAV/XWAV containers via flac --keep-foreign-metadata into immutable .x.flac objects, computes SHA-256 digests, and indexes subfiles into core.acoustic_files and core.audio_segments.",
+  "keywords": ["x.flac", "flac", "SHA-256", "core.acoustic_files", "core.audio_segments"],
+  "citations": ["https://www.ncei.noaa.gov/products/passive-acoustic-data"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": null,
+  "default_sharing_code": "NOAA_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "raw_deck_audio",
+      "schema_path": "makara.recordings.raw_audio_stream",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Raw WAV or multi-subfile HARP XWAV recordings."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "staged_xflac_stream",
+      "schema_path": "makara.recordings.raw_audio_stream",
+      "data_type": "audio/x-flac",
+      "required": true,
+      "description": "Lossless foreign-header-preserved XFLAC stream indexed in Standard storage."
+    }
+  ],
+  "linked_qaqc": ["noaa-pointblank-events-qaqc-v1"],
+  "metadata": {
+    "submitted_by": "NOAA Cloud PAM Engineering",
+    "reviewed_by": "NOAA PAM Curators",
+    "related_issues": ["#208"],
+    "readme_markdown": "### Lossless XFLAC & Subfile Indexing\nPreserves HARP `.x.wav` foreign chunks (`--keep-foreign-metadata`) while cutting cloud storage footprint by ~45–60%.",
+    "settings_files": ["xflac_ingest.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

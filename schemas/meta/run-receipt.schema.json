@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixtape.science/schemas/meta/run-receipt.schema.json",
+  "title": "MixTape v2 Step Run Receipt",
+  "type": "object",
+  "required": [
+    "receipt_id",
+    "schema_ref",
+    "schema_version",
+    "workflow_id",
+    "node_id",
+    "component_id",
+    "extension_id",
+    "expected_extension_version",
+    "actual_extension_version",
+    "executed_at",
+    "sharing_code",
+    "outputs",
+    "qaqc_summary"
+  ],
+  "properties": {
+    "receipt_id": { "type": "string" },
+    "schema_ref": { "type": "string" },
+    "schema_version": { "type": "string" },
+    "workflow_id": { "type": "string" },
+    "node_id": { "type": "string" },
+    "component_id": { "type": "string" },
+    "extension_id": { "type": "string" },
+    "expected_extension_version": { "type": "string" },
+    "actual_extension_version": { "type": "string" },
+    "executed_at": { "type": "string" },
+    "executed_by": { "type": "string" },
+    "execution_mode": { "type": "string", "enum": ["handoff_kit", "wasm_sandbox", "linked_service", "external_manual"] },
+    "sharing_code": { "type": "string" },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["port_name", "uri"],
+        "properties": {
+          "port_name": { "type": "string" },
+          "uri": { "type": "string" },
+          "checksum_sha256": { "type": "string" },
+          "row_or_file_count": { "type": "number" }
+        }
+      }
+    },
+    "qaqc_summary": {
+      "type": "object",
+      "required": ["framework", "passed", "checks_total", "checks_passed"],
+      "properties": {
+        "framework": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "checks_total": { "type": "integer" },
+        "checks_passed": { "type": "integer" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

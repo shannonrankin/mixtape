@@ -1,0 +1,51 @@
+{
+  "id": "banter-beaked-whale-classifier-v1",
+  "short_name": "BANTER Classifier",
+  "long_name": "BANTER Hierarchical Beaked Whale Species Classifier",
+  "version": "1.0.0",
+  "category": "Classification & Modeling",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Applies a two-stage hierarchical Random Forest classifier (BANTER) modeled after shannonrankin/BANTER_BeakedWhales: Stage 1 call-level detector models summarize species probabilities per detector stream, feeding Stage 2 event-level classification with ICI and call-rate predictors.",
+  "keywords": ["BANTER", "beaked whales", "random forest", "species classification", "Ziphius", "Mesoplodon"],
+  "citations": [
+    "https://doi.org/10.1121/1.4976080",
+    "https://github.com/shannonrankin/BANTER_BeakedWhales"
+  ],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-banter-classifier-kit",
+  "default_sharing_code": "ORG_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "validated_event_features",
+      "schema_path": "reconcile.qaqc.validated_acoustic_events",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Pointblank-verified PAMpal acoustic event & detector feature tables."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "banter_species_predictions",
+      "schema_path": "events.banter.species_predictions",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Event-level species classifications, posterior probability matrix, and proximity diagnostics."
+    }
+  ],
+  "linked_qaqc": ["qaqc-banter-confidence-audit-v1"],
+  "metadata": {
+    "submitted_by": "Southwest Acoustic Ecology Lab",
+    "reviewed_by": "Open Bioacoustics Review Curators",
+    "related_issues": ["#104"],
+    "readme_markdown": "### BANTER Hierarchical Acoustic Event Classifier\nBased on Rankin et al. (2017) and `shannonrankin/BANTER_BeakedWhales`.\n\n1. **Stage 1 (Call-Level):** Separate balanced Random Forests classify individual echolocation clicks, whistles, and burst-pulses.\n2. **Stage 2 (Event-Level):** Combines Stage 1 detector probability distributions with event-level inter-click intervals (ICI) and call proportions to classify acoustic encounters to species (*Zc*, *Md*, *Ms*, *BW43*).",
+    "settings_files": ["banter_beaked_whale_model.yaml"],
+    "links": [
+      { "label": "BANTER_BeakedWhales GitHub", "url": "https://github.com/shannonrankin/BANTER_BeakedWhales" }
+    ],
+    "image_url": null
+  }
+}

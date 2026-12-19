@@ -1,0 +1,254 @@
+@import '@xyflow/react/dist/style.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --mt-bg-canvas: #fdfbf7;
+  --mt-bg-canvas-rgb: 253 251 247;
+  --mt-bg-surface: #ffffff;
+  --mt-bg-surface-rgb: 255 255 255;
+  --mt-bg-subtle: #f4efe6;
+  --mt-bg-subtle-rgb: 244 239 230;
+  --mt-text-ink: #0f172a;
+  --mt-text-ink-rgb: 15 23 42;
+  --mt-text-muted: #475569;
+  --mt-text-muted-rgb: 71 85 105;
+  --mt-accent-primary: #0284c7;
+  --mt-accent-primary-rgb: 2 132 199;
+  --mt-accent-secondary: #f59e0b;
+  --mt-accent-secondary-rgb: 245 158 11;
+  --mt-accent-tertiary: #0d9488;
+  --mt-accent-tertiary-rgb: 13 148 136;
+  --mt-border-color: #cbd5e1;
+  --mt-border-color-rgb: 203 213 225;
+  --mt-border-width: 1px;
+  --mt-border-radius: 14px;
+}
+
+body {
+  background-color: var(--mt-bg-canvas);
+  color: var(--mt-text-ink);
+  font-family: 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Segoe UI Variable Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono, code, pre {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sleek custom scrollbars across side rails & studio views */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--mt-border-color-rgb)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--mt-border-color-rgb));
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--mt-accent-primary-rgb) / 0.55);
+}
+
+/* ==========================================================================
+   4 Distinct Joyful, Tactile Theme Personalities
+   ========================================================================== */
+
+/* 1. Risograph Reef — Warm archival paper, halftone overprint dot grain & ink rim */
+html[data-mt-grain="halftone"] body {
+  background-image:
+    radial-gradient(rgb(var(--mt-accent-primary-rgb) / 0.045) 1px, transparent 0),
+    radial-gradient(rgb(var(--mt-accent-secondary-rgb) / 0.035) 1px, transparent 0);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+html[data-mt-grain="halftone"] .mt-card-grain {
+  background-image:
+    linear-gradient(135deg, rgb(var(--mt-accent-primary-rgb) / 0.04) 0%, transparent 55%),
+    radial-gradient(rgb(var(--mt-accent-primary-rgb) / 0.075) 1px, transparent 0);
+  background-size: 100% 100%, 11px 11px;
+  box-shadow: 0 4px 16px -4px rgba(2, 132, 199, 0.08), 2px 2px 0px rgba(245, 158, 11, 0.14);
+}
+
+/* 2. Minimalist Canopy — Soft botanical mist, calm organic shadow & leaf-rustle lift */
+html[data-mt-grain="clean-mist"] .mt-card-grain {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(232, 239, 234, 0.35) 100%);
+  box-shadow: 0 8px 24px -10px rgba(21, 128, 61, 0.12);
+}
+html[data-mt-grain="clean-mist"] .mt-hover-lift:hover {
+  transform: translateY(-2.5px);
+  box-shadow: 0 12px 26px -10px rgba(21, 128, 61, 0.2);
+}
+
+/* 3. Pop-Art Camera Trap — Neo-brutalist 2px Ink Black borders, tactile offset shadows & shutter press */
+html[data-mt-grain="pop-dots"] .mt-themed-card {
+  border-width: 2px !important;
+  border-color: #09090b !important;
+  box-shadow: 4px 4px 0px #09090b;
+}
+html[data-mt-grain="pop-dots"] .mt-hover-lift:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 6px 6px 0px #09090b;
+}
+html[data-mt-grain="pop-dots"] .mt-spring-btn {
+  border: 1.5px solid #09090b;
+  box-shadow: 2px 2px 0px #09090b;
+}
+html[data-mt-grain="pop-dots"] .mt-spring-btn:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0px 0px 0px #09090b;
+}
+html[data-mt-grain="pop-dots"] .mt-shutter-pill:hover {
+  transform: rotate(-2deg) scale(1.04);
+}
+
+/* 4. Playful Field Notebook — Ruled ivory field journal lines & warm left margin rule */
+html[data-mt-grain="notebook-grid"] .mt-card-grain {
+  background-image:
+    linear-gradient(90deg, transparent 18px, rgba(251, 146, 60, 0.28) 18px, rgba(251, 146, 60, 0.28) 19.5px, transparent 19.5px),
+    linear-gradient(to bottom, rgba(126, 34, 206, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 24px;
+  box-shadow: 0 6px 20px -8px rgba(126, 34, 206, 0.14);
+}
+
+/* Shared Interactive Surfaces */
+.mt-themed-card {
+  background-color: var(--mt-bg-surface);
+  border: var(--mt-border-width) solid var(--mt-border-color);
+  border-radius: var(--mt-border-radius);
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              border-color 180ms ease;
+}
+
+.mt-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+}
+
+.mt-spring-btn {
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+              background-color 150ms ease,
+              box-shadow 150ms ease,
+              filter 150ms ease;
+}
+.mt-spring-btn:hover {
+  transform: translateY(-1px);
+}
+.mt-spring-btn:active {
+  transform: scale(0.96) translateY(0);
+}
+
+/* Popover entrance animation */
+@keyframes mt-popover-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-popover-in {
+  animation: mt-popover-in 180ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Springy Rubber-Stamp "ACCEPTED" Ink Seal Animation */
+@keyframes mt-rubber-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-4deg);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1.04) rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+.animate-rubber-stamp {
+  animation: mt-rubber-stamp 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes mt-sine-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-48px);
+  }
+}
+.animate-sine-wave {
+  animation: mt-sine-scroll 1.8s linear infinite;
+}
+
+@keyframes mt-reel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-reel-slow {
+  animation: mt-reel-spin 6s linear infinite;
+  transform-origin: center;
+}
+
+/* React Flow Controls & MiniMap Polish */
+.react-flow__controls {
+  border-radius: 12px !important;
+  overflow: hidden;
+  border: 1px solid rgb(var(--mt-border-color-rgb)) !important;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12) !important;
+}
+.react-flow__controls-button {
+  background-color: var(--mt-bg-surface) !important;
+  border-bottom: 1px solid rgb(var(--mt-border-color-rgb) / 0.6) !important;
+  fill: var(--mt-text-ink) !important;
+}
+.react-flow__controls-button:hover {
+  background-color: var(--mt-bg-subtle) !important;
+}
+.react-flow__minimap {
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

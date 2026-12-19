@@ -1,0 +1,74 @@
+{
+  "id": "mixtape-fair-rules-v2",
+  "version": "2.0.0",
+  "description": "Declarative FAIR, QAQC, provenance, and security scoring rules evaluated locally in the browser.",
+  "componentRules": [
+    {
+      "id": "comp-has-qaqc",
+      "label": "Includes Linked QAQC or Pointblank Validation",
+      "weight": 25,
+      "severity": "warning",
+      "remediation": "Link a pointblank or domain QAQC component in linked_qaqc (or mark is_qaqc: true if this component is itself a validator)."
+    },
+    {
+      "id": "comp-has-schema-version",
+      "label": "Declares Explicit schema_ref and Semantic schema_version",
+      "weight": 20,
+      "severity": "error",
+      "remediation": "Populate schema_ref and semantic schema_version (e.g., 1.0.0)."
+    },
+    {
+      "id": "comp-has-io-contracts",
+      "label": "Defines Typed Input or Output Ports with Schema Paths",
+      "weight": 20,
+      "severity": "warning",
+      "remediation": "Specify at least one input or output port with schema_path and MIME data_type."
+    },
+    {
+      "id": "comp-has-documentation",
+      "label": "Includes Methodology README & Citations/Links",
+      "weight": 20,
+      "severity": "info",
+      "remediation": "Provide clear markdown methodology notes and DOI/repository references."
+    },
+    {
+      "id": "comp-zero-secrets",
+      "label": "Zero Embedded Credentials, Tokens, or Private Endpoints",
+      "weight": 15,
+      "severity": "critical",
+      "remediation": "Remove any API keys, tokens, or private internal URLs immediately."
+    }
+  ],
+  "workflowRules": [
+    {
+      "id": "wf-zero-red-wires",
+      "label": "All Connected Ports Schema-Compatible (Green Wires)",
+      "deductionPerViolation": 12,
+      "severity": "warning"
+    },
+    {
+      "id": "wf-branch-qaqc-coverage",
+      "label": "Every Processing Branch Includes QAQC Coverage",
+      "deductionPerViolation": 15,
+      "severity": "warning"
+    },
+    {
+      "id": "wf-no-orphan-nodes",
+      "label": "No Disconnected Orphan Steps in Multi-Step Mix",
+      "deductionPerViolation": 10,
+      "severity": "info"
+    },
+    {
+      "id": "wf-official-db-metadata",
+      "label": "Official Database Intermediary Outputs Define Standardized Name, Units & Definition",
+      "deductionPerViolation": 10,
+      "severity": "warning"
+    },
+    {
+      "id": "wf-schema-version-alignment",
+      "label": "Component Schema Versions Match Active Workflow Schema Version",
+      "deductionPerViolation": 8,
+      "severity": "warning"
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "noaa-pam-schema",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "name": "NOAA PAM & Bioacoustic Event Classification Schema",
+  "organization": "NOAA Fisheries — Passive Acoustic Monitoring & Open Bioacoustics Community",
+  "description": "Relational schema separating deployments (makara), immutable audio containers & logical channels (core), PAMGuard/PAMpal acoustic event features, BANTER hierarchical classifications, and reconcile health.",
+  "documentation_url": "https://github.com/shannonrankin/BANTER_BeakedWhales",
+  "namespaces": [
+    {
+      "name": "makara",
+      "description": "Authoritative deployment metadata, recording URIs, calibration curves, sound_sources, and call_types."
+    },
+    {
+      "name": "core",
+      "description": "Immutable acoustic_files, audio_segments (tstzrange), 0-based recording_channels, effort/bins, and verified annotations with sharing_code governance."
+    },
+    {
+      "name": "events",
+      "description": "PAMGuard binary/SQLite detections, PAMpal AcousticStudy feature tables, and BANTER multi-stage species predictions."
+    },
+    {
+      "name": "reconcile",
+      "description": "Crawler discovery status, pointblank QAQC validation receipts, and audio-metadata integrity findings."
+    }
+  ],
+  "fields": [
+    {
+      "path": "makara.recordings.raw_audio_stream",
+      "namespace": "makara",
+      "table": "recordings",
+      "column": "recording_uri",
+      "data_type": "audio/wav",
+      "sql_type": "text (URI or local folder)",
+      "units": "PCM samples (96–576 kHz)",
+      "required": true,
+      "description": "High-frequency calibrated WAV/XWAV or lossless XFLAC hydrophone recordings.",
+      "compatible_types": ["audio/wav", "audio/x-wav", "audio/flac", "audio/x-flac", "audio/aiff"],
+      "expected_file_extensions": [".wav", ".flac", ".x.wav", ".x.flac", ".aif", ".aiff"]
+    },
+    {
+      "path": "makara.recordings.calibration_curve",
+      "namespace": "makara",
+      "table": "recordings",
+      "column": "calibration_uri",
+      "data_type": "application/json",
+      "sql_type": "text (JSON/CSV transfer function URI)",
+      "units": "dB re 1 V/uPa vs Hz",
+      "required": false,
+      "description": "Frequency-dependent hydrophone sensitivity transfer function.",
+      "compatible_types": ["application/json", "text/csv"],
+      "expected_file_extensions": [".json", ".csv", ".tf"]
+    },
+    {
+      "path": "events.pamguard.binary_and_sqlite",
+      "namespace": "events",
+      "table": "pamguard_detections",
+      "column": "binary_sqlite_bundle",
+      "data_type": "application/x-pamguard-bundle",
+      "sql_type": "jsonb (binary folder + sqlite3 URI)",
+      "units": "click/whistle/cepstrum detections",
+      "required": true,
+      "description": "Paired PAMGuard Binary Store (.pgdf) and SQLite3 event grouping database produced from a .psfx configuration.",
+      "compatible_types": ["application/x-pamguard-bundle", "application/x-sqlite3", "application/octet-stream"],
+      "expected_file_extensions": [".sqlite3", ".sqlite", ".db", ".pgdf", ".psfx"]
+    },
+    {
+      "path": "events.pampal.acoustic_study_features",
+      "namespace": "events",
+      "table": "acoustic_study_events",
+      "column": "feature_matrix_uri",
+      "data_type": "application/x-r-rds",
+      "sql_type": "text (RDS or Parquet/CSV table)",
+      "units": "kHz, ms, dB, ICI_sec",
+      "required": true,
+      "description": "Standardized PAMpal AcousticStudy object & tabular call/event features (peak_freq_khz, bw_10db_khz, duration_us, sweep_rate, ici_sec).",
+      "compatible_types": ["application/x-r-rds", "text/csv", "application/parquet"],
+      "expected_file_extensions": [".rds", ".csv", ".parquet"]
+    },
+    {
+      "path": "reconcile.qaqc.validated_acoustic_events",
+      "namespace": "reconcile",
+      "table": "qaqc_validated_events",
+      "column": "validated_feature_uri",
+      "data_type": "text/csv",
+      "sql_type": "text + jsonb pointblank report",
+      "units": "QAQC-verified event rows",
+      "required": true,
+      "description": "Pointblank-verified acoustic event feature matrix cleared of NaN/Inf, clipping artifacts, and clock drift.",
+      "compatible_types": ["text/csv", "application/x-r-rds", "application/parquet"],
+      "expected_file_extensions": [".csv", ".rds", ".parquet", ".json"]
+    },
+    {
+      "path": "events.banter.species_predictions",
+      "namespace": "events",
+      "table": "banter_predictions",
+      "column": "event_classification_csv",
+      "data_type": "text/csv",
+      "sql_type": "table (event_id, predicted_species, posterior_prob)",
+      "units": "posterior probability [0.0–1.0]",
+      "required": true,
+      "description": "Hierarchical BANTER event-level species classifications with detector-level proximity diagnostics and posterior probabilities.",
+      "compatible_types": ["text/csv", "application/json"],
+      "expected_file_extensions": [".csv", ".json"]
+    },
+    {
+      "path": "core.annotations.standardized_table",
+      "namespace": "core",
+      "table": "annotations",
+      "column": "annotation_id",
+      "data_type": "text/csv",
+      "sql_type": "bigint + recording_channel_id + tstzrange + sharing_code",
+      "units": "UTC tstzrange & Hz freqrange",
+      "required": true,
+      "description": "Standardized core.annotations records linked via 0-based recording_channel_id with label_code and sharing_code provenance.",
+      "compatible_types": ["text/csv", "application/jsonl", "application/json"],
+      "expected_file_extensions": [".csv", ".jsonl", ".json"]
+    }
+  ]
+}

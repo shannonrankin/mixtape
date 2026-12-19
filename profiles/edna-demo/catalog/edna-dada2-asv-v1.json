@@ -1,0 +1,46 @@
+{
+  "id": "edna-dada2-asv-v1",
+  "short_name": "DADA2 ASV Denoiser",
+  "long_name": "Cutadapt + DADA2 Amplicon Sequence Variant Inference",
+  "version": "1.0.0",
+  "category": "Amplicon Denoising",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Trims 12S/COI primers, learns error rates, merges paired-end FASTQ reads, and removes chimeras to produce exact ASV abundance tables.",
+  "keywords": ["eDNA", "DADA2", "ASV", "FASTQ", "metabarcoding"],
+  "citations": ["https://doi.org/10.1038/nmeth.3869"],
+  "schema_ref": "edna-obis-schema",
+  "schema_version": "1.0.0",
+  "extension_id": null,
+  "default_sharing_code": "PUBLIC",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "paired_fastq_reads",
+      "schema_path": "sequencing.reads.paired_fastq",
+      "data_type": "chemical/seq-na-fastq",
+      "required": true,
+      "description": "Demultiplexed paired-end FASTQ or FASTQ.GZ reads."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "asv_feature_table",
+      "schema_path": "bioinformatics.asv.feature_table",
+      "data_type": "text/tab-separated-values",
+      "required": true,
+      "description": "Denoised ASV count table and representative sequences."
+    }
+  ],
+  "linked_qaqc": ["qaqc-edna-pointblank-v1"],
+  "metadata": {
+    "submitted_by": "Marine eDNA Working Group",
+    "reviewed_by": "OBIS Bioinformatics Curators",
+    "related_issues": ["#301"],
+    "readme_markdown": "### DADA2 Amplicon Denoiser\nProduces exact sequence variants reproducible across sequencing runs.",
+    "settings_files": ["dada2_params.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

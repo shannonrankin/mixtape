@@ -1,0 +1,20 @@
+[
+  {
+    "id": "edna-12s-mifish-manifest",
+    "name": "Sample 1: 12S MiFish Paired-End Cruise Manifest",
+    "description": "Complete demultiplexed .fastq.gz amplicon set with negative extraction controls.",
+    "schema_ref": "edna-obis-schema",
+    "schema_version": "1.0.0",
+    "storageTier": "STANDARD",
+    "availablePaths": [
+      "sequencing.reads.paired_fastq"
+    ],
+    "availableFiles": [
+      { "uri": "cruise_2026/reads/stn01_R1.fastq.gz", "mimeType": "application/x-fastq-gz", "sizeBytes": 148200000 },
+      { "uri": "cruise_2026/reads/stn01_R2.fastq.gz", "mimeType": "application/x-fastq-gz", "sizeBytes": 151400000 }
+    ],
+    "availableColumns": [
+      "sequencing.fastq_manifest.read_uri"
+    ]
+  }
+]

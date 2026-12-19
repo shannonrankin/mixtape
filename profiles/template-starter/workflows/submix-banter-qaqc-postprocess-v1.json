@@ -1,0 +1,56 @@
+{
+  "id": "submix-banter-qaqc-postprocess-v1",
+  "name": "Sub-Mix: Pointblank + BANTER Classification Module",
+  "version": "1.0.0",
+  "lifecycle": "Community Verified",
+  "composable": true,
+  "description": "Reusable composable Sub-Mix pairing Pointblank feature validation, BANTER hierarchical classification, and confidence thresholding. Can be nested or appended into any upstream detector pipeline.",
+  "author": "Open Bioacoustics Community",
+  "created_at": "2026-12-05T10:00:00Z",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "tags": ["Composable Sub-Mix", "BANTER", "pointblank"],
+  "nodes": [
+    {
+      "node_id": "sub-qaqc-1",
+      "component_id": "qaqc-pointblank-acoustic-events-v1",
+      "position": { "x": 80, "y": 140 },
+      "label_override": "Sub-Mix: Pointblank Event QAQC",
+      "notes": "Validates upstream feature matrix before random forest inference."
+    },
+    {
+      "node_id": "sub-banter-2",
+      "component_id": "banter-beaked-whale-classifier-v1",
+      "position": { "x": 400, "y": 140 },
+      "label_override": "Sub-Mix: BANTER Classifier",
+      "notes": "Runs hierarchical detector + event Random Forests."
+    },
+    {
+      "node_id": "sub-audit-3",
+      "component_id": "qaqc-banter-confidence-audit-v1",
+      "position": { "x": 720, "y": 140 },
+      "label_override": "Sub-Mix: Confidence Gate",
+      "notes": "Formats standardized core.annotations output."
+    }
+  ],
+  "edges": [
+    {
+      "id": "sub-e-1",
+      "source": "sub-qaqc-1",
+      "sourceHandle": "out:validated_event_features",
+      "target": "sub-banter-2",
+      "targetHandle": "in:validated_event_features",
+      "manual_override": false
+    },
+    {
+      "id": "sub-e-2",
+      "source": "sub-banter-2",
+      "sourceHandle": "out:banter_species_predictions",
+      "target": "sub-audit-3",
+      "targetHandle": "in:banter_species_predictions",
+      "manual_override": false
+    }
+  ],
+  "schema_mappings": []
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixtape.science/schemas/meta/schema-definition.schema.json",
+  "title": "MixTape v2 Dataset & Database Schema Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "schema_ref",
+    "schema_version",
+    "name",
+    "organization",
+    "description",
+    "namespaces",
+    "fields"
+  ],
+  "properties": {
+    "id": { "type": "string" },
+    "schema_ref": { "type": "string" },
+    "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "name": { "type": "string" },
+    "organization": { "type": "string" },
+    "description": { "type": "string" },
+    "documentation_url": { "type": "string" },
+    "namespaces": { "type": "array" },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "namespace", "table", "column", "data_type", "required", "description"],
+        "properties": {
+          "path": { "type": "string" },
+          "namespace": { "type": "string" },
+          "table": { "type": "string" },
+          "column": { "type": "string" },
+          "data_type": { "type": "string" },
+          "sql_type": { "type": "string" },
+          "units": { "type": "string" },
+          "required": { "type": "boolean" },
+          "description": { "type": "string" },
+          "compatible_types": { "type": "array", "items": { "type": "string" } },
+          "expected_file_extensions": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

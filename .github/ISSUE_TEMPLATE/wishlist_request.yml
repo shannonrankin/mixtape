@@ -1,0 +1,27 @@
+name: "Community Wishlist Request"
+description: "Request a new scientific track, composable sub-mix, schema mapping, or QAQC check."
+labels: ["wishlist"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Requested Component or Workflow Title
+    validations:
+      required: true
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: Request Type
+      options:
+        - component
+        - workflow
+        - qaqc
+        - extension
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Scientific Use Case & Expected Inputs/Outputs
+    validations:
+      required: true

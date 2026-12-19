@@ -1,0 +1,1833 @@
+import { create } from 'zustand';
+import YAML from 'yaml';
+import type {
+  AppMode,
+  AutomationEvent,
+  AutomationRulesConfig,
+  CatalogComponent,
+  CategoryConfig,
+  DeployRunSession,
+  DeployStepState,
+  DisciplineId,
+  EdgeValidationResult,
+  ExtensionManifest,
+  ExtensionsPolicy,
+  IntermediaryStorageSpec,
+  ManagerPermissionLevel,
+  ManagerProject,
+  MixtapeConfig,
+  QaqcReport,
+  RunReceipt,
+  SampleManifest,
+  SavedSchemaMap,
+  SchemaDefinition,
+  SchemaMapping,
+  StudioTab,
+  ThemeDefinition,
+  ThemesRegistry,
+  WishlistItem,
+  WorkflowDefinition,
+  WorkflowEdge,
+  WorkflowNode,
+  WorkspaceBundle
+} from '../types/mixtape';
+import {
+  applyThemeToDom,
+  discoverProfiles,
+  fetchSharedWorkflowFromUrl,
+  getAllSchemas,
+  getExtensionsRegistry,
+  getThemesRegistry,
+  type ProfilePack
+} from '../domain/loader';
+import {
+  composeSubMixIntoWorkflow,
+  computePreliminaryAutoEdges,
+  validateAllEdges
+} from '../engine/compatibility';
+import { autoLayoutWorkflowNodes, computeTopologicalOrder } from '../engine/layout';
+import { forkWorkflowToSchemaVersion } from '../engine/schemaDiff';
+import {
+  evaluateTabularTextInIsolatedWorker,
+  getExtensionAdapter,
+  propagateSharingCode,
+  validateUploadedRunReceipt
+} from '../engine/extensions';
+import {
+  buildProjectFromWorkflowTemplate,
+  PostgresEnterpriseAdapter,
+  StaticLocalStorageAdapter,
+  type StudioStorageAdapter
+} from '../engine/storage';
+import { scanObjectForSecrets } from '../review-engine';
+
+const MAX_UNDO_STEPS = 20;
+function pushHistory(past: WorkflowDefinition[], current: WorkflowDefinition): WorkflowDefinition[] {
+  const snapshot: WorkflowDefinition = JSON.parse(JSON.stringify(current));
+  return [...past.slice(-(MAX_UNDO_STEPS - 1)), snapshot];
+}
+
+const WORKSPACE_STORAGE_KEY = 'mixtape_v2_saved_workspace_v1';
+const RECENT_MIX_KEY_PREFIX = 'mixtape_v2_recent_mix_';
+
+function createEmptyMix(schemaRef: string, schemaVersion: string): WorkflowDefinition {
+  const now = new Date().toISOString();
+  return {
+    id: `my-mix-${Date.now().toString(36)}`,
+    name: 'Untitled Scientific Mix',
+    version: '1.0.0',
+    lifecycle: 'Local Draft',
+    composable: true,
+    description: 'Draft FAIR workflow assembled in MixTape Studio.',
+    author: 'Local Researcher',
+    created_at: now,
+    updated_at: now,
+    schema_ref: schemaRef,
+    schema_version: schemaVersion,
+    tags: [],
+    nodes: [],
+    edges: [],
+    schema_mappings: []
+  };
+}
+
+function buildDeploySessionFromWorkflow(
+  workflow: WorkflowDefinition,
+  catalog: CatalogComponent[],
+  projectName?: string,
+  initialDatasetUri?: string
+): DeployRunSession {
+  const catMap = new Map(catalog.map((c) => [c.id, c]));
+  const ordered = computeTopologicalOrder(workflow);
+  const now = new Date().toISOString();
+  const steps: Record<string, DeployStepState> = {};
+
+  const sharingCodes = ordered.map(({ node }) => catMap.get(node.component_id)?.default_sharing_code);
+  const effectiveSharingCode = propagateSharingCode(sharingCodes);
+
+  for (const { stageIndex, node } of ordered) {
+    const comp = catMap.get(node.component_id);
+    const isEntry = stageIndex === 0;
+    steps[node.node_id] = {
+      nodeId: node.node_id,
+      componentId: node.component_id,
+      stepTitle: node.label_override || comp?.short_name || node.component_id,
+      poc: node.assigned_poc || 'Lead Analyst',
+      status: isEntry ? 'awaiting_pre_accept' : 'locked_upstream',
+      sharingCode: comp?.default_sharing_code ?? effectiveSharingCode,
+      availableAt: isEntry ? now : null,
+      preRunAcceptedAt: null,
+      preRunAcceptedBy: null,
+      activeAt: null,
+      completedAt: null,
+      postRunAcceptedAt: null,
+      postRunAcceptedBy: null,
+      expectedNextStart: new Date(Date.now() + stageIndex * 4 * 3600 * 1000).toISOString(),
+      delayNotes: '',
+      outputLocationUri: node.intermediary_storage?.target_uri || `./outputs/${node.node_id}`,
+      runReceipt: null,
+      qaqcReport: null,
+      versionDriftWarning: null,
+      warnings: [],
+      offlineRun: false
+    };
+  }
+
+  return {
+    runId: `run-${Date.now().toString(36)}`,
+    projectName: projectName || `${workflow.name} — Run`,
+    workflowId: workflow.id,
+    workflowName: workflow.name,
+    initialDatasetUri:
+      initialDatasetUri || workflow.schema_mappings[0]?.dataset_variable || './datasets/primary_input',
+    startedAt: now,
+    updatedAt: now,
+    effectiveSharingCode,
+    steps
+  };
+}
+
+export interface MixStoreState {
+  appMode: AppMode;
+  profiles: Record<string, ProfilePack>;
+  activeProfileId: string;
+  config: MixtapeConfig;
+  categories: CategoryConfig[];
+  themesRegistry: ThemesRegistry;
+  activeThemeId: string;
+  activeDiscipline: DisciplineId;
+  extensionsPolicy: ExtensionsPolicy;
+  extensions: ExtensionManifest[];
+  schemas: SchemaDefinition[];
+  activeSchemaRef: string;
+  activeSchemaVersion: string;
+  savedSchemaMaps: SavedSchemaMap[];
+  catalog: CatalogComponent[];
+  workflows: WorkflowDefinition[];
+  sampleManifests: SampleManifest[];
+  wishlist: WishlistItem[];
+  myMix: WorkflowDefinition;
+  recentMix: WorkflowDefinition | null;
+  edgeValidations: Record<string, EdgeValidationResult>;
+  pendingQaqcPrompt: { nodeId: string; stepName: string; qaqcIds: string[] } | null;
+
+  // UI & Tabs
+  studioTabs: StudioTab[];
+  activeTabId: string;
+  selectedCanvasNodeId: string | null;
+  leftCollapsed: boolean;
+  rightCollapsed: boolean;
+  hasSavedSnapshot: boolean;
+  sharedUrlNotice: string | null;
+
+  // Modals
+  tourOpen: boolean;
+  themeModalOpen: boolean;
+  exportModalOpen: boolean;
+  addWizardOpen: boolean;
+  editingComponent: CatalogComponent | null;
+  extensionWizardOpen: boolean;
+
+  // Deploy Mode
+  deployWorkflow: WorkflowDefinition | null;
+  deploySession: DeployRunSession | null;
+  selectedDeployNodeId: string | null;
+
+  // History & Dirty Guard
+  pastMixes: WorkflowDefinition[];
+  futureMixes: WorkflowDefinition[];
+  isDirty: boolean;
+
+  // Manager Mode
+  storageAdapterMode: 'static_local' | 'postgres_api';
+  storageAdapterNotice: string | null;
+  managerProjects: ManagerProject[];
+  selectedProjectId: string | null;
+  automationRules: AutomationRulesConfig;
+  automationEvents: AutomationEvent[];
+  managerQuery: string;
+
+  // Actions
+  initializeFromEnvironment: () => Promise<void>;
+  setAppMode: (mode: AppMode) => void;
+  switchProfile: (profileId: string) => void;
+  setThemeAndDiscipline: (themeId: string, discipline?: DisciplineId) => void;
+  upsertCustomTheme: (theme: ThemeDefinition) => void;
+  setExtensionsPolicy: (policy: ExtensionsPolicy) => void;
+  setActiveSchema: (schemaRef: string, schemaVersion: string) => void;
+  forkMixToSchemaVersion: (targetSchemaRef: string, targetSchemaVersion: string) => void;
+  updateCategories: (categories: CategoryConfig[]) => void;
+  undoMix: () => void;
+  redoMix: () => void;
+
+  // Tabs & Navigation
+  openTab: (tab: StudioTab) => void;
+  closeTab: (tabId: string) => void;
+  setActiveTab: (tabId: string) => void;
+  setLeftCollapsed: (collapsed: boolean) => void;
+  setRightCollapsed: (collapsed: boolean) => void;
+  setSelectedCanvasNodeId: (nodeId: string | null) => void;
+
+  // Modals
+  setTourOpen: (open: boolean) => void;
+  setThemeModalOpen: (open: boolean) => void;
+  setExportModalOpen: (open: boolean) => void;
+  openAddComponentWizard: (baseComp?: CatalogComponent | null) => void;
+  closeAddComponentWizard: () => void;
+  setExtensionWizardOpen: (open: boolean) => void;
+
+  // Catalog, Sub-Mix & Canvas Actions
+  addComponentToMix: (componentId: string) => void;
+  nestSubMixIntoMix: (subMixId: string) => void;
+  loadWorkflowIntoMix: (workflow: WorkflowDefinition) => void;
+  clearMyMix: () => void;
+  dismissQaqcPrompt: () => void;
+  acceptQaqcPrompt: (qaqcIds: string[]) => void;
+  updateMixMetadata: (patch: Partial<Pick<WorkflowDefinition, 'name' | 'version' | 'description' | 'author'>>) => void;
+  updateNodePosition: (nodeId: string, position: { x: number; y: number }) => void;
+  updateNodeDetails: (
+    nodeId: string,
+    patch: Partial<Pick<WorkflowNode, 'label_override' | 'notes' | 'assigned_poc'>>
+  ) => void;
+  bindPortDatasetInline: (nodeId: string, portName: string, datasetUri: string) => void;
+  updateNodeIntermediaryStorage: (nodeId: string, storage: IntermediaryStorageSpec) => void;
+  removeNodeFromMix: (nodeId: string) => void;
+  connectMixPorts: (edge: Omit<WorkflowEdge, 'id'>) => void;
+  reconnectMixEdge: (oldEdgeId: string, newEdge: Omit<WorkflowEdge, 'id'>) => void;
+  removeEdgeFromMix: (edgeId: string) => void;
+  runAutoLayout: () => void;
+  upsertSchemaMapping: (mapping: SchemaMapping) => void;
+  saveNamedSchemaMap: (name: string) => void;
+  applySavedSchemaMap: (mapId: string) => void;
+  saveCurrentMixToLibrary: () => void;
+
+  // Add/Edit Component & Extension Registration
+  registerLocalComponent: (comp: CatalogComponent, originalComp?: CatalogComponent | null) => {
+    ok: boolean;
+    error?: string;
+  };
+  registerLocalExtension: (ext: ExtensionManifest) => void;
+  upvoteWishlist: (id: string) => void;
+  addWishlistItem: (item: Omit<WishlistItem, 'id' | 'created_at' | 'upvotes' | 'github_issue_label'>) => void;
+
+  // Workspace Persistence & Universal Importer
+  saveWorkspaceSnapshot: () => WorkspaceBundle;
+  loadLastWorkspaceSnapshot: () => boolean;
+  importUniversalJsonOrYaml: (rawContent: string) => { importedKind?: string; error?: string };
+
+  // Deploy Mode Actions
+  startDeployForWorkflow: (workflow: WorkflowDefinition, projectName?: string, datasetUri?: string) => void;
+  setSelectedDeployNodeId: (nodeId: string | null) => void;
+  acceptPreRunGate: (nodeId: string, analystName: string) => void;
+  runStepWithExtension: (
+    nodeId: string,
+    analystName: string,
+    options?: { sandboxDemoSimulation?: boolean }
+  ) => Promise<{ kitFiles?: { filename: string; content: string }[]; requiresExternalReceipt?: boolean }>;
+  runIsolatedWorkerTableValidation: (
+    nodeId: string,
+    rawTableText: string,
+    fileName: string,
+    byteSize: number,
+    sha256Hex: string | undefined,
+    analystName: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  attachExternalRunReceipt: (
+    nodeId: string,
+    rawReceiptJson: string,
+    outputUri: string,
+    offlineRun: boolean
+  ) => { ok: boolean; error?: string };
+  triggerManualStepQaqc: (nodeId: string, passed: boolean, notes: string) => void;
+  acceptPostRunAndFinalizeStep: (nodeId: string, analystName: string) => void;
+
+  // Studio Manager Actions
+  setStorageAdapterMode: (mode: 'static_local' | 'postgres_api') => Promise<void>;
+  setSelectedProjectId: (projectId: string | null) => void;
+  createRepeatableProjectFromTemplate: (
+    workflowId: string,
+    projectName: string,
+    swappedDatasetUri: string,
+    ownerPoc: string
+  ) => Promise<void>;
+  updateSubTaskDetails: (
+    projectId: string,
+    subTaskId: string,
+    patch: {
+      poc?: string;
+      permission?: ManagerPermissionLevel;
+      delay_notes?: string;
+      status?: 'queued' | 'available' | 'in_progress' | 'review_gate' | 'done' | 'blocked';
+    }
+  ) => Promise<void>;
+  updateAutomationRules: (patch: Partial<AutomationRulesConfig>) => void;
+  setManagerQuery: (query: string) => void;
+}
+
+const initialProfiles = discoverProfiles();
+const initialThemes = getThemesRegistry();
+const initialExtensions = getExtensionsRegistry().extensions;
+const initialSchemas = getAllSchemas();
+const defaultProfileId = initialProfiles['template-starter']
+  ? 'template-starter'
+  : Object.keys(initialProfiles)[0];
+const defaultPack = initialProfiles[defaultProfileId];
+const defaultSchemaRef = defaultPack.config.defaults.schemaRef;
+const defaultSchemaVersion = defaultPack.config.defaults.schemaVersion;
+
+function getAdapter(mode: 'static_local' | 'postgres_api', apiUrl: string | null): StudioStorageAdapter {
+  return mode === 'postgres_api'
+    ? new PostgresEnterpriseAdapter(apiUrl)
+    : new StaticLocalStorageAdapter();
+}
+
+export const useMixStore = create<MixStoreState>((set, get) => ({
+  appMode: 'build',
+  profiles: initialProfiles,
+  activeProfileId: defaultProfileId,
+  config: defaultPack.config,
+  categories: [...defaultPack.config.categories].sort((a, b) => a.order - b.order),
+  themesRegistry: initialThemes,
+  activeThemeId: defaultPack.config.defaultThemeId || 'risograph-reef',
+  activeDiscipline: defaultPack.config.defaultDiscipline || 'acoustics',
+  extensionsPolicy: defaultPack.config.extensionsPolicy || 'vetted_registry',
+  extensions: initialExtensions,
+  schemas: initialSchemas,
+  activeSchemaRef: defaultSchemaRef,
+  activeSchemaVersion: defaultSchemaVersion,
+  savedSchemaMaps: [],
+  catalog: defaultPack.catalog,
+  workflows: defaultPack.workflows,
+  sampleManifests: defaultPack.sampleManifests,
+  wishlist: defaultPack.config.wishlistSeedItems ?? [],
+  myMix: createEmptyMix(defaultSchemaRef, defaultSchemaVersion),
+  recentMix: null,
+  edgeValidations: {},
+  pendingQaqcPrompt: null,
+
+  studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Studio Home', badge: 'Home' }],
+  activeTabId: 'tab-home',
+  selectedCanvasNodeId: null,
+  leftCollapsed: false,
+  rightCollapsed: false,
+  hasSavedSnapshot:
+    typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(WORKSPACE_STORAGE_KEY)),
+  sharedUrlNotice: null,
+
+  tourOpen: false,
+  themeModalOpen: false,
+  exportModalOpen: false,
+  addWizardOpen: false,
+  editingComponent: null,
+  extensionWizardOpen: false,
+
+  deployWorkflow: defaultPack.workflows[0] ?? null,
+  deploySession: defaultPack.workflows[0]
+    ? buildDeploySessionFromWorkflow(defaultPack.workflows[0], defaultPack.catalog)
+    : null,
+  selectedDeployNodeId: defaultPack.workflows[0]?.nodes[0]?.node_id ?? null,
+
+  pastMixes: [],
+  futureMixes: [],
+  isDirty: false,
+
+  storageAdapterMode: 'static_local',
+  storageAdapterNotice: null,
+  managerProjects: [],
+  selectedProjectId: null,
+  automationRules: {
+    alertOnFinishOrError: true,
+    autoRunQaqcOnStepFinish: true,
+    autoAssignNextPocWithPriorQaqc: true
+  },
+  automationEvents: [],
+  managerQuery: '',
+
+  initializeFromEnvironment: async () => {
+    const state = get();
+    const themeObj =
+      state.themesRegistry.themes.find((t) => t.id === state.activeThemeId) ??
+      state.themesRegistry.themes[0];
+    applyThemeToDom(themeObj, state.activeDiscipline);
+
+    // Check URL query parameters (?profile=... & ?loadUrl=...)
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlProfile = params.get('profile');
+      if (urlProfile && state.profiles[urlProfile]) {
+        get().switchProfile(urlProfile);
+      }
+
+      // Check recent mix in localStorage for active profile
+      const activeProf = get().activeProfileId;
+      const savedRecent = localStorage.getItem(`${RECENT_MIX_KEY_PREFIX}${activeProf}`);
+      if (savedRecent) {
+        try {
+          set({ recentMix: JSON.parse(savedRecent) as WorkflowDefinition });
+        } catch {
+          // ignore
+        }
+      }
+
+      const loadUrl = params.get('loadUrl');
+      if (loadUrl) {
+        const allowlist = get().config.allowlistDomains ?? [];
+        const res = await fetchSharedWorkflowFromUrl(loadUrl, allowlist);
+        if (res.workflow) {
+          get().loadWorkflowIntoMix(res.workflow);
+          set({
+            sharedUrlNotice: `Loaded read-only shared workflow "${res.workflow.name}" from URL.`
+          });
+        } else if (res.error) {
+          set({ sharedUrlNotice: `URL Load Guard: ${res.error}` });
+        }
+      }
+    }
+
+    // Load or seed Studio Manager projects from Storage Adapter
+    const adapter = getAdapter(
+      get().storageAdapterMode,
+      get().config.storageAdapter?.enterpriseApiBaseUrl ?? null
+    );
+    let loadedProjects = await adapter.loadProjects();
+    if (loadedProjects.length === 0 && get().workflows.length > 0) {
+      const featured = get().workflows[0];
+      const seeded = buildProjectFromWorkflowTemplate(featured, get().catalog, {
+        projectName: `${featured.name} — Pilot Survey`,
+        initialDatasetUri:
+          featured.schema_mappings[0]?.dataset_variable || './datasets/survey_batch_01/*',
+        ownerPoc: 'Project Science Lead',
+        issueBaseNumber: 410
+      });
+      loadedProjects = [seeded];
+      await adapter.saveProjects(loadedProjects);
+    }
+    set({
+      managerProjects: loadedProjects,
+      selectedProjectId: loadedProjects[0]?.id ?? null
+    });
+  },
+
+  setAppMode: (mode) => {
+    const state = get();
+    if (mode === 'deploy' && state.myMix.nodes.length > 0 && state.deployWorkflow?.id !== state.myMix.id) {
+      state.startDeployForWorkflow(state.myMix);
+    }
+    set({ appMode: mode });
+  },
+
+  switchProfile: (profileId) => {
+    const pack = get().profiles[profileId];
+    if (!pack) return;
+    const themeId = pack.config.defaultThemeId || 'risograph-reef';
+    const discipline = pack.config.defaultDiscipline || 'acoustics';
+    const themeObj =
+      get().themesRegistry.themes.find((t) => t.id === themeId) ?? get().themesRegistry.themes[0];
+    applyThemeToDom(themeObj, discipline);
+
+    let recent: WorkflowDefinition | null = null;
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(`${RECENT_MIX_KEY_PREFIX}${profileId}`);
+      if (raw) {
+        try {
+          recent = JSON.parse(raw) as WorkflowDefinition;
+        } catch {
+          recent = null;
+        }
+      }
+    }
+
+    const schemaRef = pack.config.defaults.schemaRef;
+    const schemaVersion = pack.config.defaults.schemaVersion;
+    const firstWf = pack.workflows[0] ?? null;
+
+    set({
+      activeProfileId: profileId,
+      config: pack.config,
+      categories: [...pack.config.categories].sort((a, b) => a.order - b.order),
+      activeThemeId: themeId,
+      activeDiscipline: discipline,
+      extensionsPolicy: pack.config.extensionsPolicy || 'vetted_registry',
+      activeSchemaRef: schemaRef,
+      activeSchemaVersion: schemaVersion,
+      catalog: pack.catalog,
+      workflows: pack.workflows,
+      sampleManifests: pack.sampleManifests,
+      myMix: createEmptyMix(schemaRef, schemaVersion),
+      recentMix: recent,
+      edgeValidations: {},
+      pendingQaqcPrompt: null,
+      studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Studio Home', badge: 'Home' }],
+      activeTabId: 'tab-home',
+      deployWorkflow: firstWf,
+      deploySession: firstWf ? buildDeploySessionFromWorkflow(firstWf, pack.catalog) : null,
+      selectedDeployNodeId: firstWf?.nodes[0]?.node_id ?? null
+    });
+  },
+
+  setThemeAndDiscipline: (themeId, discipline) => {
+    const state = get();
+    const nextDiscipline = discipline ?? state.activeDiscipline;
+    const themeObj =
+      state.themesRegistry.themes.find((t) => t.id === themeId) ?? state.themesRegistry.themes[0];
+    applyThemeToDom(themeObj, nextDiscipline);
+    set({ activeThemeId: themeObj.id, activeDiscipline: nextDiscipline });
+  },
+
+  upsertCustomTheme: (theme) => {
+    const state = get();
+    const nextThemes = [
+      theme,
+      ...state.themesRegistry.themes.filter((t) => t.id !== theme.id)
+    ];
+    applyThemeToDom(theme, state.activeDiscipline);
+    set({
+      themesRegistry: { ...state.themesRegistry, themes: nextThemes },
+      activeThemeId: theme.id
+    });
+  },
+
+  undoMix: () => {
+    const state = get();
+    if (state.pastMixes.length === 0) return;
+    const previous = state.pastMixes[state.pastMixes.length - 1];
+    const remainingPast = state.pastMixes.slice(0, -1);
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === previous.schema_ref && s.schema_version === previous.schema_version
+    );
+    set({
+      myMix: previous,
+      pastMixes: remainingPast,
+      futureMixes: [JSON.parse(JSON.stringify(state.myMix)), ...state.futureMixes].slice(0, MAX_UNDO_STEPS),
+      edgeValidations: validateAllEdges(previous, state.catalog, activeSchema),
+      isDirty: true
+    });
+  },
+
+  redoMix: () => {
+    const state = get();
+    if (state.futureMixes.length === 0) return;
+    const [next, ...restFuture] = state.futureMixes;
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === next.schema_ref && s.schema_version === next.schema_version
+    );
+    set({
+      myMix: next,
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: restFuture,
+      edgeValidations: validateAllEdges(next, state.catalog, activeSchema),
+      isDirty: true
+    });
+  },
+
+  setExtensionsPolicy: (policy) => set({ extensionsPolicy: policy }),
+
+  setActiveSchema: (schemaRef, schemaVersion) => {
+    const state = get();
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === schemaRef && s.schema_version === schemaVersion
+    );
+    const updatedMix: WorkflowDefinition = {
+      ...state.myMix,
+      schema_ref: schemaRef,
+      schema_version: schemaVersion,
+      updated_at: new Date().toISOString()
+    };
+    set({
+      activeSchemaRef: schemaRef,
+      activeSchemaVersion: schemaVersion,
+      myMix: updatedMix,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema)
+    });
+  },
+
+  forkMixToSchemaVersion: (targetSchemaRef, targetSchemaVersion) => {
+    const state = get();
+    const sourceSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const targetSchema = state.schemas.find(
+      (s) => s.schema_ref === targetSchemaRef && s.schema_version === targetSchemaVersion
+    );
+    if (!sourceSchema || !targetSchema) return;
+
+    // Preserve historical Mix in library before switching to the new forked Mix
+    const archivedOriginal: WorkflowDefinition = JSON.parse(JSON.stringify(state.myMix));
+    const forkedMix = forkWorkflowToSchemaVersion(state.myMix, sourceSchema, targetSchema);
+
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      activeSchemaRef: targetSchema.schema_ref,
+      activeSchemaVersion: targetSchema.schema_version,
+      myMix: forkedMix,
+      workflows: [
+        forkedMix,
+        ...(archivedOriginal.nodes.length > 0
+          ? [archivedOriginal, ...state.workflows.filter((w) => w.id !== archivedOriginal.id && w.id !== forkedMix.id)]
+          : state.workflows.filter((w) => w.id !== forkedMix.id))
+      ],
+      edgeValidations: validateAllEdges(forkedMix, state.catalog, targetSchema),
+      isDirty: true
+    });
+  },
+
+  updateCategories: (categories) =>
+    set({ categories: [...categories].sort((a, b) => a.order - b.order) }),
+
+  openTab: (tab) => {
+    const existing = get().studioTabs.find((t) => t.id === tab.id);
+    if (existing) {
+      set({ activeTabId: existing.id });
+    } else {
+      set({ studioTabs: [...get().studioTabs, tab], activeTabId: tab.id });
+    }
+  },
+
+  closeTab: (tabId) => {
+    if (tabId === 'tab-home') return;
+    const remaining = get().studioTabs.filter((t) => t.id !== tabId);
+    const nextActive =
+      get().activeTabId === tabId ? remaining[remaining.length - 1]?.id ?? 'tab-home' : get().activeTabId;
+    set({ studioTabs: remaining, activeTabId: nextActive });
+  },
+
+  setActiveTab: (tabId) => set({ activeTabId: tabId }),
+  setLeftCollapsed: (collapsed) => set({ leftCollapsed: collapsed }),
+  setRightCollapsed: (collapsed) => set({ rightCollapsed: collapsed }),
+  setSelectedCanvasNodeId: (nodeId) => set({ selectedCanvasNodeId: nodeId }),
+
+  setTourOpen: (open) => set({ tourOpen: open }),
+  setThemeModalOpen: (open) => set({ themeModalOpen: open }),
+  setExportModalOpen: (open) => set({ exportModalOpen: open }),
+  openAddComponentWizard: (baseComp = null) =>
+    set({ addWizardOpen: true, editingComponent: baseComp ?? null }),
+  closeAddComponentWizard: () => set({ addWizardOpen: false, editingComponent: null }),
+  setExtensionWizardOpen: (open) => set({ extensionWizardOpen: open }),
+
+  addComponentToMix: (componentId) => {
+    const state = get();
+    const comp = state.catalog.find((c) => c.id === componentId);
+    if (!comp) return;
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+
+    const newNode: WorkflowNode = {
+      node_id: `n-${comp.id.slice(0, 12)}-${Date.now().toString(36).slice(-4)}`,
+      component_id: comp.id,
+      position: { x: 80 + state.myMix.nodes.length * 300, y: 150 },
+      label_override: comp.short_name,
+      assigned_poc: 'Unassigned',
+      intermediary_storage: {
+        mode: 'temporary_file',
+        target_uri: `./scratch/${comp.id}_out`,
+        standardized_name: '',
+        standardized_units: '',
+        standardized_definition: ''
+      }
+    };
+
+    const nextEdges = computePreliminaryAutoEdges(
+      state.myMix.nodes,
+      newNode,
+      state.myMix.edges,
+      state.catalog,
+      activeSchema
+    );
+    const nextNodes = autoLayoutWorkflowNodes([...state.myMix.nodes, newNode], nextEdges);
+
+    const updatedMix: WorkflowDefinition = {
+      ...state.myMix,
+      updated_at: new Date().toISOString(),
+      nodes: nextNodes,
+      edges: nextEdges
+    };
+
+    const presentIds = new Set(updatedMix.nodes.map((n) => n.component_id));
+    const missingQaqc = (comp.linked_qaqc ?? []).filter(
+      (qid) => !presentIds.has(qid) && state.catalog.some((c) => c.id === qid)
+    );
+
+    // Ensure Canvas tab is open
+    get().openTab({ id: 'tab-canvas', kind: 'canvas', title: 'Workflow Canvas', badge: 'Mix' });
+
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      isDirty: true,
+      myMix: updatedMix,
+      selectedCanvasNodeId: newNode.node_id,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema),
+      pendingQaqcPrompt:
+        missingQaqc.length > 0
+          ? { nodeId: newNode.node_id, stepName: comp.short_name, qaqcIds: missingQaqc }
+          : state.pendingQaqcPrompt
+    });
+  },
+
+  nestSubMixIntoMix: (subMixId) => {
+    const state = get();
+    const subMix = state.workflows.find((w) => w.id === subMixId);
+    if (!subMix) return;
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const composed = composeSubMixIntoWorkflow(state.myMix, subMix, state.catalog, activeSchema);
+    const laidOutNodes = autoLayoutWorkflowNodes(composed.nodes, composed.edges);
+    const finalMix = { ...composed, nodes: laidOutNodes };
+
+    get().openTab({ id: 'tab-canvas', kind: 'canvas', title: 'Workflow Canvas', badge: 'Mix' });
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      isDirty: true,
+      myMix: finalMix,
+      edgeValidations: validateAllEdges(finalMix, state.catalog, activeSchema)
+    });
+  },
+
+  loadWorkflowIntoMix: (workflow) => {
+    const state = get();
+    const activeSchema =
+      state.schemas.find(
+        (s) => s.schema_ref === workflow.schema_ref && s.schema_version === workflow.schema_version
+      ) ??
+      state.schemas.find(
+        (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+      );
+
+    const cloned: WorkflowDefinition = JSON.parse(JSON.stringify(workflow));
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(`${RECENT_MIX_KEY_PREFIX}${state.activeProfileId}`, JSON.stringify(cloned));
+      } catch {
+        // ignore
+      }
+    }
+
+    get().openTab({ id: 'tab-canvas', kind: 'canvas', title: 'Workflow Canvas', badge: 'Mix' });
+
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      isDirty: false,
+      myMix: cloned,
+      recentMix: cloned,
+      activeSchemaRef: cloned.schema_ref,
+      activeSchemaVersion: cloned.schema_version,
+      selectedCanvasNodeId: cloned.nodes[0]?.node_id ?? null,
+      edgeValidations: validateAllEdges(cloned, state.catalog, activeSchema),
+      pendingQaqcPrompt: null
+    });
+  },
+
+  clearMyMix: () => {
+    const state = get();
+    set({
+      myMix: createEmptyMix(state.activeSchemaRef, state.activeSchemaVersion),
+      edgeValidations: {},
+      selectedCanvasNodeId: null,
+      pendingQaqcPrompt: null
+    });
+  },
+
+  dismissQaqcPrompt: () => set({ pendingQaqcPrompt: null }),
+
+  acceptQaqcPrompt: (qaqcIds) => {
+    set({ pendingQaqcPrompt: null });
+    for (const qid of qaqcIds) {
+      get().addComponentToMix(qid);
+    }
+  },
+
+  updateMixMetadata: (patch) => {
+    set((state) => ({
+      myMix: { ...state.myMix, ...patch, updated_at: new Date().toISOString() }
+    }));
+  },
+
+  updateNodePosition: (nodeId, position) => {
+    set((state) => ({
+      myMix: {
+        ...state.myMix,
+        nodes: state.myMix.nodes.map((n) => (n.node_id === nodeId ? { ...n, position } : n))
+      }
+    }));
+  },
+
+  updateNodeDetails: (nodeId, patch) => {
+    set((state) => ({
+      myMix: {
+        ...state.myMix,
+        updated_at: new Date().toISOString(),
+        nodes: state.myMix.nodes.map((n) => (n.node_id === nodeId ? { ...n, ...patch } : n))
+      }
+    }));
+  },
+
+  bindPortDatasetInline: (nodeId, portName, datasetUri) => {
+    const state = get();
+    const node = state.myMix.nodes.find((n) => n.node_id === nodeId);
+    const comp = state.catalog.find((c) => c.id === node?.component_id);
+    const inPort = comp?.inputs.find((p) => p.name === portName);
+
+    const nextNodes = state.myMix.nodes.map((n) =>
+      n.node_id === nodeId
+        ? { ...n, port_bindings: { ...(n.port_bindings ?? {}), [portName]: datasetUri } }
+        : n
+    );
+
+    let nextMappings = [...state.myMix.schema_mappings];
+    if (inPort && datasetUri.trim()) {
+      const idx = nextMappings.findIndex((m) => m.schema_path === inPort.schema_path);
+      if (idx === -1) {
+        // Populate global schema mapping only if not already bound by another step
+        nextMappings.push({
+          schema_path: inPort.schema_path,
+          dataset_variable: datasetUri,
+          notes: `Bound inline on ${node?.label_override || comp?.short_name}`
+        });
+      }
+    }
+
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const updatedMix = {
+      ...state.myMix,
+      nodes: nextNodes,
+      schema_mappings: nextMappings,
+      updated_at: new Date().toISOString()
+    };
+
+    set({
+      myMix: updatedMix,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema)
+    });
+  },
+
+  updateNodeIntermediaryStorage: (nodeId, storage) => {
+    set((state) => ({
+      myMix: {
+        ...state.myMix,
+        updated_at: new Date().toISOString(),
+        nodes: state.myMix.nodes.map((n) =>
+          n.node_id === nodeId ? { ...n, intermediary_storage: storage } : n
+        )
+      }
+    }));
+  },
+
+  removeNodeFromMix: (nodeId) => {
+    const state = get();
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const updatedMix: WorkflowDefinition = {
+      ...state.myMix,
+      updated_at: new Date().toISOString(),
+      nodes: state.myMix.nodes.filter((n) => n.node_id !== nodeId),
+      edges: state.myMix.edges.filter((e) => e.source !== nodeId && e.target !== nodeId)
+    };
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      isDirty: true,
+      myMix: updatedMix,
+      selectedCanvasNodeId: state.selectedCanvasNodeId === nodeId ? null : state.selectedCanvasNodeId,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema)
+    });
+  },
+
+  connectMixPorts: (edgeInput) => {
+    const state = get();
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const exists = state.myMix.edges.some(
+      (e) =>
+        e.source === edgeInput.source &&
+        e.sourceHandle === edgeInput.sourceHandle &&
+        e.target === edgeInput.target &&
+        e.targetHandle === edgeInput.targetHandle
+    );
+    if (exists) return;
+
+    const newEdge: WorkflowEdge = {
+      ...edgeInput,
+      id: `e-manual-${Date.now().toString(36)}`,
+      manual_override: true
+    };
+    const updatedMix: WorkflowDefinition = {
+      ...state.myMix,
+      updated_at: new Date().toISOString(),
+      edges: [...state.myMix.edges, newEdge]
+    };
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      isDirty: true,
+      myMix: updatedMix,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema)
+    });
+  },
+
+  reconnectMixEdge: (oldEdgeId, newEdgeInput) => {
+    const state = get();
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const updatedEdges = state.myMix.edges.map((e) =>
+      e.id === oldEdgeId
+        ? {
+            ...e,
+            source: newEdgeInput.source,
+            sourceHandle: newEdgeInput.sourceHandle,
+            target: newEdgeInput.target,
+            targetHandle: newEdgeInput.targetHandle,
+            manual_override: true
+          }
+        : e
+    );
+    const updatedMix: WorkflowDefinition = {
+      ...state.myMix,
+      updated_at: new Date().toISOString(),
+      edges: updatedEdges
+    };
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      isDirty: true,
+      myMix: updatedMix,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema)
+    });
+  },
+
+  removeEdgeFromMix: (edgeId) => {
+    const state = get();
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const updatedMix: WorkflowDefinition = {
+      ...state.myMix,
+      updated_at: new Date().toISOString(),
+      edges: state.myMix.edges.filter((e) => e.id !== edgeId)
+    };
+    set({
+      pastMixes: pushHistory(state.pastMixes, state.myMix),
+      futureMixes: [],
+      isDirty: true,
+      myMix: updatedMix,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema)
+    });
+  },
+
+  runAutoLayout: () => {
+    const state = get();
+    const laidOut = autoLayoutWorkflowNodes(state.myMix.nodes, state.myMix.edges);
+    set({
+      myMix: { ...state.myMix, nodes: laidOut, updated_at: new Date().toISOString() }
+    });
+  },
+
+  upsertSchemaMapping: (mapping) => {
+    const state = get();
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const idx = state.myMix.schema_mappings.findIndex((m) => m.schema_path === mapping.schema_path);
+    const nextMappings = [...state.myMix.schema_mappings];
+    if (idx >= 0) {
+      nextMappings[idx] = mapping;
+    } else {
+      nextMappings.push(mapping);
+    }
+    const updatedMix = {
+      ...state.myMix,
+      schema_mappings: nextMappings,
+      updated_at: new Date().toISOString()
+    };
+    set({
+      isDirty: true,
+      myMix: updatedMix,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema)
+    });
+  },
+
+  saveNamedSchemaMap: (name) => {
+    const state = get();
+    if (!name.trim()) return;
+    const entry: SavedSchemaMap = {
+      id: `smap-${Date.now().toString(36)}`,
+      name: name.trim(),
+      schema_ref: state.activeSchemaRef,
+      schema_version: state.activeSchemaVersion,
+      mappings: JSON.parse(JSON.stringify(state.myMix.schema_mappings)),
+      updated_at: new Date().toISOString()
+    };
+    set({
+      savedSchemaMaps: [entry, ...state.savedSchemaMaps.filter((m) => m.name !== entry.name)]
+    });
+  },
+
+  applySavedSchemaMap: (mapId) => {
+    const state = get();
+    const found = state.savedSchemaMaps.find((m) => m.id === mapId);
+    if (!found) return;
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === found.schema_ref && s.schema_version === found.schema_version
+    );
+    const updatedMix: WorkflowDefinition = {
+      ...state.myMix,
+      schema_ref: found.schema_ref,
+      schema_version: found.schema_version,
+      schema_mappings: JSON.parse(JSON.stringify(found.mappings)),
+      updated_at: new Date().toISOString()
+    };
+    set({
+      activeSchemaRef: found.schema_ref,
+      activeSchemaVersion: found.schema_version,
+      myMix: updatedMix,
+      edgeValidations: validateAllEdges(updatedMix, state.catalog, activeSchema),
+      isDirty: true
+    });
+  },
+
+  saveCurrentMixToLibrary: () => {
+    const state = get();
+    if (state.myMix.nodes.length === 0) return;
+    const forkId = state.workflows.some((w) => w.id === state.myMix.id)
+      ? `${state.myMix.id}-fork-${Date.now().toString(36).slice(-3)}`
+      : state.myMix.id;
+    const saved: WorkflowDefinition = {
+      ...JSON.parse(JSON.stringify(state.myMix)),
+      id: forkId,
+      lifecycle: 'Local Draft',
+      composable: true,
+      updated_at: new Date().toISOString()
+    };
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(`${RECENT_MIX_KEY_PREFIX}${state.activeProfileId}`, JSON.stringify(saved));
+      } catch {
+        // ignore
+      }
+    }
+    set({
+      isDirty: false,
+      myMix: saved,
+      recentMix: saved,
+      workflows: [saved, ...state.workflows.filter((w) => w.id !== saved.id)]
+    });
+  },
+
+  registerLocalComponent: (comp, originalComp = null) => {
+    const state = get();
+    // Enforce immutable provenance rule: editing an existing component MUST change id/name OR increment version
+    if (originalComp) {
+      const sameIdAndVersion =
+        comp.id.trim() === originalComp.id.trim() &&
+        comp.version.trim() === originalComp.version.trim() &&
+        comp.short_name.trim() === originalComp.short_name.trim();
+      if (sameIdAndVersion) {
+        return {
+          ok: false,
+          error:
+            'Immutable Provenance Rule: Editing an existing component requires bumping semantic version (e.g., 1.0.0 -> 1.1.0) or assigning a new Component ID / Name.'
+        };
+      }
+    }
+
+    const collision = state.catalog.find(
+      (existing) => existing.id === comp.id && existing.version === comp.version
+    );
+    if (collision) {
+      return {
+        ok: false,
+        error: `Component "${comp.id}" at version "${comp.version}" already exists in Catalog. Increment version or rename ID.`
+      };
+    }
+
+    set({
+      catalog: [comp, ...state.catalog]
+    });
+    return { ok: true };
+  },
+
+  registerLocalExtension: (ext) => {
+    set((state) => ({
+      extensions: [ext, ...state.extensions.filter((e) => e.id !== ext.id)]
+    }));
+  },
+
+  upvoteWishlist: (id) => {
+    set((state) => ({
+      wishlist: state.wishlist.map((w) => (w.id === id ? { ...w, upvotes: w.upvotes + 1 } : w))
+    }));
+  },
+
+  addWishlistItem: (item) => {
+    const newItem: WishlistItem = {
+      ...item,
+      id: `wish-${Date.now().toString(36)}`,
+      created_at: new Date().toISOString().slice(0, 10),
+      upvotes: 1,
+      github_issue_label: 'wishlist'
+    };
+    set((state) => ({ wishlist: [newItem, ...state.wishlist] }));
+  },
+
+  saveWorkspaceSnapshot: () => {
+    const s = get();
+    const bundle: WorkspaceBundle = {
+      bundleType: 'mixtape-workspace-bundle',
+      version: '2.0.0',
+      savedAt: new Date().toISOString(),
+      activeProfileId: s.activeProfileId,
+      activeThemeId: s.activeThemeId,
+      activeDiscipline: s.activeDiscipline,
+      config: s.config,
+      categories: s.categories,
+      activeSchemaRef: s.activeSchemaRef,
+      activeSchemaVersion: s.activeSchemaVersion,
+      schemas: s.schemas,
+      savedSchemaMaps: s.savedSchemaMaps,
+      catalog: s.catalog,
+      communityWorkflows: s.workflows,
+      myMix: s.myMix,
+      wishlist: s.wishlist,
+      managerProjects: s.managerProjects
+    };
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(bundle));
+      } catch {
+        // ignore
+      }
+    }
+    set({ hasSavedSnapshot: true });
+    return bundle;
+  },
+
+  loadLastWorkspaceSnapshot: () => {
+    if (typeof localStorage === 'undefined') return false;
+    const raw = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (!raw) return false;
+    try {
+      const b = JSON.parse(raw) as WorkspaceBundle;
+      if (b.bundleType !== 'mixtape-workspace-bundle') return false;
+      if (scanObjectForSecrets(b).length > 0) return false;
+
+      // Pin security policy fields strictly to compiled repo profile (never allow bundle escalation)
+      const targetProfId = get().profiles[b.activeProfileId]
+        ? b.activeProfileId
+        : get().activeProfileId;
+      const trustedProfileConfig = get().profiles[targetProfId].config;
+      const safeMergedConfig: MixtapeConfig = {
+        ...b.config,
+        templateSandboxMode: trustedProfileConfig.templateSandboxMode,
+        extensionsPolicy: trustedProfileConfig.extensionsPolicy,
+        allowlistDomains: trustedProfileConfig.allowlistDomains,
+        storageAdapter: trustedProfileConfig.storageAdapter
+      };
+
+      const themeObj =
+        get().themesRegistry.themes.find((t) => t.id === b.activeThemeId) ??
+        get().themesRegistry.themes[0];
+      applyThemeToDom(themeObj, b.activeDiscipline || 'acoustics');
+      const activeSchema = b.schemas.find(
+        (sc) => sc.schema_ref === b.activeSchemaRef && sc.schema_version === b.activeSchemaVersion
+      );
+      set({
+        activeProfileId: targetProfId,
+        activeThemeId: b.activeThemeId,
+        activeDiscipline: b.activeDiscipline,
+        config: safeMergedConfig,
+        categories: b.categories,
+        activeSchemaRef: b.activeSchemaRef,
+        activeSchemaVersion: b.activeSchemaVersion,
+        schemas: b.schemas,
+        savedSchemaMaps: b.savedSchemaMaps ?? [],
+        catalog: b.catalog,
+        workflows: b.communityWorkflows,
+        myMix: b.myMix,
+        wishlist: b.wishlist,
+        managerProjects: b.managerProjects ?? get().managerProjects,
+        edgeValidations: validateAllEdges(b.myMix, b.catalog, activeSchema),
+        isDirty: false
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  importUniversalJsonOrYaml: (rawContent) => {
+    try {
+      const trimmed = rawContent.trim();
+      if (!trimmed) return { error: 'Empty input.' };
+
+      const parsed = (
+        trimmed.startsWith('{') || trimmed.startsWith('[')
+          ? JSON.parse(trimmed)
+          : YAML.parse(trimmed)
+      ) as Record<string, unknown>;
+
+      if (!parsed || typeof parsed !== 'object') {
+        return { error: 'Document must parse to a JSON or YAML object.' };
+      }
+
+      const secretHits = scanObjectForSecrets(parsed);
+      if (secretHits.length > 0) {
+        return { error: `Blocked by Secret Scanner: ${secretHits[0]}` };
+      }
+
+      // 1. Workspace Bundle
+      if (parsed.bundleType === 'mixtape-workspace-bundle') {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(parsed));
+        }
+        const ok = get().loadLastWorkspaceSnapshot();
+        return ok
+          ? { importedKind: 'Workspace Bundle (Security Policies Pinned)' }
+          : { error: 'Failed to load workspace bundle.' };
+      }
+      // 2. Workflow / Mix
+      if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges) && parsed.schema_ref) {
+        get().loadWorkflowIntoMix(parsed as unknown as WorkflowDefinition);
+        return { importedKind: 'Workflow Mix' };
+      }
+      // 3. Catalog Component
+      if (parsed.short_name && Array.isArray(parsed.inputs) && Array.isArray(parsed.outputs)) {
+        const res = get().registerLocalComponent(parsed as unknown as CatalogComponent);
+        if (!res.ok) return { error: res.error };
+        return { importedKind: 'Catalog Component' };
+      }
+      // 4. Schema Definition
+      if (Array.isArray(parsed.fields) && Array.isArray(parsed.namespaces) && parsed.schema_ref) {
+        const schema = parsed as unknown as SchemaDefinition;
+        set((s) => ({
+          schemas: [
+            schema,
+            ...s.schemas.filter(
+              (x) => !(x.schema_ref === schema.schema_ref && x.schema_version === schema.schema_version)
+            )
+          ]
+        }));
+        return { importedKind: `Dataset Schema (${schema.schema_ref}@${schema.schema_version})` };
+      }
+      // 5. Saved Schema Map
+      if (Array.isArray(parsed.mappings) && parsed.schema_ref && parsed.name) {
+        const smap = parsed as unknown as SavedSchemaMap;
+        set((s) => ({
+          savedSchemaMaps: [smap, ...s.savedSchemaMaps.filter((m) => m.id !== smap.id)]
+        }));
+        return { importedKind: `Saved Schema Map (${smap.name})` };
+      }
+      // 6. Extension Manifest
+      if (parsed.adapter_kind && parsed.trust_tier && parsed.max_sharing_code) {
+        const ext = parsed as unknown as ExtensionManifest;
+        if (ext.adapter_kind === 'linked_service') {
+          const allowed = (get().config.allowlistDomains ?? []).map((d) => d.toLowerCase());
+          if (!ext.service_domain || !allowed.includes(ext.service_domain.toLowerCase())) {
+            return {
+              error: `Extension service_domain "${ext.service_domain}" is not in allowlistDomains.`
+            };
+          }
+        }
+        get().registerLocalExtension(ext);
+        return { importedKind: `Extension Manifest (${ext.name})` };
+      }
+      // 7. Theme Definition
+      if (parsed.colors && parsed.grainStyle && parsed.progressStyle && parsed.id) {
+        get().upsertCustomTheme(parsed as unknown as ThemeDefinition);
+        return { importedKind: `Custom Theme (${String(parsed.name || parsed.id)})` };
+      }
+
+      return {
+        error:
+          'Unrecognized MixTape JSON/YAML structure (supported: Workspace Bundle, Workflow, Component, Schema, Schema Map, Extension, or Theme).'
+      };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'Failed to parse JSON/YAML.' };
+    }
+  },
+
+  // ================== DEPLOY MODE (PLAY) ==================
+  startDeployForWorkflow: (workflow, projectName, datasetUri) => {
+    const state = get();
+    const session = buildDeploySessionFromWorkflow(workflow, state.catalog, projectName, datasetUri);
+    set({
+      deployWorkflow: workflow,
+      deploySession: session,
+      selectedDeployNodeId: workflow.nodes[0]?.node_id ?? null
+    });
+  },
+
+  setSelectedDeployNodeId: (nodeId) => set({ selectedDeployNodeId: nodeId }),
+
+  acceptPreRunGate: (nodeId, analystName) => {
+    const state = get();
+    if (!state.deploySession) return;
+    const step = state.deploySession.steps[nodeId];
+    if (!step) return;
+    const now = new Date().toISOString();
+
+    const updatedStep: DeployStepState = {
+      ...step,
+      preRunAcceptedAt: now,
+      preRunAcceptedBy: analystName || 'Analyst',
+      status: 'ready_to_run'
+    };
+
+    set({
+      deploySession: {
+        ...state.deploySession,
+        updatedAt: now,
+        steps: { ...state.deploySession.steps, [nodeId]: updatedStep }
+      }
+    });
+  },
+
+  runStepWithExtension: async (nodeId, analystName, options) => {
+    const state = get();
+    if (!state.deploySession || !state.deployWorkflow) return {};
+    const step = state.deploySession.steps[nodeId];
+    // Enforce mandatory Pre-Run Human-in-the-Loop Accept Gate
+    if (!step || !step.preRunAcceptedAt) return {};
+
+    // Never allow synthetic demo simulation when templateSandboxMode is false
+    const allowSandboxSim = Boolean(
+      options?.sandboxDemoSimulation && state.config.templateSandboxMode
+    );
+
+    const node = state.deployWorkflow.nodes.find((n) => n.node_id === nodeId);
+    const comp = state.catalog.find((c) => c.id === step.componentId);
+    if (!node || !comp) return {};
+
+    const nowStart = new Date().toISOString();
+    set({
+      deploySession: {
+        ...state.deploySession,
+        steps: {
+          ...state.deploySession.steps,
+          [nodeId]: { ...step, status: 'running', activeAt: nowStart }
+        }
+      }
+    });
+
+    const ext =
+      state.extensions.find((e) => e.id === comp.extension_id) ?? {
+        id: 'ext-generic-handoff',
+        name: 'Standard Local Handoff Kit',
+        version: '1.0.0',
+        adapter_kind: 'handoff_kit' as const,
+        trust_tier: 'community-static' as const,
+        max_sharing_code: 'NOAA_INTERNAL' as const,
+        schema_ref: comp.schema_ref,
+        schema_version: comp.schema_version,
+        service_domain: null,
+        warns_on_cloud_archive_batch: false,
+        qaqc_hook: 'pointblank',
+        description: 'Local handoff kit.',
+        config_template_filename: 'settings.yaml',
+        config_template_content: '# Default settings\n',
+        cli_snippet: 'echo "Run local step"',
+        sop_checklist: ['Verify inputs and upload run-receipt.json']
+      };
+
+    const adapter = getExtensionAdapter(ext.adapter_kind);
+    const outcome = await adapter.execute({
+      workflowId: state.deployWorkflow.id,
+      node,
+      component: comp,
+      extension: ext,
+      policy: state.extensionsPolicy,
+      allowlistDomains: state.config.allowlistDomains ?? [],
+      activeSharingCode: state.deploySession.effectiveSharingCode,
+      analystName,
+      outputUri: step.outputLocationUri,
+      sandboxDemoSimulation: allowSandboxSim
+    });
+
+    const warnings = [...step.warnings];
+    if (outcome.degradedReason && !warnings.includes(outcome.degradedReason)) {
+      warnings.push(outcome.degradedReason);
+    }
+    if (outcome.archiveWarning && !warnings.includes(outcome.archiveWarning)) {
+      warnings.push(outcome.archiveWarning);
+    }
+    if (outcome.requiresExternalReceipt) {
+      const msg =
+        'Handoff Run Kit prepared. Run externally on your workstation and attach run-receipt.json below (no synthetic pass emitted).';
+      if (!warnings.includes(msg)) warnings.push(msg);
+    }
+
+    const autoQaqc = state.automationRules.autoRunQaqcOnStepFinish ? outcome.qaqcReport : null;
+
+    const updatedStep: DeployStepState = {
+      ...get().deploySession!.steps[nodeId],
+      status: outcome.requiresExternalReceipt
+        ? 'ready_to_run'
+        : 'awaiting_qaqc_or_post_accept',
+      runReceipt: outcome.receipt,
+      qaqcReport: autoQaqc,
+      warnings
+    };
+
+    const nextEvents = [...get().automationEvents];
+    if (state.automationRules.autoRunQaqcOnStepFinish && autoQaqc) {
+      nextEvents.unshift({
+        id: `evt-${Date.now().toString(36)}-qaqc`,
+        timestamp: new Date().toISOString(),
+        rule: 'autoRunQaqcOnStepFinish',
+        projectId: state.selectedProjectId || 'deploy',
+        message: `Auto-ran ${autoQaqc.framework} on "${step.stepTitle}" (${autoQaqc.checks_passed}/${autoQaqc.checks_total} passed).`,
+        severity: autoQaqc.passed ? 'success' : 'warning'
+      });
+    }
+
+    set({
+      deploySession: {
+        ...get().deploySession!,
+        updatedAt: new Date().toISOString(),
+        steps: { ...get().deploySession!.steps, [nodeId]: updatedStep }
+      },
+      automationEvents: nextEvents
+    });
+
+    return {
+      kitFiles: outcome.kitFiles,
+      requiresExternalReceipt: outcome.requiresExternalReceipt
+    };
+  },
+
+  runIsolatedWorkerTableValidation: async (
+    nodeId,
+    rawTableText,
+    fileName,
+    byteSize,
+    sha256Hex,
+    analystName
+  ) => {
+    const state = get();
+    if (!state.deploySession || !state.deployWorkflow) {
+      return { ok: false, error: 'No active deploy session.' };
+    }
+    const step = state.deploySession.steps[nodeId];
+    if (!step || !step.preRunAcceptedAt) {
+      return { ok: false, error: 'Accept Gate 1 before running tabular validation.' };
+    }
+    const comp = state.catalog.find((c) => c.id === step.componentId);
+    if (!comp) return { ok: false, error: 'Component specification not found.' };
+    const ext = state.extensions.find((e) => e.id === comp.extension_id);
+
+    const res = await evaluateTabularTextInIsolatedWorker({
+      rawTableText,
+      fileName,
+      byteSize,
+      sha256Hex,
+      workflowId: state.deployWorkflow.id,
+      nodeId,
+      component: comp,
+      extension: ext,
+      analystName,
+      sharingCode: state.deploySession.effectiveSharingCode,
+      outputUri: step.outputLocationUri
+    });
+
+    if (res.error || !res.receipt || !res.qaqcReport) {
+      return { ok: false, error: res.error || 'Worker validation failed.' };
+    }
+
+    const now = new Date().toISOString();
+    const warnings = [...step.warnings, ...res.qaqcReport.warnings];
+
+    const nextEvents = [
+      {
+        id: `evt-worker-${Date.now().toString(36)}`,
+        timestamp: now,
+        rule: 'isolatedWorkerPointblank',
+        projectId: state.selectedProjectId || 'deploy',
+        message: `Evaluated "${fileName}" in zero-network Worker for "${step.stepTitle}": ${res.qaqcReport.checks_passed}/${res.qaqcReport.checks_total} assertions passed.`,
+        severity: (res.qaqcReport.passed ? 'success' : 'warning') as 'success' | 'warning'
+      },
+      ...state.automationEvents
+    ];
+
+    set({
+      deploySession: {
+        ...state.deploySession,
+        updatedAt: now,
+        steps: {
+          ...state.deploySession.steps,
+          [nodeId]: {
+            ...step,
+            activeAt: step.activeAt || now,
+            status: 'awaiting_qaqc_or_post_accept',
+            runReceipt: res.receipt,
+            qaqcReport: res.qaqcReport,
+            warnings
+          }
+        }
+      },
+      automationEvents: nextEvents
+    });
+
+    return { ok: true };
+  },
+
+  attachExternalRunReceipt: (nodeId, rawReceiptJson, outputUri, offlineRun) => {
+    const state = get();
+    if (!state.deploySession) return { ok: false, error: 'No active deploy session.' };
+    const step = state.deploySession.steps[nodeId];
+    if (!step || !step.preRunAcceptedAt) {
+      return { ok: false, error: 'Accept the Pre-Run Human Gate before attaching an external receipt.' };
+    }
+    const comp = state.catalog.find((c) => c.id === step.componentId);
+    const ext = state.extensions.find((e) => e.id === comp?.extension_id);
+
+    const validated = validateUploadedRunReceipt(rawReceiptJson, ext?.version);
+    if (validated.error || !validated.receipt) {
+      return { ok: false, error: validated.error };
+    }
+
+    const warnings = [...step.warnings];
+    if (validated.versionDriftWarning) warnings.push(validated.versionDriftWarning);
+    if (offlineRun) warnings.push('Offline workstation execution logged via external run-receipt.json.');
+
+    const qaqcFromReceipt: QaqcReport = {
+      report_id: `qaqc-ext-${Date.now().toString(36)}`,
+      framework: validated.receipt.qaqc_summary.framework || 'pointblank',
+      generated_at: validated.receipt.executed_at,
+      mode: 'automatic',
+      passed: validated.receipt.qaqc_summary.passed,
+      checks_total: validated.receipt.qaqc_summary.checks_total,
+      checks_passed: validated.receipt.qaqc_summary.checks_passed,
+      warnings: validated.versionDriftWarning ? [validated.versionDriftWarning] : [],
+      assertions: [
+        {
+          rule: 'receipt_provenance_audit',
+          column: 'run-receipt.json',
+          passed: validated.receipt.qaqc_summary.passed,
+          passRate:
+            validated.receipt.qaqc_summary.checks_passed /
+            Math.max(1, validated.receipt.qaqc_summary.checks_total),
+          details: validated.receipt.qaqc_summary.notes || 'Imported from external run receipt.'
+        }
+      ],
+      summary_markdown: `External Receipt QAQC: ${validated.receipt.qaqc_summary.checks_passed}/${validated.receipt.qaqc_summary.checks_total} passed.`
+    };
+
+    const now = new Date().toISOString();
+    set({
+      deploySession: {
+        ...state.deploySession,
+        updatedAt: now,
+        steps: {
+          ...state.deploySession.steps,
+          [nodeId]: {
+            ...step,
+            activeAt: step.activeAt || now,
+            status: 'awaiting_qaqc_or_post_accept',
+            outputLocationUri: outputUri || step.outputLocationUri,
+            runReceipt: validated.receipt,
+            qaqcReport: qaqcFromReceipt,
+            versionDriftWarning: validated.versionDriftWarning,
+            warnings,
+            offlineRun
+          }
+        }
+      }
+    });
+    return { ok: true };
+  },
+
+  triggerManualStepQaqc: (nodeId, passed, notes) => {
+    const state = get();
+    if (!state.deploySession) return;
+    const step = state.deploySession.steps[nodeId];
+    if (!step) return;
+    const report: QaqcReport = {
+      report_id: `qaqc-manual-${Date.now().toString(36)}`,
+      framework: 'pointblank + human-audit',
+      generated_at: new Date().toISOString(),
+      mode: 'manual',
+      passed,
+      checks_total: 3,
+      checks_passed: passed ? 3 : 2,
+      warnings: passed ? [] : [notes || 'Manual QAQC flagged an advisory concern.'],
+      assertions: [
+        {
+          rule: 'human_steward_inspection',
+          column: 'step_outputs',
+          passed,
+          passRate: passed ? 1.0 : 0.67,
+          details: notes || 'Verified manually in Play Studio.'
+        }
+      ],
+      summary_markdown: `### Manual QAQC Inspection\n- **Result:** ${passed ? 'PASS' : 'WARN'}\n- **Notes:** ${notes || 'Verified.'}`
+    };
+
+    set({
+      deploySession: {
+        ...state.deploySession,
+        steps: {
+          ...state.deploySession.steps,
+          [nodeId]: { ...step, qaqcReport: report }
+        }
+      }
+    });
+  },
+
+  acceptPostRunAndFinalizeStep: (nodeId, analystName) => {
+    const state = get();
+    if (!state.deploySession || !state.deployWorkflow) return;
+    const step = state.deploySession.steps[nodeId];
+    if (!step) return;
+    const now = new Date().toISOString();
+
+    const nextSteps: Record<string, DeployStepState> = {
+      ...state.deploySession.steps,
+      [nodeId]: {
+        ...step,
+        postRunAcceptedAt: now,
+        postRunAcceptedBy: analystName || 'Analyst',
+        completedAt: now,
+        status: 'completed'
+      }
+    };
+
+    // Unlock downstream steps whose upstream dependencies are all completed
+    const ordered = computeTopologicalOrder(state.deployWorkflow);
+    const unlockedNames: string[] = [];
+    for (const { node, upstreamNodeIds } of ordered) {
+      const ds = nextSteps[node.node_id];
+      if (!ds || ds.status !== 'locked_upstream') continue;
+      const allUpDone = upstreamNodeIds.every((uid) => nextSteps[uid]?.status === 'completed');
+      if (allUpDone) {
+        nextSteps[node.node_id] = {
+          ...ds,
+          status: 'awaiting_pre_accept',
+          availableAt: now
+        };
+        unlockedNames.push(ds.stepTitle);
+      }
+    }
+
+    // Sync directly to Studio Manager active project + Automation Rules!
+    const nextEvents = [...state.automationEvents];
+    if (state.automationRules.alertOnFinishOrError) {
+      nextEvents.unshift({
+        id: `evt-fin-${Date.now().toString(36)}`,
+        timestamp: now,
+        rule: 'alertOnFinishOrError',
+        projectId: state.selectedProjectId || 'deploy',
+        message: `Step "${step.stepTitle}" ACCEPTED & saved to ${step.outputLocationUri}.`,
+        severity: step.warnings.length > 0 ? 'warning' : 'success'
+      });
+    }
+    if (state.automationRules.autoAssignNextPocWithPriorQaqc && unlockedNames.length > 0) {
+      nextEvents.unshift({
+        id: `evt-poc-${Date.now().toString(36)}`,
+        timestamp: now,
+        rule: 'autoAssignNextPocWithPriorQaqc',
+        projectId: state.selectedProjectId || 'deploy',
+        message: `Auto-notified next POC for [${unlockedNames.join(', ')}] with prior QAQC report (${step.qaqcReport?.report_id || 'attached'}) linked.`,
+        severity: 'info'
+      });
+    }
+
+    // Mirror timestamps & QAQC into matching Manager Project
+    const updatedProjects = state.managerProjects.map((proj) => {
+      if (proj.templateWorkflowId !== state.deployWorkflow!.id) return proj;
+      return {
+        ...proj,
+        updated_at: now,
+        subTasks: proj.subTasks.map((st) => {
+          if (st.nodeId === nodeId) {
+            return {
+              ...st,
+              status: 'done' as const,
+              active_at: step.activeAt || now,
+              completed_at: now,
+              warnings: step.warnings,
+              offline_run: step.offlineRun,
+              qaqc_attached: step.qaqcReport
+            };
+          }
+          if (st.nodeId && nextSteps[st.nodeId]?.status === 'awaiting_pre_accept' && st.status === 'queued') {
+            return {
+              ...st,
+              status: 'available' as const,
+              available_at: now,
+              prior_qaqc_attached_id: step.qaqcReport?.report_id ?? null
+            };
+          }
+          return st;
+        })
+      };
+    });
+
+    const adapter = getAdapter(
+      state.storageAdapterMode,
+      state.config.storageAdapter?.enterpriseApiBaseUrl ?? null
+    );
+    void adapter.saveProjects(updatedProjects);
+
+    set({
+      deploySession: {
+        ...state.deploySession,
+        updatedAt: now,
+        steps: nextSteps
+      },
+      managerProjects: updatedProjects,
+      automationEvents: nextEvents
+    });
+  },
+
+  // ================== STUDIO MANAGER MODE ==================
+  setStorageAdapterMode: async (mode) => {
+    const apiUrl = get().config.storageAdapter?.enterpriseApiBaseUrl ?? null;
+    const adapter = getAdapter(mode, apiUrl);
+    const notice =
+      adapter instanceof PostgresEnterpriseAdapter ? adapter.getStatusNotice() : null;
+    const loaded = await adapter.loadProjects();
+    set({
+      storageAdapterMode: mode,
+      storageAdapterNotice: notice,
+      managerProjects: loaded.length > 0 ? loaded : get().managerProjects
+    });
+  },
+
+  setSelectedProjectId: (projectId) => set({ selectedProjectId: projectId }),
+
+  createRepeatableProjectFromTemplate: async (
+    workflowId,
+    projectName,
+    swappedDatasetUri,
+    ownerPoc
+  ) => {
+    const state = get();
+    const wf = state.workflows.find((w) => w.id === workflowId) ?? state.myMix;
+    const newProj = buildProjectFromWorkflowTemplate(wf, state.catalog, {
+      projectName,
+      initialDatasetUri: swappedDatasetUri,
+      ownerPoc
+    });
+    const nextProjects = [newProj, ...state.managerProjects];
+    const adapter = getAdapter(
+      state.storageAdapterMode,
+      state.config.storageAdapter?.enterpriseApiBaseUrl ?? null
+    );
+    await adapter.saveProjects(nextProjects);
+
+    set({
+      managerProjects: nextProjects,
+      selectedProjectId: newProj.id,
+      automationEvents: [
+        {
+          id: `evt-tpl-${Date.now().toString(36)}`,
+          timestamp: new Date().toISOString(),
+          rule: 'repeatableTemplateClone',
+          projectId: newProj.id,
+          message: `Created repeatable project "${projectName}" from "${wf.name}" with dataset "${swappedDatasetUri}".`,
+          severity: 'success'
+        },
+        ...state.automationEvents
+      ]
+    });
+  },
+
+  updateSubTaskDetails: async (projectId, subTaskId, patch) => {
+    const state = get();
+    const now = new Date().toISOString();
+    const nextProjects = state.managerProjects.map((proj) => {
+      if (proj.id !== projectId) return proj;
+      return {
+        ...proj,
+        updated_at: now,
+        subTasks: proj.subTasks.map((st) => {
+          if (st.id !== subTaskId) return st;
+          const next = { ...st, ...patch };
+          if (patch.status === 'in_progress' && !next.active_at) next.active_at = now;
+          if (patch.status === 'done' && !next.completed_at) next.completed_at = now;
+          if (patch.status === 'available' && !next.available_at) next.available_at = now;
+          return next;
+        })
+      };
+    });
+    const adapter = getAdapter(
+      state.storageAdapterMode,
+      state.config.storageAdapter?.enterpriseApiBaseUrl ?? null
+    );
+    await adapter.saveProjects(nextProjects);
+    set({ managerProjects: nextProjects });
+  },
+
+  updateAutomationRules: (patch) =>
+    set((state) => ({ automationRules: { ...state.automationRules, ...patch } })),
+
+  setManagerQuery: (query) => set({ managerQuery: query })
+}));

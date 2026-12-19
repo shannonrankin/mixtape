@@ -1,0 +1,46 @@
+{
+  "id": "qaqc-banter-confidence-audit-v1",
+  "short_name": "BANTER Confidence QAQC",
+  "long_name": "Pointblank Posterior Probability & Core Annotation Alignment Gate",
+  "version": "1.0.0",
+  "category": "Archive & Publishing",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Audits BANTER posterior species scores with pointblank thresholds, routes marginal calls (< 0.65) to human analyst verification (MAYBE/UNVERIFIED), and exports standardized core.annotations CSV rows preserving sharing_code.",
+  "keywords": ["pointblank", "BANTER", "core.annotations", "uncertainty", "human-in-the-loop"],
+  "citations": ["https://github.com/shannonrankin/BANTER_BeakedWhales"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-wasm-pointblank-validator",
+  "default_sharing_code": "ORG_INTERNAL",
+  "is_qaqc": true,
+  "qaqc_framework": "pointblank",
+  "inputs": [
+    {
+      "name": "banter_species_predictions",
+      "schema_path": "events.banter.species_predictions",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "BANTER event species predictions and posterior probabilities."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "standardized_annotations",
+      "schema_path": "core.annotations.standardized_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Standardized core.annotations table ready for archival or database ingestion."
+    }
+  ],
+  "linked_qaqc": [],
+  "metadata": {
+    "submitted_by": "Southwest Acoustic Ecology Lab",
+    "reviewed_by": "Open Science Data Stewards",
+    "related_issues": ["#105"],
+    "readme_markdown": "### Posterior Confidence QAQC & Annotation Alignment\nEnsures automated model classifications never silently overwrite verified human labels (`PROTOCOL_YES` / `UNVERIFIED` distinction) and enforces standardized `recording_channel_id` + `tstzrange` formatting.",
+    "settings_files": ["banter_confidence_thresholds.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

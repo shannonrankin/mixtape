@@ -1,0 +1,102 @@
+{
+  "id": "beaked-whale-banter-noaa-v1",
+  "name": "NOAA PAM Beaked Whale BANTER & Core Annotation Pipeline",
+  "version": "1.0.0",
+  "lifecycle": "Community Verified",
+  "composable": true,
+  "description": "Full NOAA PAM production pipeline from 192 kHz hydrophone streams through PAMGuard (.psfx), PAMpal calibrated feature extraction, WASM Pointblank QAQC, BANTER species classification, and core.annotations / NCEI alignment.",
+  "author": "SWFSC Bioacoustics & NOAA PAM Working Group",
+  "created_at": "2026-12-01T18:00:00Z",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "tags": ["NOAA PAM", "Beaked Whales", "PAMGuard", "BANTER", "core.annotations"],
+  "nodes": [
+    {
+      "node_id": "n-pg-1",
+      "component_id": "noaa-pamguard-bw-detector-v1",
+      "position": { "x": 60, "y": 160 },
+      "label_override": "1. PAMGuard Detector (.psfx)",
+      "assigned_poc": "SWFSC Analyst",
+      "port_bindings": {
+        "raw_hydrophone_audio": "deployments/SWFSC_CCES_014/audio/CCES_014_ch0.x.flac"
+      },
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/CCES_014_pamguard/",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-pp-2",
+      "component_id": "noaa-pampal-features-v1",
+      "position": { "x": 380, "y": 160 },
+      "label_override": "2. PAMpal Calibrated Features",
+      "assigned_poc": "Acoustic Feature Lead",
+      "port_bindings": {
+        "calibration_curve": "deployments/SWFSC_CCES_014/calibrations/sensor_tf.json"
+      },
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/CCES_014_AcousticStudy.rds",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-qa-3",
+      "component_id": "noaa-pointblank-events-qaqc-v1",
+      "position": { "x": 700, "y": 90 },
+      "label_override": "3. Pointblank Channel & Feature QAQC",
+      "assigned_poc": "PAM Data Steward",
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/CCES_014_clean_events.csv",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-bn-4",
+      "component_id": "noaa-banter-classifier-v1",
+      "position": { "x": 1020, "y": 160 },
+      "label_override": "4. BANTER Species Classifier",
+      "assigned_poc": "SWFSC Modeling Lead",
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/CCES_014_banter_preds.csv",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-db-5",
+      "component_id": "noaa-ncei-core-align-v1",
+      "position": { "x": 1340, "y": 160 },
+      "label_override": "5. Core DB & NCEI Alignment",
+      "assigned_poc": "Science Center Data Authority",
+      "intermediary_storage": {
+        "mode": "official_database",
+        "target_uri": "core.annotations",
+        "standardized_name": "core_annotations_beaked_whale_events",
+        "standardized_units": "UTC tstzrange, Hz freqrange, 0-based recording_channel_id",
+        "standardized_definition": "Human-gated BANTER beaked whale encounter annotations with NOAA_INTERNAL sharing_code."
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "n-pg-1", "sourceHandle": "out:pamguard_binary_events", "target": "n-pp-2", "targetHandle": "in:pamguard_binary_events", "manual_override": false },
+    { "id": "e2", "source": "n-pp-2", "sourceHandle": "out:acoustic_study_features", "target": "n-qa-3", "targetHandle": "in:raw_event_features", "manual_override": false },
+    { "id": "e3", "source": "n-qa-3", "sourceHandle": "out:validated_event_features", "target": "n-bn-4", "targetHandle": "in:validated_event_features", "manual_override": false },
+    { "id": "e4", "source": "n-bn-4", "sourceHandle": "out:banter_species_predictions", "target": "n-db-5", "targetHandle": "in:banter_species_predictions", "manual_override": false }
+  ],
+  "schema_mappings": [
+    { "schema_path": "makara.recordings.raw_audio_stream", "dataset_variable": "deployments/SWFSC_CCES_014/audio/CCES_014_ch0.x.flac", "notes": "Lossless XFLAC container" },
+    { "schema_path": "makara.recordings.calibration_curve", "dataset_variable": "deployments/SWFSC_CCES_014/calibrations/sensor_tf.json", "notes": "Full-band hydrophone TF" }
+  ]
+}

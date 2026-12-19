@@ -1,0 +1,46 @@
+{
+  "id": "noaa-pacm-stock-summary-v1",
+  "short_name": "PACM & Stock Summary",
+  "long_name": "Protected Species Acoustic Presence (PACM) & Stock Assessment Product",
+  "version": "1.0.0",
+  "category": "Management Products",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Aggregates human-verified core.annotations and positive/implied-negative effort bins into daily species presence summaries cleared for PACM_SUMMARY_ONLY or PUBLIC management reporting.",
+  "keywords": ["PACM", "stock assessment", "management", "effort bins", "presence"],
+  "citations": ["https://www.ncei.noaa.gov/products/passive-acoustic-data"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": null,
+  "default_sharing_code": "PACM_SUMMARY_ONLY",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "verified_annotations",
+      "schema_path": "core.annotations.standardized_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Verified core.annotations joined to sampling effort bins."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "management_presence_csv",
+      "schema_path": "core.annotations.standardized_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Decision-ready daily acoustic presence & effort summary."
+    }
+  ],
+  "linked_qaqc": ["noaa-ncei-core-align-v1"],
+  "metadata": {
+    "submitted_by": "NOAA Protected Resources Acoustic Group",
+    "reviewed_by": "NOAA PAM Curators",
+    "related_issues": ["#209"],
+    "readme_markdown": "### PACM & Stock Assessment Management Product\nSummarizes verified detections alongside positive + implied-negative `core.effort` bins for stock assessment and sanctuary reporting.",
+    "settings_files": ["pacm_daily_rollup.yaml"],
+    "links": [],
+    "image_url": null
+  }
+}

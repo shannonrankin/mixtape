@@ -1,0 +1,55 @@
+{
+  "id": "pampal-event-features-v1",
+  "short_name": "PAMpal Features",
+  "long_name": "PAMpal AcousticStudy Call & Event Feature Extraction",
+  "version": "1.0.0",
+  "category": "Feature Extraction",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Combines PAMGuard binary detections and SQLite event groupings via R PAMpal into an AcousticStudy object, calculating standardized click spectra, peak frequency, -10 dB bandwidth, duration, upsweep rate, whistle contours, and inter-click intervals (ICI).",
+  "keywords": ["PAMpal", "AcousticStudy", "feature extraction", "ICI", "calibration", "BANTER"],
+  "citations": ["https://doi.org/10.1111/2041-210X.13398", "https://github.com/shannonrankin/BANTER_BeakedWhales"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": "ext-pampal-feature-kit",
+  "default_sharing_code": "ORG_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "pamguard_binary_events",
+      "schema_path": "events.pamguard.binary_and_sqlite",
+      "data_type": "application/x-pamguard-bundle",
+      "required": true,
+      "description": "PAMGuard Binary Store + SQLite event definitions."
+    },
+    {
+      "name": "calibration_transfer_fn",
+      "schema_path": "makara.recordings.calibration_curve",
+      "data_type": "application/json",
+      "required": false,
+      "description": "Optional hydrophone sensitivity transfer function (dB re 1 V/uPa)."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "acoustic_study_features",
+      "schema_path": "events.pampal.acoustic_study_features",
+      "data_type": "application/x-r-rds",
+      "required": true,
+      "description": "PAMpal AcousticStudy RDS + BANTER-ready detector & event feature tables."
+    }
+  ],
+  "linked_qaqc": ["qaqc-pointblank-acoustic-events-v1"],
+  "metadata": {
+    "submitted_by": "Southwest Acoustic Ecology Lab",
+    "reviewed_by": "Open Bioacoustics Review Curators",
+    "related_issues": ["#102"],
+    "readme_markdown": "### PAMpal Feature Extraction\nProcesses click waveforms (`standardClickCalcs`), whistle contours (`roccaWhistleCalcs`), and cepstrum detections (`cepstrumCalcs`), then exports a hierarchical detector list via `export_banter()` ready for `BANTER`.",
+    "settings_files": ["pampal_pps_settings.yaml"],
+    "links": [
+      { "label": "BANTER Beaked Whales Tutorial", "url": "https://github.com/shannonrankin/BANTER_BeakedWhales" }
+    ],
+    "image_url": null
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "edna-obis-metabarcoding-mix-v1",
+  "name": "Marine 12S eDNA Metabarcoding to OBIS Darwin Core",
+  "version": "1.0.0",
+  "lifecycle": "Community Verified",
+  "composable": true,
+  "description": "End-to-end non-acoustic pipeline proving MixTape's domain-neutral engine: DADA2 denoising -> Pointblank negative-blank QAQC -> OBIS/WoRMS Darwin Core publishing.",
+  "author": "Marine Biodiversity Working Group",
+  "created_at": "2026-12-01T09:00:00Z",
+  "updated_at": "2026-12-18T12:00:00Z",
+  "schema_ref": "edna-obis-schema",
+  "schema_version": "1.0.0",
+  "tags": ["eDNA", "12S MiFish", "DADA2", "pointblank", "OBIS"],
+  "nodes": [
+    {
+      "node_id": "n-dada2-1",
+      "component_id": "edna-dada2-asv-v1",
+      "position": { "x": 80, "y": 150 },
+      "label_override": "1. DADA2 ASV Denoising",
+      "assigned_poc": "Bioinformatics Lead",
+      "port_bindings": {
+        "paired_fastq_reads": "cruise_2026/reads/stn01_R1.fastq.gz"
+      },
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/cruise_2026_asv_counts.tsv",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-blank-2",
+      "component_id": "qaqc-edna-pointblank-v1",
+      "position": { "x": 420, "y": 150 },
+      "label_override": "2. Pointblank Blank Control QAQC",
+      "assigned_poc": "Lab QA Steward",
+      "intermediary_storage": {
+        "mode": "temporary_file",
+        "target_uri": "./scratch/cruise_2026_clean_asv.csv",
+        "standardized_name": "",
+        "standardized_units": "",
+        "standardized_definition": ""
+      }
+    },
+    {
+      "node_id": "n-obis-3",
+      "component_id": "edna-obis-dwc-exporter-v1",
+      "position": { "x": 760, "y": 150 },
+      "label_override": "3. OBIS Taxon & DwC Archive",
+      "assigned_poc": "Biodiversity Data Curator",
+      "intermediary_storage": {
+        "mode": "official_database",
+        "target_uri": "dwc.occurrence_dna_ext",
+        "standardized_name": "mifish_12s_marine_vertebrate_occurrences",
+        "standardized_units": "read count / relative abundance + WoRMS AphiaID",
+        "standardized_definition": "Decontaminated marine vertebrate eDNA occurrences formatted to OBIS Darwin Core DNA Extension."
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e-edna-1", "source": "n-dada2-1", "sourceHandle": "out:asv_feature_table", "target": "n-blank-2", "targetHandle": "in:raw_asv_table", "manual_override": false },
+    { "id": "e-edna-2", "source": "n-blank-2", "sourceHandle": "out:decontaminated_asv_table", "target": "n-obis-3", "targetHandle": "in:decontaminated_asv_table", "manual_override": false }
+  ],
+  "schema_mappings": [
+    { "schema_path": "sequencing.reads.paired_fastq", "dataset_variable": "cruise_2026/reads/stn01_R1.fastq.gz", "notes": "Paired-end Illumina 12S MiFish reads" }
+  ]
+}
