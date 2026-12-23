@@ -6,6 +6,8 @@ import type {
   AutomationRulesConfig,
   CatalogComponent,
   CategoryConfig,
+  ColorScheme,
+  ComponentStatus,
   DeployRunSession,
   DeployStepState,
   DisciplineId,
@@ -13,6 +15,7 @@ import type {
   ExtensionManifest,
   ExtensionsPolicy,
   IntermediaryStorageSpec,
+  LeftNavMode,
   ManagerPermissionLevel,
   ManagerProject,
   MixtapeConfig,
@@ -22,13 +25,16 @@ import type {
   SavedSchemaMap,
   SchemaDefinition,
   SchemaMapping,
+  SettingsSectionId,
   StudioTab,
   ThemeDefinition,
   ThemesRegistry,
+  UserSettingsConfig,
   WishlistItem,
   WorkflowDefinition,
   WorkflowEdge,
   WorkflowNode,
+  WorkingEnvironment,
   WorkspaceBundle
 } from '../types/mixtape';
 import {
@@ -68,7 +74,33 @@ function pushHistory(past: WorkflowDefinition[], current: WorkflowDefinition): W
 }
 
 const WORKSPACE_STORAGE_KEY = 'mixtape_v2_saved_workspace_v1';
+const USER_SETTINGS_STORAGE_KEY = 'mixtape_v2_user_settings_v1';
 const RECENT_MIX_KEY_PREFIX = 'mixtape_v2_recent_mix_';
+
+function loadPersistedUserSettings(): Partial<UserSettingsConfig> {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(USER_SETTINGS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<UserSettingsConfig>;
+    if (parsed && parsed.settingsType === 'mixtape-user-settings') {
+      return parsed;
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+function savePersistedUserSettings(settings: UserSettingsConfig): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (scanObjectForSecrets(settings).length > 0) return;
+    localStorage.setItem(USER_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function createEmptyMix(schemaRef: string, schemaVersion: string): WorkflowDefinition {
   const now = new Date().toISOString();
@@ -156,6 +188,11 @@ export interface MixStoreState {
   themesRegistry: ThemesRegistry;
   activeThemeId: string;
   activeDiscipline: DisciplineId;
+  colorScheme: ColorScheme;
+  workingEnvironment: WorkingEnvironment;
+  defaultGithubRepo: string;
+  customThemes: ThemeDefinition[];
+  categoryOverridesByProfile: Record<string, CategoryConfig[]>;
   extensionsPolicy: ExtensionsPolicy;
   extensions: ExtensionManifest[];
   schemas: SchemaDefinition[];
@@ -172,6 +209,11 @@ export interface MixStoreState {
   pendingQaqcPrompt: { nodeId: string; stepName: string; qaqcIds: string[] } | null;
 
   // UI & Tabs
+  leftNavMode: LeftNavMode;
+  selectedCategory: string;
+  catalogSearch: string;
+  catalogStatusFilter: 'ALL' | ComponentStatus;
+  activeSettingsSection: SettingsSectionId;
   studioTabs: StudioTab[];
   activeTabId: string;
   selectedCanvasNodeId: string | null;
@@ -212,6 +254,18 @@ export interface MixStoreState {
   setAppMode: (mode: AppMode) => void;
   switchProfile: (profileId: string) => void;
   setThemeAndDiscipline: (themeId: string, discipline?: DisciplineId) => void;
+  setColorScheme: (scheme: ColorScheme) => void;
+  toggleColorScheme: () => void;
+  setWorkingEnvironment: (env: WorkingEnvironment) => void;
+  setDefaultGithubRepo: (repo: string) => void;
+  setLeftNavMode: (mode: LeftNavMode) => void;
+  selectCatalogCategory: (category: string) => void;
+  setCatalogSearch: (query: string) => void;
+  setCatalogStatusFilter: (status: 'ALL' | ComponentStatus) => void;
+  openSettingsInStudio: (section: SettingsSectionId) => void;
+  exportUserSettings: () => UserSettingsConfig;
+  resetUserSettingsToDefaults: () => void;
+  clearLocalDraftCache: () => void;
   upsertCustomTheme: (theme: ThemeDefinition) => void;
   setExtensionsPolicy: (policy: ExtensionsPolicy) => void;
   setActiveSchema: (schemaRef: string, schemaVersion: string) => void;
@@ -320,6 +374,14 @@ export interface MixStoreState {
       status?: 'queued' | 'available' | 'in_progress' | 'review_gate' | 'done' | 'blocked';
     }
   ) => Promise<void>;
+  updateProjectGithubTarget: (
+    projectId: string,
+    patch: {
+      targetGithubRepo?: string;
+      githubRootIssueNumber?: string;
+      linkedGithubIssueUrl?: string;
+    }
+  ) => Promise<void>;
   updateAutomationRules: (patch: Partial<AutomationRulesConfig>) => void;
   setManagerQuery: (query: string) => void;
 }
@@ -341,15 +403,55 @@ function getAdapter(mode: 'static_local' | 'postgres_api', apiUrl: string | null
     : new StaticLocalStorageAdapter();
 }
 
+const persistedSettings = loadPersistedUserSettings();
+const mergedInitialThemes: ThemesRegistry = {
+  ...initialThemes,
+  themes: [
+    ...(persistedSettings.customThemes ?? []),
+    ...initialThemes.themes.filter(
+      (t) => !(persistedSettings.customThemes ?? []).some((ct) => ct.id === t.id)
+    )
+  ]
+};
+
+function buildUserSettingsSnapshot(s: MixStoreState): UserSettingsConfig {
+  return {
+    settingsType: 'mixtape-user-settings',
+    version: '2.0.0',
+    updatedAt: new Date().toISOString(),
+    activeThemeId: s.activeThemeId,
+    activeDiscipline: s.activeDiscipline,
+    colorScheme: s.colorScheme,
+    workingEnvironment: s.workingEnvironment,
+    defaultGithubRepo: s.defaultGithubRepo,
+    customThemes: s.customThemes,
+    categoryOverridesByProfile: s.categoryOverridesByProfile
+  };
+}
+
 export const useMixStore = create<MixStoreState>((set, get) => ({
   appMode: 'build',
   profiles: initialProfiles,
   activeProfileId: defaultProfileId,
   config: defaultPack.config,
-  categories: [...defaultPack.config.categories].sort((a, b) => a.order - b.order),
-  themesRegistry: initialThemes,
-  activeThemeId: defaultPack.config.defaultThemeId || 'risograph-reef',
-  activeDiscipline: defaultPack.config.defaultDiscipline || 'acoustics',
+  categories: [
+    ...(persistedSettings.categoryOverridesByProfile?.[defaultProfileId] ??
+      defaultPack.config.categories)
+  ].sort((a, b) => a.order - b.order),
+  themesRegistry: mergedInitialThemes,
+  activeThemeId:
+    persistedSettings.activeThemeId || defaultPack.config.defaultThemeId || 'risograph-reef',
+  activeDiscipline:
+    persistedSettings.activeDiscipline || defaultPack.config.defaultDiscipline || 'acoustics',
+  colorScheme: persistedSettings.colorScheme || 'day',
+  workingEnvironment:
+    persistedSettings.workingEnvironment ||
+    (defaultPack.config.templateSandboxMode ? 'sandbox' : 'local'),
+  defaultGithubRepo:
+    persistedSettings.defaultGithubRepo ||
+    `${defaultPack.config.repository.owner}/${defaultPack.config.repository.repo}`,
+  customThemes: persistedSettings.customThemes ?? [],
+  categoryOverridesByProfile: persistedSettings.categoryOverridesByProfile ?? {},
   extensionsPolicy: defaultPack.config.extensionsPolicy || 'vetted_registry',
   extensions: initialExtensions,
   schemas: initialSchemas,
@@ -365,6 +467,11 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   edgeValidations: {},
   pendingQaqcPrompt: null,
 
+  leftNavMode: 'components',
+  selectedCategory: 'ALL',
+  catalogSearch: '',
+  catalogStatusFilter: 'ALL',
+  activeSettingsSection: 'profiles',
   studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Studio Home', badge: 'Home' }],
   activeTabId: 'tab-home',
   selectedCanvasNodeId: null,
@@ -408,7 +515,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     const themeObj =
       state.themesRegistry.themes.find((t) => t.id === state.activeThemeId) ??
       state.themesRegistry.themes[0];
-    applyThemeToDom(themeObj, state.activeDiscipline);
+    applyThemeToDom(themeObj, state.activeDiscipline, state.colorScheme);
 
     // Check URL query parameters (?profile=... & ?loadUrl=...)
     if (typeof window !== 'undefined') {
@@ -483,7 +590,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     const discipline = pack.config.defaultDiscipline || 'acoustics';
     const themeObj =
       get().themesRegistry.themes.find((t) => t.id === themeId) ?? get().themesRegistry.themes[0];
-    applyThemeToDom(themeObj, discipline);
+    applyThemeToDom(themeObj, discipline, get().colorScheme);
 
     let recent: WorkflowDefinition | null = null;
     if (typeof localStorage !== 'undefined') {
@@ -500,11 +607,12 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     const schemaRef = pack.config.defaults.schemaRef;
     const schemaVersion = pack.config.defaults.schemaVersion;
     const firstWf = pack.workflows[0] ?? null;
+    const customCats = get().categoryOverridesByProfile[profileId];
 
     set({
       activeProfileId: profileId,
       config: pack.config,
-      categories: [...pack.config.categories].sort((a, b) => a.order - b.order),
+      categories: [...(customCats ?? pack.config.categories)].sort((a, b) => a.order - b.order),
       activeThemeId: themeId,
       activeDiscipline: discipline,
       extensionsPolicy: pack.config.extensionsPolicy || 'vetted_registry',
@@ -517,6 +625,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       recentMix: recent,
       edgeValidations: {},
       pendingQaqcPrompt: null,
+      selectedCategory: 'ALL',
       studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Studio Home', badge: 'Home' }],
       activeTabId: 'tab-home',
       deployWorkflow: firstWf,
@@ -530,21 +639,149 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     const nextDiscipline = discipline ?? state.activeDiscipline;
     const themeObj =
       state.themesRegistry.themes.find((t) => t.id === themeId) ?? state.themesRegistry.themes[0];
-    applyThemeToDom(themeObj, nextDiscipline);
+    applyThemeToDom(themeObj, nextDiscipline, state.colorScheme);
     set({ activeThemeId: themeObj.id, activeDiscipline: nextDiscipline });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+  },
+
+  setColorScheme: (scheme) => {
+    const state = get();
+    const themeObj =
+      state.themesRegistry.themes.find((t) => t.id === state.activeThemeId) ??
+      state.themesRegistry.themes[0];
+    applyThemeToDom(themeObj, state.activeDiscipline, scheme);
+    set({ colorScheme: scheme });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+  },
+
+  toggleColorScheme: () => {
+    const next: ColorScheme = get().colorScheme === 'day' ? 'night' : 'day';
+    get().setColorScheme(next);
+  },
+
+  setWorkingEnvironment: (env) => {
+    const policy: ExtensionsPolicy =
+      env === 'local' ? 'local_handoff_only' : get().config.extensionsPolicy || 'vetted_registry';
+    set({ workingEnvironment: env, extensionsPolicy: policy });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+  },
+
+  setDefaultGithubRepo: (repo) => {
+    set({ defaultGithubRepo: repo.trim() });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+  },
+
+  setLeftNavMode: (mode) => set({ leftNavMode: mode }),
+
+  selectCatalogCategory: (category) => {
+    set({ selectedCategory: category, leftNavMode: 'components' });
+    const title = category === 'ALL' ? 'All Track Components' : category;
+    const existing = get().studioTabs.find((t) => t.id === 'tab-catalog-grid');
+    if (existing) {
+      set({
+        studioTabs: get().studioTabs.map((t) =>
+          t.id === 'tab-catalog-grid' ? { ...t, title, categoryFilter: category } : t
+        ),
+        activeTabId: 'tab-catalog-grid'
+      });
+    } else {
+      get().openTab({
+        id: 'tab-catalog-grid',
+        kind: 'catalog-grid',
+        title,
+        badge: 'Lib',
+        categoryFilter: category
+      });
+    }
+  },
+
+  setCatalogSearch: (query) => set({ catalogSearch: query }),
+
+  setCatalogStatusFilter: (status) => set({ catalogStatusFilter: status }),
+
+  openSettingsInStudio: (section) => {
+    set({ appMode: 'build', activeSettingsSection: section });
+    const sectionTitles: Record<SettingsSectionId, string> = {
+      profiles: 'Settings · Profiles',
+      personalize: 'Settings · Personalize',
+      environment: 'Settings · Environment',
+      export: 'Settings · Export',
+      extensions: 'Settings · Extensions',
+      schemas: 'Settings · Schemas',
+      'storage-github': 'Settings · Storage & GitHub',
+      hygiene: 'Settings · Workspace Hygiene'
+    };
+    const existing = get().studioTabs.find((t) => t.id === 'tab-settings');
+    if (existing) {
+      set({
+        studioTabs: get().studioTabs.map((t) =>
+          t.id === 'tab-settings'
+            ? { ...t, title: sectionTitles[section], settingsSection: section }
+            : t
+        ),
+        activeTabId: 'tab-settings'
+      });
+    } else {
+      get().openTab({
+        id: 'tab-settings',
+        kind: 'settings',
+        title: sectionTitles[section],
+        badge: 'Cfg',
+        settingsSection: section
+      });
+    }
+  },
+
+  exportUserSettings: () => buildUserSettingsSnapshot(get()),
+
+  resetUserSettingsToDefaults: () => {
+    const state = get();
+    const pack = state.profiles[state.activeProfileId];
+    const defaultThemeId = pack.config.defaultThemeId || 'risograph-reef';
+    const defaultDisc = pack.config.defaultDiscipline || 'acoustics';
+    const themeObj =
+      initialThemes.themes.find((t) => t.id === defaultThemeId) ?? initialThemes.themes[0];
+    applyThemeToDom(themeObj, defaultDisc, 'day');
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(USER_SETTINGS_STORAGE_KEY);
+    }
+    set({
+      themesRegistry: initialThemes,
+      customThemes: [],
+      categoryOverridesByProfile: {},
+      categories: [...pack.config.categories].sort((a, b) => a.order - b.order),
+      activeThemeId: defaultThemeId,
+      activeDiscipline: defaultDisc,
+      colorScheme: 'day',
+      workingEnvironment: pack.config.templateSandboxMode ? 'sandbox' : 'local',
+      defaultGithubRepo: `${pack.config.repository.owner}/${pack.config.repository.repo}`
+    });
+  },
+
+  clearLocalDraftCache: () => {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+      for (const pid of Object.keys(get().profiles)) {
+        localStorage.removeItem(`${RECENT_MIX_KEY_PREFIX}${pid}`);
+      }
+    }
+    set({ hasSavedSnapshot: false, recentMix: null });
   },
 
   upsertCustomTheme: (theme) => {
     const state = get();
+    const nextCustom = [theme, ...state.customThemes.filter((t) => t.id !== theme.id)];
     const nextThemes = [
       theme,
       ...state.themesRegistry.themes.filter((t) => t.id !== theme.id)
     ];
-    applyThemeToDom(theme, state.activeDiscipline);
+    applyThemeToDom(theme, state.activeDiscipline, state.colorScheme);
     set({
+      customThemes: nextCustom,
       themesRegistry: { ...state.themesRegistry, themes: nextThemes },
       activeThemeId: theme.id
     });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
   },
 
   undoMix: () => {
@@ -632,8 +869,15 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     });
   },
 
-  updateCategories: (categories) =>
-    set({ categories: [...categories].sort((a, b) => a.order - b.order) }),
+  updateCategories: (categories) => {
+    const sorted = [...categories].sort((a, b) => a.order - b.order);
+    const nextOverrides = {
+      ...get().categoryOverridesByProfile,
+      [get().activeProfileId]: sorted
+    };
+    set({ categories: sorted, categoryOverridesByProfile: nextOverrides });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+  },
 
   openTab: (tab) => {
     const existing = get().studioTabs.find((t) => t.id === tab.id);
@@ -1195,7 +1439,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       const themeObj =
         get().themesRegistry.themes.find((t) => t.id === b.activeThemeId) ??
         get().themesRegistry.themes[0];
-      applyThemeToDom(themeObj, b.activeDiscipline || 'acoustics');
+      applyThemeToDom(themeObj, b.activeDiscipline || 'acoustics', get().colorScheme);
       const activeSchema = b.schemas.find(
         (sc) => sc.schema_ref === b.activeSchemaRef && sc.schema_version === b.activeSchemaVersion
       );
@@ -1241,6 +1485,40 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       const secretHits = scanObjectForSecrets(parsed);
       if (secretHits.length > 0) {
         return { error: `Blocked by Secret Scanner: ${secretHits[0]}` };
+      }
+
+      // 0. Isolated User Settings (.user-config/mixtape-user-settings.json or .yaml)
+      if (parsed.settingsType === 'mixtape-user-settings') {
+        const us = parsed as unknown as UserSettingsConfig;
+        const custom = Array.isArray(us.customThemes) ? us.customThemes : [];
+        const mergedThemes = [
+          ...custom,
+          ...initialThemes.themes.filter((t) => !custom.some((ct) => ct.id === t.id))
+        ];
+        const nextScheme: ColorScheme = us.colorScheme === 'night' ? 'night' : 'day';
+        const nextThemeId = us.activeThemeId || get().activeThemeId;
+        const nextDisc = us.activeDiscipline || get().activeDiscipline;
+        const themeObj =
+          mergedThemes.find((t) => t.id === nextThemeId) ?? mergedThemes[0];
+        applyThemeToDom(themeObj, nextDisc, nextScheme);
+
+        const overrides = us.categoryOverridesByProfile ?? get().categoryOverridesByProfile;
+        const profCats =
+          overrides[get().activeProfileId] ?? get().profiles[get().activeProfileId].config.categories;
+
+        set({
+          customThemes: custom,
+          themesRegistry: { ...get().themesRegistry, themes: mergedThemes },
+          activeThemeId: themeObj.id,
+          activeDiscipline: nextDisc,
+          colorScheme: nextScheme,
+          workingEnvironment: us.workingEnvironment || get().workingEnvironment,
+          defaultGithubRepo: us.defaultGithubRepo || get().defaultGithubRepo,
+          categoryOverridesByProfile: overrides,
+          categories: [...profCats].sort((a, b) => a.order - b.order)
+        });
+        savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+        return { importedKind: 'Personal User Settings (Isolated from Global Repo Config)' };
       }
 
       // 1. Workspace Bundle
@@ -1818,6 +2096,20 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         })
       };
     });
+    const adapter = getAdapter(
+      state.storageAdapterMode,
+      state.config.storageAdapter?.enterpriseApiBaseUrl ?? null
+    );
+    await adapter.saveProjects(nextProjects);
+    set({ managerProjects: nextProjects });
+  },
+
+  updateProjectGithubTarget: async (projectId, patch) => {
+    const state = get();
+    const now = new Date().toISOString();
+    const nextProjects = state.managerProjects.map((proj) =>
+      proj.id === projectId ? { ...proj, ...patch, updated_at: now } : proj
+    );
     const adapter = getAdapter(
       state.storageAdapterMode,
       state.config.storageAdapter?.enterpriseApiBaseUrl ?? null

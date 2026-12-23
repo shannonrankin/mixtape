@@ -83,32 +83,49 @@ html[data-mt-grain="halftone"] .mt-card-grain {
 }
 
 /* 2. Minimalist Canopy — Soft botanical mist, calm organic shadow & leaf-rustle lift */
-html[data-mt-grain="clean-mist"] .mt-card-grain {
+html[data-mt-grain="clean-mist"]:not(.dark) .mt-card-grain {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(232, 239, 234, 0.35) 100%);
   box-shadow: 0 8px 24px -10px rgba(21, 128, 61, 0.12);
+}
+html[data-mt-grain="clean-mist"].dark .mt-card-grain {
+  background-image: linear-gradient(180deg, rgba(19, 32, 27, 0.95) 0%, rgba(28, 46, 39, 0.45) 100%);
+  box-shadow: 0 8px 24px -10px rgba(16, 185, 129, 0.16);
 }
 html[data-mt-grain="clean-mist"] .mt-hover-lift:hover {
   transform: translateY(-2.5px);
   box-shadow: 0 12px 26px -10px rgba(21, 128, 61, 0.2);
 }
 
-/* 3. Pop-Art Camera Trap — Neo-brutalist 2px Ink Black borders, tactile offset shadows & shutter press */
-html[data-mt-grain="pop-dots"] .mt-themed-card {
+/* 3. Pop-Art Camera Trap — Neo-brutalist 2px Ink borders, tactile offset shadows & shutter press */
+html[data-mt-grain="pop-dots"]:not(.dark) .mt-themed-card {
   border-width: 2px !important;
   border-color: #09090b !important;
   box-shadow: 4px 4px 0px #09090b;
 }
-html[data-mt-grain="pop-dots"] .mt-hover-lift:hover {
+html[data-mt-grain="pop-dots"].dark .mt-themed-card {
+  border-width: 2px !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 4px 4px 0px rgba(219, 39, 119, 0.55);
+}
+html[data-mt-grain="pop-dots"]:not(.dark) .mt-hover-lift:hover {
   transform: translate(-1.5px, -1.5px);
   box-shadow: 6px 6px 0px #09090b;
 }
-html[data-mt-grain="pop-dots"] .mt-spring-btn {
+html[data-mt-grain="pop-dots"].dark .mt-hover-lift:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 6px 6px 0px rgba(219, 39, 119, 0.75);
+}
+html[data-mt-grain="pop-dots"]:not(.dark) .mt-spring-btn {
   border: 1.5px solid #09090b;
   box-shadow: 2px 2px 0px #09090b;
 }
+html[data-mt-grain="pop-dots"].dark .mt-spring-btn {
+  border: 1.5px solid #94a3b8;
+  box-shadow: 2px 2px 0px rgba(234, 179, 8, 0.4);
+}
 html[data-mt-grain="pop-dots"] .mt-spring-btn:active {
   transform: translate(1.5px, 1.5px);
-  box-shadow: 0px 0px 0px #09090b;
+  box-shadow: 0px 0px 0px transparent;
 }
 html[data-mt-grain="pop-dots"] .mt-shutter-pill:hover {
   transform: rotate(-2deg) scale(1.04);

@@ -44,26 +44,27 @@ export function getTrustTierMeta(tier: TrustTier): {
     case 'vetted-org':
       return {
         label: 'vetted-org',
-        colorClass: 'bg-emerald-100 text-emerald-900 border-emerald-400',
+        colorClass:
+          'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-400/50',
         description: 'Organization-reviewed specification with verified provenance and QAQC.'
       };
     case 'community-static':
       return {
         label: 'community-static',
-        colorClass: 'bg-sky-100 text-sky-900 border-sky-400',
+        colorClass: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-400/50',
         description: 'Community-audited static/WASM tool with zero server credentials.'
       };
     case 'local-user-code':
       return {
         label: 'local-user-code',
-        colorClass: 'bg-amber-100 text-amber-900 border-amber-400',
+        colorClass: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-400/50',
         description: 'User-authored local script or notebook — review outputs carefully.'
       };
     case 'external-manual':
     default:
       return {
         label: 'external-manual',
-        colorClass: 'bg-slate-200 text-slate-800 border-slate-400',
+        colorClass: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-400/50',
         description: 'External workstation software; provenance tracked via uploaded run-receipt.json.'
       };
   }

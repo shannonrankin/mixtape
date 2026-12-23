@@ -3,7 +3,7 @@
   "short_name": "BANTER Classifier",
   "long_name": "BANTER Hierarchical Beaked Whale Species Classifier",
   "version": "1.0.0",
-  "category": "Classification & Modeling",
+  "category": "5. Analysis & Modeling",
   "status": "tested",
   "lifecycle": "Community Verified",
   "description": "Applies a two-stage hierarchical Random Forest classifier (BANTER) modeled after shannonrankin/BANTER_BeakedWhales: Stage 1 call-level detector models summarize species probabilities per detector stream, feeding Stage 2 event-level classification with ICI and call-rate predictors.",

@@ -1,5 +1,21 @@
 export type AppMode = 'build' | 'deploy' | 'manager';
 
+export type ColorScheme = 'day' | 'night';
+
+export type WorkingEnvironment = 'sandbox' | 'local' | 'cloud';
+
+export type LeftNavMode = 'components' | 'workflows' | 'add-new' | 'wishlist';
+
+export type SettingsSectionId =
+  | 'profiles'
+  | 'personalize'
+  | 'environment'
+  | 'export'
+  | 'extensions'
+  | 'schemas'
+  | 'storage-github'
+  | 'hygiene';
+
 export type LifecycleState = 'Local Draft' | 'Under Review' | 'Community Verified';
 
 export type ComponentStatus = 'tested' | 'pilot' | 'draft' | 'retired' | 'unknown';
@@ -450,6 +466,8 @@ export interface ManagerProject {
   workflowSnapshot: WorkflowDefinition;
   initialDatasetUri: string;
   githubRootIssueNumber: string;
+  targetGithubRepo?: string;
+  linkedGithubIssueUrl?: string;
   ownerPoc: string;
   rolePermission: ManagerPermissionLevel;
   sharingCode: SharingCode;
@@ -475,11 +493,33 @@ export interface AutomationEvent {
 
 export interface StudioTab {
   id: string;
-  kind: 'home' | 'catalog-grid' | 'component-detail' | 'canvas' | 'schema-mapper' | 'audit-dryrun' | 'extensions-lab';
+  kind:
+    | 'home'
+    | 'catalog-grid'
+    | 'component-detail'
+    | 'canvas'
+    | 'schema-mapper'
+    | 'audit-dryrun'
+    | 'extensions-lab'
+    | 'settings';
   title: string;
-  badge: 'Home' | 'Lib' | 'Mix' | 'Map' | 'Audit' | 'Ext';
+  badge: 'Home' | 'Lib' | 'Mix' | 'Map' | 'Audit' | 'Ext' | 'Cfg';
   componentId?: string;
   categoryFilter?: string;
+  settingsSection?: SettingsSectionId;
+}
+
+export interface UserSettingsConfig {
+  settingsType: 'mixtape-user-settings';
+  version: string;
+  updatedAt: string;
+  activeThemeId: string;
+  activeDiscipline: DisciplineId;
+  colorScheme: ColorScheme;
+  workingEnvironment: WorkingEnvironment;
+  defaultGithubRepo: string;
+  customThemes: ThemeDefinition[];
+  categoryOverridesByProfile: Record<string, CategoryConfig[]>;
 }
 
 export interface ReviewRuleset {

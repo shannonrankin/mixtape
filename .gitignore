@@ -1,21 +1,27 @@
-# Dependencies & build output
+# Dependencies & Build Outputs
 node_modules/
 dist/
 dist-ssr/
+.vite/
 *.local
 
-# Environment & credentials (never commit secrets)
+# Isolated User Settings & Local Workspace Configs (Never overwrite global repo configs)
+.user-config/*
+!.user-config/README.md
+
+# Isolated Credentials, Passwords, Tokens & Keys (NEVER committed to Git)
+.secrets/
 .env
 .env.*
 !.env.example
+*.secret.*
 *.pem
 *.key
+*.p12
+*.pfx
 *credentials*.json
+*token*.json
 
-# Editor & OS
-.vscode/*
-!.vscode/extensions.json
-.idea/
+# OS & Editor Artifacts
 .DS_Store
 Thumbs.db
-*.log

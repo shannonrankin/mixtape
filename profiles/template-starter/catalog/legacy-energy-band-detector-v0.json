@@ -1,0 +1,46 @@
+{
+  "id": "legacy-energy-band-detector-v0",
+  "short_name": "Legacy Band Detector",
+  "long_name": "Legacy Broadband Energy Threshold Detector (Superseded)",
+  "version": "0.9.0",
+  "category": "3. Pre-Processing",
+  "status": "retired",
+  "lifecycle": "Community Verified",
+  "description": "Historical broadband energy threshold detector preserved for reproducing pre-2023 survey runs. Superseded by PAMGuard FM upsweep click/whistle detector.",
+  "keywords": ["retired", "legacy", "reproducibility", "energy detector"],
+  "citations": ["https://www.pamguard.org/"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": null,
+  "default_sharing_code": "ORG_INTERNAL",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "raw_hydrophone_audio",
+      "schema_path": "makara.recordings.raw_audio_stream",
+      "data_type": "audio/wav",
+      "required": true,
+      "description": "Raw WAV/XWAV hydrophone recordings."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "pamguard_binary_events",
+      "schema_path": "events.pamguard.binary_and_sqlite",
+      "data_type": "application/x-pamguard-bundle",
+      "required": true,
+      "description": "Legacy candidate event store."
+    }
+  ],
+  "linked_qaqc": ["qaqc-pointblank-acoustic-events-v1"],
+  "metadata": {
+    "submitted_by": "Archive Provenance Maintainers",
+    "reviewed_by": "Open Science Review Group",
+    "related_issues": ["#102"],
+    "readme_markdown": "### Retired Component Notice\nRetained strictly so older historical workflows remain 100% inspectable and reproducible. For new projects, use `pamguard-beaked-whale-detector-v1`.",
+    "settings_files": [],
+    "links": [],
+    "image_url": null
+  }
+}

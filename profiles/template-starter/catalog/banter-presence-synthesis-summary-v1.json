@@ -1,0 +1,51 @@
+{
+  "id": "banter-presence-synthesis-summary-v1",
+  "short_name": "Species Presence Synthesis",
+  "long_name": "Seasonal Beaked Whale Acoustic Presence & Effort Synthesis Product",
+  "version": "1.0.0",
+  "category": "7. Synthesis Products",
+  "status": "tested",
+  "lifecycle": "Community Verified",
+  "description": "Aggregates verified core.annotations into effort-normalized daily and seasonal species presence tables and publication-ready summary metrics.",
+  "keywords": ["synthesis", "seasonal presence", "acoustic effort", "reporting", "PUBLIC_SUMMARY"],
+  "citations": ["https://github.com/shannonrankin/BANTER_BeakedWhales"],
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "extension_id": null,
+  "default_sharing_code": "PACM_SUMMARY_ONLY",
+  "is_qaqc": false,
+  "qaqc_framework": null,
+  "inputs": [
+    {
+      "name": "standardized_annotations",
+      "schema_path": "core.annotations.standardized_table",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Verified standardized species annotations with confidence flags."
+    }
+  ],
+  "outputs": [
+    {
+      "name": "species_presence_summary",
+      "schema_path": "core.summaries.daily_species_presence",
+      "data_type": "text/csv",
+      "required": true,
+      "description": "Effort-normalized daily species presence synthesis table."
+    }
+  ],
+  "linked_qaqc": ["qaqc-banter-confidence-audit-v1"],
+  "metadata": {
+    "submitted_by": "Open Science Bioacoustics Working Group",
+    "reviewed_by": "Synthesis Review Lead",
+    "related_issues": ["#418"],
+    "readme_markdown": "### Synthesis Summary\nSummarizes verified species detections across recording duty cycles into decision-ready presence metrics while enforcing `PACM_SUMMARY_ONLY` governance.",
+    "settings_files": ["synthesis_effort_bins.yaml"],
+    "links": [
+      {
+        "label": "BANTER Beaked Whales Reference",
+        "url": "https://github.com/shannonrankin/BANTER_BeakedWhales"
+      }
+    ],
+    "image_url": null
+  }
+}

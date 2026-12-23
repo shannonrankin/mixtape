@@ -68,43 +68,59 @@
   ],
   "categories": [
     {
-      "id": "data-capture-detection",
-      "name": "Capture & Detection",
-      "description": "Automated detectors, sensor offloads, and primary event candidate generation.",
+      "id": "sensor-field-collection",
+      "name": "1. Sensor & Field Collection",
+      "description": "Field deployment metadata, hydrophone calibration, and raw survey collection.",
       "icon": "radio",
       "order": 1,
       "visible": true
     },
     {
-      "id": "feature-engineering",
-      "name": "Feature Extraction",
-      "description": "Signal parameter calculation, calibration transfer functions, and event grouping.",
-      "icon": "sliders",
+      "id": "ingestion-storage",
+      "name": "2. Ingestion & Storage",
+      "description": "Raw data offload, binary event stores, and checksummed archive staging.",
+      "icon": "hard-drive",
       "order": 2,
       "visible": true
     },
     {
-      "id": "qaqc-validation",
-      "name": "QAQC & Validation",
-      "description": "Pointblank table assertions, NaN/Inf screening, and sensor health checks.",
-      "icon": "shield-check",
+      "id": "pre-processing",
+      "name": "3. Pre-Processing",
+      "description": "Click/whistle candidate detection and standardized PAMpal feature extraction.",
+      "icon": "sliders",
       "order": 3,
       "visible": true
     },
     {
-      "id": "classification-modeling",
-      "name": "Classification & Modeling",
-      "description": "Multi-stage BANTER random forests, species attribution, and uncertainty scoring.",
-      "icon": "sparkles",
+      "id": "qaqc",
+      "name": "4. QAQC",
+      "description": "Pointblank table assertions, NaN/Inf screening, and sensor health checks.",
+      "icon": "shield-check",
       "order": 4,
       "visible": true
     },
     {
-      "id": "archive-publishing",
-      "name": "Archive & Publishing",
-      "description": "Standardized annotation alignment and public repository packaging.",
-      "icon": "archive",
+      "id": "analysis-modeling",
+      "name": "5. Analysis & Modeling",
+      "description": "Multi-stage BANTER random forests, species attribution, and uncertainty scoring.",
+      "icon": "sparkles",
       "order": 5,
+      "visible": true
+    },
+    {
+      "id": "archive",
+      "name": "6. Archive",
+      "description": "Standardized core annotation alignment and public repository packaging.",
+      "icon": "archive",
+      "order": 6,
+      "visible": true
+    },
+    {
+      "id": "synthesis-products",
+      "name": "7. Synthesis Products",
+      "description": "Seasonal acoustic presence summaries, species maps, and management briefs.",
+      "icon": "bar-chart",
+      "order": 7,
       "visible": true
     }
   ]

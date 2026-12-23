@@ -67,11 +67,11 @@ export const App: React.FC = () => {
   }, [appMode, undoMix, redoMix]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
+    <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
       <TopHeader />
 
       {appMode === 'build' && (
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex flex-1 min-h-0 overflow-hidden">
           <LeftCatalogPanel />
           <CenterStudioPanel />
           <RightMixPanel />
@@ -81,7 +81,7 @@ export const App: React.FC = () => {
       {appMode === 'deploy' && <DeployModeView />}
 
       {appMode === 'manager' && (
-        <div className="flex-1 overflow-y-auto bg-canvas">
+        <div className="flex-1 min-h-0 overflow-y-auto bg-canvas">
           <StudioManagerView />
         </div>
       )}

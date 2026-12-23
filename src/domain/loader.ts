@@ -1,5 +1,6 @@
 import type {
   CatalogComponent,
+  ColorScheme,
   DisciplineId,
   ExtensionRegistry,
   MixtapeConfig,
@@ -136,19 +137,65 @@ function hexToRgbChannels(hex: string): string {
   return `${(num >> 16) & 255} ${(num >> 8) & 255} ${num & 255}`;
 }
 
-export function applyThemeToDom(theme: ThemeDefinition, discipline: DisciplineId): void {
+export function applyThemeToDom(
+  theme: ThemeDefinition,
+  discipline: DisciplineId,
+  colorScheme: ColorScheme = 'day'
+): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  const isNight = colorScheme === 'night';
+
+  const nightSurfaceByTheme: Record<
+    string,
+    { bgCanvas: string; bgSurface: string; bgSubtle: string; textInk: string; textMuted: string; borderColor: string }
+  > = {
+    'risograph-reef': {
+      bgCanvas: '#0b1220',
+      bgSurface: '#111a2e',
+      bgSubtle: '#1a2640',
+      textInk: '#f8fafc',
+      textMuted: '#94a3b8',
+      borderColor: '#2d3f5e'
+    },
+    'minimalist-canopy': {
+      bgCanvas: '#0c1512',
+      bgSurface: '#13201b',
+      bgSubtle: '#1c2e27',
+      textInk: '#f1f5f9',
+      textMuted: '#94a3b8',
+      borderColor: '#2d443b'
+    },
+    'pop-art-camera-trap': {
+      bgCanvas: '#0f1015',
+      bgSurface: '#181a22',
+      bgSubtle: '#232632',
+      textInk: '#fafafa',
+      textMuted: '#a1a1aa',
+      borderColor: '#e2e8f0'
+    },
+    'playful-field-notebook': {
+      bgCanvas: '#13101d',
+      bgSurface: '#1c172b',
+      bgSubtle: '#27203b',
+      textInk: '#faf5ff',
+      textMuted: '#a8a2b8',
+      borderColor: '#3d3359'
+    }
+  };
+
+  const nightPalette = nightSurfaceByTheme[theme.id] ?? nightSurfaceByTheme['risograph-reef'];
+
   const entries: [string, string][] = [
-    ['--mt-bg-canvas', theme.colors.bgCanvas],
-    ['--mt-bg-surface', theme.colors.bgSurface],
-    ['--mt-bg-subtle', theme.colors.bgSubtle],
-    ['--mt-text-ink', theme.colors.textInk],
-    ['--mt-text-muted', theme.colors.textMuted],
+    ['--mt-bg-canvas', isNight ? nightPalette.bgCanvas : theme.colors.bgCanvas],
+    ['--mt-bg-surface', isNight ? nightPalette.bgSurface : theme.colors.bgSurface],
+    ['--mt-bg-subtle', isNight ? nightPalette.bgSubtle : theme.colors.bgSubtle],
+    ['--mt-text-ink', isNight ? nightPalette.textInk : theme.colors.textInk],
+    ['--mt-text-muted', isNight ? nightPalette.textMuted : theme.colors.textMuted],
     ['--mt-accent-primary', theme.colors.accentPrimary],
     ['--mt-accent-secondary', theme.colors.accentSecondary],
     ['--mt-accent-tertiary', theme.colors.accentTertiary],
-    ['--mt-border-color', theme.colors.borderColor]
+    ['--mt-border-color', isNight ? nightPalette.borderColor : theme.colors.borderColor]
   ];
   for (const [cssVar, hex] of entries) {
     root.style.setProperty(cssVar, hex);
@@ -161,6 +208,12 @@ export function applyThemeToDom(theme: ThemeDefinition, discipline: DisciplineId
   root.dataset.mtProgress = theme.progressStyle;
   root.dataset.mtBadge = theme.badgeStyle;
   root.dataset.mtDiscipline = discipline;
+  root.dataset.mtScheme = colorScheme;
+  if (isNight) {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
 }
 
 import { scanObjectForSecrets } from '../review-engine';

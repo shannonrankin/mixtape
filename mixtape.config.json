@@ -20,8 +20,8 @@
   },
   "branding": {
     "appName": "MixTape",
-    "domainTitle": "Open Science FAIR Workflow Studio",
-    "tagline": "Build once, wire cleanly, validate with human-in-the-loop QAQC, and share reproducible science via portable JSON.",
+    "domainTitle": "Open Science Workflows",
+    "tagline": "Just like a mixtape, select vetted tracks from the library to build, validate, and run reproducible FAIR workflows.",
     "organization": "Open Science Research Community",
     "logoIcon": "cassette-wave",
     "panels": {
@@ -87,48 +87,64 @@
     }
   ],
   "domainNotes": [
-    "Template Sandbox Mode is enabled by default: explore 100% of Build, Deploy, and Studio Manager features locally without creating upstream GitHub issues.",
-    "All domain schemas, MIME compatibility groups, and extension allowlists live in declarative JSON so any discipline can fork this template cleanly."
+    "Template Sandbox Mode is enabled by default: explore 100% of Mix, Play, and Studio Manager features locally without creating upstream GitHub issues.",
+    "All user preferences save strictly to isolated user settings (separate from global repo configs), and local credentials stay protected in gitignored .secrets/ and .user-config/ folders."
   ],
   "categories": [
     {
-      "id": "data-capture-detection",
-      "name": "Capture & Detection",
-      "description": "Sensor ingestion, automated detectors, and standardized raw event extraction.",
+      "id": "sensor-field-collection",
+      "name": "1. Sensor & Field Collection",
+      "description": "Field deployment protocols, calibration logs, and primary sensor capture.",
       "icon": "radio",
       "order": 1,
       "visible": true
     },
     {
-      "id": "feature-engineering",
-      "name": "Feature Extraction",
-      "description": "Standardized signal, morphological, genomic, or ecological feature calculation.",
-      "icon": "sliders",
+      "id": "ingestion-storage",
+      "name": "2. Ingestion & Storage",
+      "description": "Raw data offload, lossless container packaging, checksums, and staging.",
+      "icon": "hard-drive",
       "order": 2,
       "visible": true
     },
     {
-      "id": "qaqc-validation",
-      "name": "QAQC & Validation",
-      "description": "Pointblank data quality checks, calibration audits, and schema verification.",
-      "icon": "shield-check",
+      "id": "pre-processing",
+      "name": "3. Pre-Processing",
+      "description": "Candidate detection, signal conditioning, and standardized feature extraction.",
+      "icon": "sliders",
       "order": 3,
       "visible": true
     },
     {
-      "id": "classification-modeling",
-      "name": "Classification & Modeling",
-      "description": "Hierarchical classifiers, species occupancy models, and statistical inference.",
-      "icon": "sparkles",
+      "id": "qaqc",
+      "name": "4. QAQC",
+      "description": "Pointblank data quality assertions, calibration checks, and schema verification.",
+      "icon": "shield-check",
       "order": 4,
       "visible": true
     },
     {
-      "id": "archive-publishing",
-      "name": "Archive & Publishing",
-      "description": "Public repository packaging, metadata provenance, and decision-ready products.",
-      "icon": "archive",
+      "id": "analysis-modeling",
+      "name": "5. Analysis & Modeling",
+      "description": "Hierarchical classifiers, occupancy models, and statistical inference.",
+      "icon": "sparkles",
       "order": 5,
+      "visible": true
+    },
+    {
+      "id": "archive",
+      "name": "6. Archive",
+      "description": "Standardized repository alignment, RO-Crate metadata, and public archive packaging.",
+      "icon": "archive",
+      "order": 6,
+      "visible": true
+    },
+    {
+      "id": "synthesis-products",
+      "name": "7. Synthesis Products",
+      "description": "Decision-ready biological summaries, seasonal presence metrics, and report figures.",
+      "icon": "bar-chart",
+      "order": 7,
       "visible": true
     }
   ],
@@ -137,7 +153,7 @@
       "id": "wish-banter-diagnostics",
       "title": "Confusion Matrix & Proximity Plot Sub-Mix for BANTER Models",
       "request_type": "workflow",
-      "suggested_category": "Classification & Modeling",
+      "suggested_category": "5. Analysis & Modeling",
       "submitted_by": "Bioacoustics Community",
       "created_at": "2026-11-20",
       "upvotes": 14,
@@ -148,7 +164,7 @@
       "id": "wish-camtrap-dp-mapper",
       "title": "CamTrap DP v1.0 Pointblank QAQC Validator",
       "request_type": "component",
-      "suggested_category": "QAQC & Validation",
+      "suggested_category": "4. QAQC",
       "submitted_by": "Terrestrial Wildlife Lab",
       "created_at": "2026-12-02",
       "upvotes": 9,

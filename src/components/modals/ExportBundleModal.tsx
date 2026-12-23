@@ -26,6 +26,7 @@ import {
 } from '../../engine/exporters';
 import { reviewWorkflowMix } from '../../review-engine';
 import { SharingCodeBadge } from '../common/Badges';
+import { InfoDrawer } from '../common/InfoDrawer';
 
 export const ExportBundleModal: React.FC = () => {
   const {
@@ -76,13 +77,18 @@ export const ExportBundleModal: React.FC = () => {
     >
       <div className="mt-themed-card w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
         <div className="px-5 py-3.5 border-b border-bordercol bg-subtle/60 flex items-center justify-between">
-          <div>
+          <div className="flex items-center gap-2">
             <h2 className="font-extrabold text-base text-ink">
-              Multi-Format FAIR Export & Universal Workspace Bundle
+              Export & Share Studio Bundle
             </h2>
-            <p className="text-xs text-muted">
-              Build once, share anywhere — JSON, YAML, RO-Crate, editable <code>.drawio.svg</code>, Markdown + Mermaid, or runnable Marimo <code>.py</code>.
-            </p>
+            <InfoDrawer title="Multi-Format FAIR Export & URI Sanitization" compact>
+              <p>
+                Export your workflow as JSON, YAML, RO-Crate 1.1, editable <code>.drawio.svg</code>, Markdown + Mermaid, or a runnable Marimo <code>.py</code> notebook.
+              </p>
+              <p>
+                Enabling <strong>Sanitize Bound Dataset URIs</strong> strips local or restricted storage paths so you can safely share clean method templates publicly.
+              </p>
+            </InfoDrawer>
           </div>
           <button
             type="button"
@@ -244,8 +250,8 @@ export const ExportBundleModal: React.FC = () => {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                       effectiveSharing === 'PUBLIC'
-                        ? 'bg-emerald-100 text-emerald-900'
-                        : 'bg-amber-100 text-amber-950'
+                        ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-200'
                     }`}
                   >
                     {effectiveSharing === 'PUBLIC'
@@ -292,10 +298,10 @@ export const ExportBundleModal: React.FC = () => {
               Zero-Download Peer Review Link Builder (<code>?loadUrl=</code>)
             </div>
             {isRestrictedScope && (
-              <div className="p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[11px] flex items-start gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+              <div className="p-2 rounded-lg bg-amber-500/15 border border-amber-400/50 text-ink text-[11px] flex items-start gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Governance Caution ({effectiveSharing}):</strong> Never upload restricted deployment IDs or internal <code>gs://</code> URIs to public GitHub Gists. Export with <em>Sanitize Bound Dataset URIs</em> enabled before hosting public method templates.
+                  <strong>Governance Caution ({effectiveSharing}):</strong> Export with <em>Sanitize Bound Dataset URIs</em> enabled before hosting public method templates.
                 </span>
               </div>
             )}

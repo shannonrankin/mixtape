@@ -19,16 +19,18 @@ import {
   FileCode2,
   LayoutGrid,
   Link2,
+  Map as MapIcon,
   Redo2,
   ShieldCheck,
   Trash2,
-  Undo2
+  Undo2,
+  X
 } from 'lucide-react';
 import { useMixStore } from '../../store/useMixStore';
 import { exportWorkflowDrawioSvg, triggerFileDownload } from '../../engine/exporters';
 import { propagateSharingCode } from '../../engine/extensions';
-import type { SharingCode } from '../../types/mixtape';
-import { LifecycleBadge, SharingCodeBadge } from '../common/Badges';
+import type { ComponentStatus, SharingCode } from '../../types/mixtape';
+import { LifecycleBadge, SharingCodeBadge, StatusPill } from '../common/Badges';
 import { InfoDrawer } from '../common/InfoDrawer';
 
 interface MixNodeData extends Record<string, unknown> {
@@ -36,6 +38,7 @@ interface MixNodeData extends Record<string, unknown> {
   title: string;
   category: string;
   version: string;
+  status: ComponentStatus;
   lifecycle: 'Local Draft' | 'Under Review' | 'Community Verified';
   sharingCode?: 'PUBLIC' | 'PUBLIC_DATA_ONLY' | 'PACM_SUMMARY_ONLY' | 'ORG_INTERNAL' | 'NOAA_INTERNAL';
   isQaqc: boolean;
@@ -83,7 +86,10 @@ const MixStepFlowNode: React.FC<NodeProps<Node<MixNodeData>>> = ({ data, selecte
           <span className="truncate">{data.title}</span>
         </div>
         <div className="flex items-center justify-between text-[10px] text-muted">
-          <span className="font-mono px-1.5 py-0.5 rounded bg-subtle">v{data.version}</span>
+          <div className="flex items-center gap-1">
+            <span className="font-mono px-1.5 py-0.5 rounded bg-subtle">v{data.version}</span>
+            {data.status === 'retired' && <StatusPill status="retired" />}
+          </div>
           {data.sharingCode && <SharingCodeBadge code={data.sharingCode} />}
         </div>
       </div>
@@ -270,6 +276,7 @@ export const WorkflowCanvasView: React.FC = () => {
   );
   const [quickBindValue, setQuickBindValue] = useState('');
   const [collapsedSubmixIds, setCollapsedSubmixIds] = useState<string[]>([]);
+  const [showMiniMap, setShowMiniMap] = useState<boolean>(false);
 
   const catMap = useMemo(() => new Map(catalog.map((c) => [c.id, c])), [catalog]);
 
@@ -354,6 +361,7 @@ export const WorkflowCanvasView: React.FC = () => {
           title: n.label_override || comp?.short_name || n.component_id,
           category: comp?.category || 'Track',
           version: comp?.version || '1.0.0',
+          status: comp?.status || 'draft',
           lifecycle: comp?.lifecycle || 'Local Draft',
           sharingCode: comp?.default_sharing_code,
           isQaqc: Boolean(comp?.is_qaqc),
@@ -510,7 +518,20 @@ export const WorkflowCanvasView: React.FC = () => {
             className="mt-spring-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-bordercol bg-surface hover:border-primary text-xs font-semibold"
           >
             <LayoutGrid className="w-3.5 h-3.5 text-primary" />
-            Auto-Layout (LR)
+            Auto-Layout
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowMiniMap((v) => !v)}
+            className={`mt-spring-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
+              showMiniMap
+                ? 'border-primary bg-primary/15 text-primary'
+                : 'border-bordercol bg-surface text-ink hover:border-primary'
+            }`}
+            title="Show or hide the Workflow Mini-Map overview"
+          >
+            <MapIcon className="w-3.5 h-3.5 text-primary" />
+            <span>{showMiniMap ? 'Hide Mini-Map' : 'Mini-Map'}</span>
           </button>
           <button
             type="button"
@@ -522,27 +543,27 @@ export const WorkflowCanvasView: React.FC = () => {
             title="Download editable .drawio.svg vector diagram"
           >
             <Download className="w-3.5 h-3.5 text-tertiary" />
-            Export .drawio.svg
+            .drawio.svg
           </button>
         </div>
       </div>
 
       {/* Non-blocking Red Wire Diagnostics Bar */}
       {mismatchedEdges.length > 0 && (
-        <div className="px-4 py-2 bg-rose-50 border-b border-rose-200 text-xs text-rose-900 space-y-1">
+        <div className="px-4 py-2 bg-rose-500/12 border-b border-rose-400/40 text-xs text-ink space-y-1">
           <div className="font-bold flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <AlertTriangle className="w-4 h-4 text-rose-500" />
             <span>
-              {mismatchedEdges.length} Non-Blocking Port Diagnostic(s) — Exploration & Saving Remain Unlocked:
+              {mismatchedEdges.length} Port Mismatch Diagnostic(s) (Saving & Exploration Unlocked):
             </span>
           </div>
           {mismatchedEdges.map((edge) => (
-            <div key={edge.id} className="flex items-center justify-between gap-2 pl-5 text-[11px]">
+            <div key={edge.id} className="flex items-center justify-between gap-2 pl-5 text-[11px] text-muted">
               <span>{edgeValidations[edge.id]?.reasons.join(' | ')}</span>
               <button
                 type="button"
                 onClick={() => removeEdgeFromMix(edge.id)}
-                className="text-rose-700 underline font-semibold shrink-0"
+                className="text-rose-600 dark:text-rose-400 underline font-semibold shrink-0"
               >
                 Detach Wire
               </button>
@@ -576,8 +597,32 @@ export const WorkflowCanvasView: React.FC = () => {
         >
           <Background gap={18} size={1} />
           <Controls />
-          <MiniMap pannable zoomable className="!bg-surface !border !border-bordercol" />
+          {showMiniMap && (
+            <MiniMap
+              pannable
+              zoomable
+              nodeColor={(n) => ((n.data as { isQaqc?: boolean })?.isQaqc ? '#0d9488' : '#0284c7')}
+              nodeStrokeWidth={3}
+              maskColor="rgba(15, 23, 42, 0.14)"
+              className="!bg-surface !border-2 !border-primary/40 !bottom-4 !right-4 !pt-5"
+            />
+          )}
         </ReactFlow>
+
+        {showMiniMap && (
+          <div className="absolute bottom-[138px] right-5 z-20 inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-surface/95 border border-primary/40 shadow-sm text-[10px] font-extrabold text-ink">
+            <MapIcon className="w-3 h-3 text-primary" />
+            <span>Workflow Mini-Map</span>
+            <button
+              type="button"
+              onClick={() => setShowMiniMap(false)}
+              className="p-0.5 rounded-full hover:bg-subtle text-muted hover:text-ink"
+              title="Hide Mini-Map"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        )}
 
         {/* Inline Port Dataset Binding Popover */}
         {quickBindModal && (
@@ -622,13 +667,15 @@ export const WorkflowCanvasView: React.FC = () => {
       {selectedNode && (
         <div className="p-4 border-t border-bordercol bg-surface space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="text-[10px] font-mono uppercase text-primary font-bold">
-                Selected Step Inspector & Intermediary Data Product Picker
-              </span>
+            <div className="flex items-center gap-2">
               <h3 className="font-bold text-sm text-ink">
                 {selectedNode.label_override || selectedComp?.long_name || selectedNode.component_id}
               </h3>
+              <InfoDrawer title="Step Inspector & Storage Destination" compact>
+                <p>
+                  Configure step label, point of contact (POC), and whether outputs save as a <strong>Temporary File</strong> or an <strong>Official Database</strong> product with standardized units and definitions.
+                </p>
+              </InfoDrawer>
             </div>
             <button
               type="button"

@@ -3,7 +3,7 @@
   "short_name": "Pointblank Event QAQC",
   "long_name": "Pointblank Acoustic Feature & Timestamp QAQC Gate",
   "version": "1.0.0",
-  "category": "QAQC & Validation",
+  "category": "4. QAQC",
   "status": "tested",
   "lifecycle": "Community Verified",
   "description": "Executes declarative pointblank table assertions on extracted acoustic event features: verifies non-null event IDs, monotonic UTC tstzrange bounds, valid 15–95 kHz peak frequencies, zero NaN/Inf spectral values, and minimum detection counts per event.",

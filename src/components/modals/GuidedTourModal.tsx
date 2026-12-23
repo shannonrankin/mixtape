@@ -4,9 +4,8 @@ import { useMixStore } from '../../store/useMixStore';
 
 interface TourStep {
   selector: string;
-  placement: 'bottom' | 'right' | 'left' | 'center';
   title: string;
-  targetHint: string;
+  targetLabel: string;
   body: string;
   highlightNote: string;
 }
@@ -14,47 +13,42 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     selector: '[data-tour="mode-switcher"]',
-    placement: 'bottom',
-    title: 'Spend More Time on Science, Less on Data Wrangling',
-    targetHint: 'Mix · Play · Studio Manager',
-    body: 'MixTape v2 separates universal workflow mechanics ("the Record Player") from discipline-specific schemas and tracks ("the Albums"). Across ocean monitoring, forest canopies, camera traps, wildlife telemetry, or genomics, you build once and share reproducible pipelines as lightweight JSON.',
-    highlightNote: 'Zero backend keys or cloud lock-in required — 100% static-first and fork-ready.'
+    title: 'Welcome to Open Science Workflows v2.0',
+    targetLabel: 'Upper-Left View Switcher',
+    body: 'Use the view dropdown right under the MixTape cassette emblem to move seamlessly between Mix (Build Studio), Play: Run Workflows, and Studio Manager — built so future views can plug straight in.',
+    highlightNote: 'Spend more time on science and less on data wrangling — 100% static-first and shareable as JSON.'
   },
   {
     selector: '[data-tour="catalog-panel"]',
-    placement: 'right',
-    title: 'Track Library, Composable Sub-Mixes & Pointblank Wizard',
-    targetHint: 'Left Panel — Catalog & Sub-Mixes',
-    body: 'Browse vetted tracks, nest entire reusable Sub-Mixes inside larger workflows, or click "+ Add New" where Pointblank data validation is included by default (with an uncheck option) and immutable semantic versioning protects historical pipelines.',
-    highlightNote: 'Lifecycle badges clearly distinguish Local Draft, Under Review, and Community Verified tracks.'
+    title: '7-Stage Track Library, Mixes & Retired Provenance',
+    targetLabel: 'Left Panel — Catalog',
+    body: 'Search and filter tracks at the top, step through numbered pipeline stages (including separate 6. Archive and 7. Synthesis Products), compose nested Sub-Mixes, or author new tracks with default Pointblank QAQC.',
+    highlightNote: 'Historical tracks can be tagged "Retired" so past publications remain 100% reproducible.'
   },
   {
     selector: '[data-tour="center-studio"]',
-    placement: 'center',
-    title: 'Interactive Studio: Branching Canvas & Official DB Contracts',
-    targetHint: 'Center Studio — Multi-Tab Patchbay',
-    body: 'Wire linear, fan-out, or parallel QAQC branches. Schema mismatches surface clear Red dashed diagnostics without ever blocking exploration. Pick whether outputs land in a Temporary File or an Official Database (with standardized names, units, and definitions) and export editable .drawio.svg figures.',
-    highlightNote: 'Click any unwired input handle right on a node to bind a dataset URI inline!'
+    title: 'Clean Studio Canvas, Component Specs & Tips',
+    targetLabel: 'Center Panel — The Studio',
+    body: 'Inspect any track specification, wire branching workflows with live green/red schema diagnostics, toggle the optional Canvas Mini-Map, and click any ⓘ button for deeper technical context without visual clutter.',
+    highlightNote: 'Click any unwired input port right on a workflow card to bind a dataset path inline.'
   },
   {
     selector: '[data-tour="right-mix-panel"]',
-    placement: 'left',
-    title: 'My Mix Sequencer, Human-Gated Play & Studio Manager',
-    targetHint: 'Right Panel — Sequencer & Play Handoff',
-    body: 'Review topologically ordered stages here, then jump into Play Mode where mandatory human ACCEPT gates verify upstream QAQC before running and before saving outputs. Studio Manager tracks timestamps, POCs, and bottlenecks with a zero-key deterministic assistant.',
-    highlightNote: 'Every workflow, step, and wire maps 1:1 to a GitHub Issue & Sub-Issue checklist.'
+    title: 'My Mix Sequencer & Play: Run Workflows',
+    targetLabel: 'Right Panel — My Mix',
+    body: 'Review ordered workflow steps, upstream port badges, and I/O schema status here — then switch to Play: Run Workflows to confirm upstream QAQC, run steps, and record verifiable run receipts.',
+    highlightNote: 'In Studio Manager, each project can link to its own collaborative GitHub repository and issue!'
   },
   {
-    selector: '[data-tour="theme-trigger"]',
-    placement: 'bottom',
-    title: 'Make the Studio Yours: 4 Joyful Themes & YAML/JSON Sync',
-    targetHint: 'Top Right — Themes & Configurator',
-    body: 'Switch seamlessly between Risograph Reef, Minimalist Canopy, Pop-Art Camera Trap, and Playful Field Notebook — and round-trip any component or workflow between canonical JSON and human-friendly YAML without losing mandatory provenance keys.',
-    highlightNote: 'Ready to explore? Load the featured demo workflow in 1 click from Studio Home!'
+    selector: '[data-tour="settings-trigger"]',
+    title: 'Settings Cog, Day/Night & Isolated User Configs',
+    targetLabel: 'Upper-Right Settings & Day/Night',
+    body: 'Flip between Day and Night modes in one click, or open the Settings Cog to load Profiles, Themes, Work Environment (Sandbox / Local / Cloud), Export, Extensions, and Schemas directly into The Studio.',
+    highlightNote: 'Personal settings save separately from global repo files, with .user-config/ and .secrets/ gitignored.'
   }
 ];
 
-interface RectBox {
+interface BoxRect {
   top: number;
   left: number;
   width: number;
@@ -62,24 +56,36 @@ interface RectBox {
 }
 
 /**
- * Interactive Guided Tour with Live Spotlight Ring & SVG Directional Arrow.
- * Strictly zero auto-scroll: measures visible viewport coordinates in place.
+ * Studio-Integrated Guided Tour:
+ * All Tour info cards sit cleanly centered inside The Studio (`[data-tour="center-studio"]`),
+ * styled as a native Studio card, with a live SVG curved pointer arrow drawn from the Studio card
+ * directly to the UI component under discussion! Zero auto-scroll.
  */
 export const GuidedTourModal: React.FC = () => {
   const { tourOpen, setTourOpen, appMode, setAppMode } = useMixStore();
   const [stepIdx, setStepIdx] = useState(0);
-  const [targetRect, setTargetRect] = useState<RectBox | null>(null);
+  const [targetRect, setTargetRect] = useState<BoxRect | null>(null);
+  const [studioRect, setStudioRect] = useState<BoxRect | null>(null);
 
   const step = TOUR_STEPS[stepIdx];
 
   useEffect(() => {
     if (!tourOpen) return undefined;
-    // Ensure Build Mode panels are visible if user launches tour from another mode
-    if (appMode !== 'build' && stepIdx > 0 && stepIdx < 4) {
+    if (appMode !== 'build') {
       setAppMode('build');
     }
 
     const measure = () => {
+      const studioEl = document.querySelector('[data-tour="center-studio"]');
+      if (studioEl) {
+        const sr = studioEl.getBoundingClientRect();
+        if (sr.width > 0 && sr.height > 0) {
+          setStudioRect({ top: sr.top, left: sr.left, width: sr.width, height: sr.height });
+        }
+      } else {
+        setStudioRect(null);
+      }
+
       const el = document.querySelector(step.selector);
       if (!el) {
         setTargetRect(null);
@@ -88,17 +94,13 @@ export const GuidedTourModal: React.FC = () => {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) {
         setTargetRect(null);
-        return;
+      } else {
+        setTargetRect({ top: r.top, left: r.left, width: r.width, height: r.height });
       }
-      setTargetRect({
-        top: r.top,
-        left: r.left,
-        width: r.width,
-        height: r.height
-      });
     };
 
     const raf = requestAnimationFrame(measure);
+    const timer = window.setTimeout(measure, 80);
     window.addEventListener('resize', measure);
 
     const onKey = (e: KeyboardEvent) => {
@@ -110,6 +112,7 @@ export const GuidedTourModal: React.FC = () => {
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
       window.removeEventListener('resize', measure);
       document.removeEventListener('keydown', onKey);
     };
@@ -117,58 +120,75 @@ export const GuidedTourModal: React.FC = () => {
 
   if (!tourOpen) return null;
 
-  // Compute anchored popover coordinates without scrolling
-  const cardWidth = 430;
-  let cardStyle: React.CSSProperties = {
-    top: '50%',
-    left: '50%',
-    transform: 'translate(-50%, -50%)'
-  };
-  let arrowIndicator = '⊙ Highlighted Studio Region';
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
 
-  if (targetRect && typeof window !== 'undefined' && window.innerWidth >= 900) {
-    if (step.placement === 'bottom') {
-      const left = Math.max(
-        16,
-        Math.min(
-          targetRect.left + targetRect.width / 2 - cardWidth / 2,
-          window.innerWidth - cardWidth - 16
-        )
-      );
-      cardStyle = {
-        top: Math.min(targetRect.top + targetRect.height + 22, window.innerHeight - 340),
-        left
-      };
-      arrowIndicator = '↑ Pointing to Highlighted Bar Above';
-    } else if (step.placement === 'right') {
-      cardStyle = {
-        top: Math.max(76, Math.min(targetRect.top + 40, window.innerHeight - 340)),
-        left: Math.min(targetRect.left + targetRect.width + 22, window.innerWidth - cardWidth - 16)
-      };
-      arrowIndicator = '← Pointing to Highlighted Left Catalog';
-    } else if (step.placement === 'left') {
-      cardStyle = {
-        top: Math.max(76, Math.min(targetRect.top + 40, window.innerHeight - 340)),
-        left: Math.max(16, targetRect.left - cardWidth - 22)
-      };
-      arrowIndicator = '→ Pointing to Highlighted My Mix Sequencer';
+  // Center the Tour Card squarely inside The Studio panel!
+  const cardW = Math.min(480, (studioRect ? studioRect.width : vw) - 36);
+  const cardH = 310;
+  const studioCenterX = studioRect ? studioRect.left + studioRect.width / 2 : vw / 2;
+  const studioCenterY = studioRect ? studioRect.top + studioRect.height / 2 : vh / 2;
+
+  const cardLeft = Math.max(16, Math.min(studioCenterX - cardW / 2, vw - cardW - 16));
+  const cardTop = Math.max(84, Math.min(studioCenterY - cardH / 2, vh - cardH - 20));
+
+  // Compute SVG arrow from the edge of the centered Studio Tour Card out to the target component!
+  const isCenterStep = step.selector === '[data-tour="center-studio"]';
+  let arrowPath: string | null = null;
+
+  if (targetRect && !isCenterStep) {
+    const targetCenterX = targetRect.left + targetRect.width / 2;
+    const targetCenterY = targetRect.top + targetRect.height / 2;
+    const cardMidX = cardLeft + cardW / 2;
+    const cardMidY = cardTop + cardH / 2;
+
+    const dx = targetCenterX - cardMidX;
+    const dy = targetCenterY - cardMidY;
+
+    let startX = cardMidX;
+    let startY = cardMidY;
+    let endX = targetCenterX;
+    let endY = targetCenterY;
+
+    if (Math.abs(dy) > Math.abs(dx) * 0.85 && dy < 0) {
+      // Pointing UP (e.g., Top-Left View Dropdown or Top-Right Settings Cog)
+      startX = Math.max(cardLeft + 48, Math.min(cardLeft + cardW - 48, targetCenterX));
+      startY = cardTop - 4;
+      endX = targetCenterX;
+      endY = targetRect.top + targetRect.height + 10;
+    } else if (dx < 0) {
+      // Pointing LEFT (Left Catalog Panel)
+      startX = cardLeft - 6;
+      startY = cardMidY - 12;
+      endX = Math.min(targetRect.left + targetRect.width + 8, cardLeft - 24);
+      endY = Math.max(targetRect.top + 60, Math.min(cardMidY - 12, targetRect.top + targetRect.height - 60));
+    } else {
+      // Pointing RIGHT (Right My Mix Panel)
+      startX = cardLeft + cardW + 6;
+      startY = cardMidY - 12;
+      endX = Math.max(targetRect.left - 8, cardLeft + cardW + 24);
+      endY = Math.max(targetRect.top + 60, Math.min(cardMidY - 12, targetRect.top + targetRect.height - 60));
     }
+
+    const ctrlX = (startX + endX) / 2;
+    const ctrlY = startY + (endY - startY) * 0.25;
+    arrowPath = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY}, ${endX} ${endY}`;
   }
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Interactive Studio Guided Tour"
+      aria-label="Studio Guided Tour"
       className="fixed inset-0 z-50 pointer-events-auto"
     >
-      {/* Subtle dimmed backdrop */}
+      {/* Lightly tinted backdrop so surrounding panels remain crisp and readable */}
       <div
         onClick={() => setTourOpen(false)}
-        className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px] transition-opacity"
+        className="absolute inset-0 bg-slate-950/25 backdrop-blur-[1px] transition-opacity"
       />
 
-      {/* Live UI Target Spotlight Ring */}
+      {/* Highlight Ring on Target Component */}
       {targetRect && (
         <div
           style={{
@@ -177,34 +197,63 @@ export const GuidedTourModal: React.FC = () => {
             width: targetRect.width + 8,
             height: targetRect.height + 8
           }}
-          className="fixed pointer-events-none rounded-2xl border-2 border-secondary ring-4 ring-secondary/35 shadow-[0_0_32px_rgba(245,158,11,0.45)] transition-all duration-300 ease-spring z-50"
+          className="fixed pointer-events-none rounded-2xl border-2 border-secondary ring-4 ring-secondary/30 shadow-[0_0_28px_rgba(245,158,11,0.4)] transition-all duration-300 ease-spring z-50"
         />
       )}
 
-      {/* Anchored Tour Callout Card */}
+      {/* Full-Viewport SVG Directional Arrow from Centered Studio Card to Target */}
+      {arrowPath && (
+        <svg
+          className="fixed inset-0 w-full h-full pointer-events-none z-50"
+          aria-hidden="true"
+        >
+          <defs>
+            <marker
+              id="tour-arrowhead"
+              markerWidth="10"
+              markerHeight="10"
+              refX="8"
+              refY="5"
+              orient="auto"
+            >
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#f59e0b" />
+            </marker>
+          </defs>
+          <path
+            d={arrowPath}
+            fill="none"
+            stroke="#f59e0b"
+            strokeWidth="3.2"
+            strokeDasharray="6 4"
+            strokeLinecap="round"
+            markerEnd="url(#tour-arrowhead)"
+          />
+        </svg>
+      )}
+
+      {/* Studio-Centered Tour Card (Styled seamlessly as part of The Studio) */}
       <div
-        style={{ ...cardStyle, width: 'min(430px, calc(100vw - 32px))' }}
-        className="fixed z-50 mt-themed-card mt-card-grain p-6 space-y-4 shadow-elevated animate-popover-in"
+        style={{ top: cardTop, left: cardLeft, width: cardW }}
+        className="fixed z-50 mt-themed-card mt-card-grain border-2 border-primary/50 p-6 space-y-4 shadow-elevated animate-popover-in"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 text-primary text-xs font-extrabold border border-primary/25">
-            <Compass className="w-3.5 h-3.5" />
-            Guided Studio Tour · {stepIdx + 1} / {TOUR_STEPS.length}
-          </span>
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-bordercol/80">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary text-[11px] font-extrabold border border-primary/30">
+              <Compass className="w-3.5 h-3.5" />
+              Studio Guide · {stepIdx + 1} / {TOUR_STEPS.length}
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-secondary/20 border border-secondary/40 text-[10px] font-mono font-bold text-ink">
+              {step.targetLabel}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setTourOpen(false)}
-            className="p-1.5 rounded-lg hover:bg-subtle text-muted hover:text-ink"
-            aria-label="Close Guided Tour"
+            className="p-1 rounded-lg hover:bg-subtle text-muted hover:text-ink"
+            aria-label="Close Studio Guide"
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
-
-        {/* Live Directional Callout Pill */}
-        <div className="px-3 py-2 rounded-xl bg-secondary/20 border border-secondary/45 text-xs font-extrabold text-ink flex items-center justify-between gap-2">
-          <span>{arrowIndicator}</span>
-          <span className="font-mono text-[10px] text-muted truncate">{step.targetHint}</span>
         </div>
 
         <div className="space-y-2">
@@ -219,7 +268,6 @@ export const GuidedTourModal: React.FC = () => {
           <span className="font-medium">{step.highlightNote}</span>
         </div>
 
-        {/* Step Progress Dots + Controls */}
         <div className="flex items-center justify-between pt-2 border-t border-bordercol">
           <button
             type="button"
@@ -237,7 +285,7 @@ export const GuidedTourModal: React.FC = () => {
                 key={idx}
                 type="button"
                 onClick={() => setStepIdx(idx)}
-                aria-label={`Jump to tour step ${idx + 1}`}
+                aria-label={`Jump to step ${idx + 1}`}
                 className={`h-2 rounded-full transition-all duration-300 ${
                   idx === stepIdx ? 'w-6 bg-primary' : 'w-2 bg-bordercol hover:bg-muted'
                 }`}
@@ -263,7 +311,7 @@ export const GuidedTourModal: React.FC = () => {
               }}
               className="mt-spring-btn px-4 py-1.5 rounded-xl bg-tertiary text-white text-xs font-extrabold shadow-sm"
             >
-              Start Building!
+              Explore the Studio!
             </button>
           )}
         </div>

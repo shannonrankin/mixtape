@@ -3,7 +3,7 @@
   "short_name": "PAMGuard Detector",
   "long_name": "PAMGuard Beaked Whale Click & Whistle Detector (.psfx)",
   "version": "1.0.0",
-  "category": "Capture & Detection",
+  "category": "1. Sensor & Field Collection",
   "status": "tested",
   "lifecycle": "Community Verified",
   "description": "Runs PAMGuard Click Detector (15–90 kHz FM upsweep trigger) and Whistle & Moan Detector using a versioned .psfx configuration template, outputting paired Binary Store files and an Acoustic Event SQLite database.",

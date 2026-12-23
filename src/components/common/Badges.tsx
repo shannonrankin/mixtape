@@ -1,5 +1,23 @@
 import React from 'react';
+import {
+  Activity,
+  Archive,
+  BarChart3,
+  CheckCircle2,
+  Compass,
+  FlaskConical,
+  Globe,
+  HardDrive,
+  HelpCircle,
+  Layers,
+  Radio,
+  ShieldCheck,
+  Sliders,
+  Sparkles,
+  XCircle
+} from 'lucide-react';
 import type {
+  ComponentStatus,
   DisciplineId,
   LifecycleState,
   SharingCode,
@@ -13,15 +31,15 @@ export const LifecycleBadge: React.FC<{ lifecycle?: LifecycleState }> = ({
 }) => {
   const styles: Record<LifecycleState, { cls: string; dot: string }> = {
     'Local Draft': {
-      cls: 'bg-amber-50 text-amber-900 border-amber-300',
+      cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-400/50',
       dot: 'bg-amber-500'
     },
     'Under Review': {
-      cls: 'bg-sky-50 text-sky-900 border-sky-300',
+      cls: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-400/50',
       dot: 'bg-sky-500'
     },
     'Community Verified': {
-      cls: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+      cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-400/50',
       dot: 'bg-emerald-500'
     }
   };
@@ -32,6 +50,129 @@ export const LifecycleBadge: React.FC<{ lifecycle?: LifecycleState }> = ({
     >
       <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
       {lifecycle}
+    </span>
+  );
+};
+
+/**
+ * Component Maturity / Status Pill (tested, pilot, draft, retired, unknown)
+ */
+export const StatusPill: React.FC<{ status?: ComponentStatus }> = ({ status = 'draft' }) => {
+  const map: Record<
+    ComponentStatus,
+    { label: string; cls: string; icon: React.ReactNode; title: string }
+  > = {
+    tested: {
+      label: 'Tested',
+      cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-400/50',
+      icon: <CheckCircle2 className="w-3 h-3" />,
+      title: 'Community tested and verified'
+    },
+    pilot: {
+      label: 'Pilot',
+      cls: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-400/50',
+      icon: <FlaskConical className="w-3 h-3" />,
+      title: 'In active pilot deployment'
+    },
+    draft: {
+      label: 'Draft',
+      cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-400/50',
+      icon: <Layers className="w-3 h-3" />,
+      title: 'Draft specification'
+    },
+    retired: {
+      label: 'Retired',
+      cls: 'bg-slate-500/20 text-slate-700 dark:text-slate-300 border-slate-400/60 line-through decoration-slate-400/80',
+      icon: <XCircle className="w-3 h-3 text-rose-500" />,
+      title: 'Retired component retained for historical reproducibility'
+    },
+    unknown: {
+      label: 'Unknown',
+      cls: 'bg-subtle text-muted border-bordercol',
+      icon: <HelpCircle className="w-3 h-3" />,
+      title: 'Unspecified status'
+    }
+  };
+  const m = map[status] ?? map.unknown;
+  return (
+    <span
+      title={m.title}
+      className={`mt-shutter-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${m.cls}`}
+    >
+      {m.icon}
+      <span>{m.label}</span>
+    </span>
+  );
+};
+
+export const FairScoreBadge: React.FC<{ score: number }> = ({ score }) => {
+  const tone =
+    score >= 85
+      ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-400/50'
+      : score >= 65
+        ? 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-400/50'
+        : 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-400/50';
+  return (
+    <span
+      title="Automated FAIR & Reproducibility Score"
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold border ${tone}`}
+    >
+      FAIR {score}%
+    </span>
+  );
+};
+
+export function getCategoryIcon(categoryOrIconName: string, className = 'w-4 h-4'): React.ReactNode {
+  const key = categoryOrIconName.toLowerCase();
+  if (key.includes('sensor') || key.includes('radio') || key.includes('platform')) {
+    return <Radio className={className} />;
+  }
+  if (key.includes('ingestion') || key.includes('storage') || key.includes('hard-drive') || key.includes('transfer')) {
+    return <HardDrive className={className} />;
+  }
+  if (key.includes('pre-processing') || key.includes('sliders') || key.includes('feature') || key.includes('denoising')) {
+    return <Sliders className={className} />;
+  }
+  if (key.includes('qaqc') || key.includes('shield')) {
+    return <ShieldCheck className={className} />;
+  }
+  if (key.includes('analysis') || key.includes('modeling') || key.includes('sparkles')) {
+    return <Sparkles className={className} />;
+  }
+  if (key.includes('synthesis') || key.includes('bar-chart') || key.includes('management')) {
+    return <BarChart3 className={className} />;
+  }
+  if (key.includes('archive')) {
+    return <Archive className={className} />;
+  }
+  if (key.includes('globe') || key.includes('taxonomy')) {
+    return <Globe className={className} />;
+  }
+  if (key.includes('compass') || key.includes('mission')) {
+    return <Compass className={className} />;
+  }
+  if (key.includes('activity') || key.includes('process')) {
+    return <Activity className={className} />;
+  }
+  return <Layers className={className} />;
+}
+
+export const CategoryIllustrationBadge: React.FC<{
+  category: string;
+  size?: 'sm' | 'md' | 'lg';
+}> = ({ category, size = 'md' }) => {
+  const dims =
+    size === 'lg'
+      ? 'w-12 h-12 rounded-2xl'
+      : size === 'sm'
+        ? 'w-7 h-7 rounded-lg'
+        : 'w-9 h-9 rounded-xl';
+  const iconCls = size === 'lg' ? 'w-6 h-6' : size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
+  return (
+    <span
+      className={`inline-flex items-center justify-center shrink-0 ${dims} bg-gradient-to-br from-primary/20 via-primary/10 to-tertiary/15 border border-primary/30 text-primary shadow-sm`}
+    >
+      {getCategoryIcon(category, iconCls)}
     </span>
   );
 };
@@ -51,10 +192,10 @@ export const TrustTierBadge: React.FC<{ tier: TrustTier }> = ({ tier }) => {
 export const SharingCodeBadge: React.FC<{ code: SharingCode }> = ({ code }) => {
   const color =
     code === 'PUBLIC'
-      ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+      ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-400/50'
       : code === 'PUBLIC_DATA_ONLY' || code === 'PACM_SUMMARY_ONLY'
-        ? 'bg-teal-50 text-teal-800 border-teal-300'
-        : 'bg-rose-50 text-rose-900 border-rose-300';
+        ? 'bg-teal-500/15 text-teal-800 dark:text-teal-200 border-teal-400/50'
+        : 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-400/50';
   return (
     <span
       title="Monotonically propagated data sharing governance scope"
@@ -116,13 +257,6 @@ export const DisciplineMascotBadge: React.FC<{
   );
 };
 
-/**
- * Theme-aware progress bar adapting visually across all 4 themes:
- * - `sine-wave` (Risograph Reef): Animated ocean waveform SVG
- * - `canopy-bar` (Minimalist Canopy): Smooth organic gradient leaf bar
- * - `shutter-ticks` (Pop-Art Camera Trap): Bold segmented camera frame ticks
- * - `bouncy-dots` (Playful Field Notebook): Cheerful field-marker trail
- */
 export const SineWaveProgressBar: React.FC<{ percent: number; label?: string }> = ({
   percent,
   label

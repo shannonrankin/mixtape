@@ -54,7 +54,7 @@ const VALID_SHARING_CODES = new Set([
   'NOAA_INTERNAL'
 ]);
 
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.git']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.user-config', '.secrets']);
 
 let failures = [];
 let scannedFiles = 0;
@@ -254,6 +254,17 @@ if (fs.existsSync(cloudGuardPath)) {
   }
 } else {
   failures.push('[CLOUD GUARD] Missing src/engine/cloudDryRun.ts');
+}
+
+// 7. Verify .gitignore isolates local user configs (.user-config/) and credentials (.secrets/)
+const gitignorePath = path.join(ROOT, '.gitignore');
+if (!fs.existsSync(gitignorePath)) {
+  failures.push('[GITIGNORE] Missing .gitignore to protect local user configs and secrets');
+} else {
+  const gi = fs.readFileSync(gitignorePath, 'utf8');
+  if (!gi.includes('.user-config/') || !gi.includes('.secrets/')) {
+    failures.push('[GITIGNORE] .gitignore must exclude .user-config/* and .secrets/');
+  }
 }
 
 if (failures.length > 0) {

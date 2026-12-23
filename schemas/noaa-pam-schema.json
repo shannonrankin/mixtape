@@ -115,6 +115,19 @@
       "description": "Standardized core.annotations records linked via 0-based recording_channel_id with label_code and sharing_code provenance.",
       "compatible_types": ["text/csv", "application/jsonl", "application/json"],
       "expected_file_extensions": [".csv", ".jsonl", ".json"]
+    },
+    {
+      "path": "core.summaries.daily_species_presence",
+      "namespace": "core",
+      "table": "daily_species_presence",
+      "column": "presence_summary_csv",
+      "data_type": "text/csv",
+      "sql_type": "table (date_utc, species_code, effort_hours, verified_present)",
+      "units": "daily presence & effort hours",
+      "required": true,
+      "description": "Effort-normalized daily and seasonal species presence synthesis table.",
+      "compatible_types": ["text/csv", "application/json"],
+      "expected_file_extensions": [".csv", ".json"]
     }
   ]
 }

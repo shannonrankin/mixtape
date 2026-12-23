@@ -3,7 +3,7 @@
   "short_name": "BANTER Confidence QAQC",
   "long_name": "Pointblank Posterior Probability & Core Annotation Alignment Gate",
   "version": "1.0.0",
-  "category": "Archive & Publishing",
+  "category": "6. Archive",
   "status": "tested",
   "lifecycle": "Community Verified",
   "description": "Audits BANTER posterior species scores with pointblank thresholds, routes marginal calls (< 0.65) to human analyst verification (MAYBE/UNVERIFIED), and exports standardized core.annotations CSV rows preserving sharing_code.",

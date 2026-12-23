@@ -3,7 +3,7 @@
   "short_name": "PAMpal Features",
   "long_name": "PAMpal AcousticStudy Call & Event Feature Extraction",
   "version": "1.0.0",
-  "category": "Feature Extraction",
+  "category": "3. Pre-Processing",
   "status": "tested",
   "lifecycle": "Community Verified",
   "description": "Combines PAMGuard binary detections and SQLite event groupings via R PAMpal into an AcousticStudy object, calculating standardized click spectra, peak frequency, -10 dB bandwidth, duration, upsweep rate, whistle contours, and inter-click intervals (ICI).",

@@ -36,7 +36,7 @@ $metaWf   = Get-Content (Join-Path $root 'schemas/meta/workflow.schema.json') -R
 $metaExt  = Get-Content (Join-Path $root 'schemas/meta/extension.schema.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $metaDs   = Get-Content (Join-Path $root 'schemas/meta/schema-definition.schema.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 
-$jsonFiles = Get-ChildItem -Path $root -Recurse -Filter *.json -File | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|\.git)\\' }
+$jsonFiles = Get-ChildItem -Path $root -Recurse -Filter *.json -File | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets)\\' -and $_.Name -ne 'package-lock.json' }
 foreach ($jf in $jsonFiles) {
   $rel = $jf.FullName.Substring($root.Length + 1).Replace('\','/')
   try {
@@ -61,8 +61,18 @@ foreach ($e in $extReg.extensions) {
 }
 
 $textFiles = Get-ChildItem -Path $root -Recurse -File | Where-Object {
-  $_.FullName -notmatch '\\(node_modules|dist|\.git)\\' -and
+  $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets)\\' -and
   $_.Name -notin @('security-audit.mjs', 'verify-offline.ps1', 'package-lock.json')
+}
+
+$giPath = Join-Path $root '.gitignore'
+if (-not (Test-Path $giPath)) {
+  $failures += "[GITIGNORE] Missing .gitignore"
+} else {
+  $giRaw = Get-Content $giPath -Raw -Encoding UTF8
+  if ($giRaw -notmatch '\.user-config' -or $giRaw -notmatch '\.secrets') {
+    $failures += "[GITIGNORE] .gitignore must protect .user-config and .secrets"
+  }
 }
 
 foreach ($tf in $textFiles) {

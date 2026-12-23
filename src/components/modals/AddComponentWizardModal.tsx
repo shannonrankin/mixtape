@@ -9,7 +9,12 @@ import {
   X
 } from 'lucide-react';
 import { useMixStore } from '../../store/useMixStore';
-import type { CatalogComponent, LifecycleState, SharingCode } from '../../types/mixtape';
+import type {
+  CatalogComponent,
+  ComponentStatus,
+  LifecycleState,
+  SharingCode
+} from '../../types/mixtape';
 import { reviewComponentSpec } from '../../review-engine';
 import { serializeToYaml, triggerFileDownload } from '../../engine/exporters';
 
@@ -51,6 +56,12 @@ export const AddComponentWizardModal: React.FC = () => {
   );
   const [lifecycle, setLifecycle] = useState<LifecycleState>(
     editingComponent ? 'Local Draft' : 'Local Draft'
+  );
+  const [compStatus, setCompStatus] = useState<ComponentStatus>(
+    editingComponent?.status ?? 'draft'
+  );
+  const [keywordsText, setKeywordsText] = useState<string>(
+    editingComponent?.keywords?.join(', ') ?? 'FAIR, pointblank'
   );
   const [sharingCode, setSharingCode] = useState<SharingCode>(
     editingComponent?.default_sharing_code ?? 'ORG_INTERNAL'
@@ -110,6 +121,8 @@ export const AddComponentWizardModal: React.FC = () => {
       setVersion(bumpPatchOrMinor(editingComponent.version));
       setCategory(editingComponent.category);
       setLifecycle('Local Draft');
+      setCompStatus(editingComponent.status);
+      setKeywordsText(editingComponent.keywords?.join(', ') ?? 'FAIR');
       setSharingCode(editingComponent.default_sharing_code ?? 'ORG_INTERNAL');
       setDescription(editingComponent.description);
       setInPortName(editingComponent.inputs[0]?.name ?? 'primary_input');
@@ -142,8 +155,10 @@ export const AddComponentWizardModal: React.FC = () => {
       setLongName('');
       setCompId('custom-scientific-track-v1');
       setVersion('1.0.0');
-      setCategory(categories[0]?.name ?? 'Capture & Detection');
+      setCategory(categories[0]?.name ?? '1. Sensor & Field Collection');
       setLifecycle('Local Draft');
+      setCompStatus('draft');
+      setKeywordsText('FAIR, pointblank');
       setSharingCode('ORG_INTERNAL');
       setDescription(
         'Standardized processing component with versioned schema contracts and reproducible QAQC.'
@@ -175,18 +190,27 @@ export const AddComponentWizardModal: React.FC = () => {
     const preservedExtraInputs = editingComponent ? editingComponent.inputs.slice(1) : [];
     const preservedExtraOutputs = editingComponent ? editingComponent.outputs.slice(1) : [];
 
+    const parsedKeywords = keywordsText
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+    if (compStatus === 'retired' && !parsedKeywords.includes('retired')) {
+      parsedKeywords.push('retired');
+    }
+
     return {
       id: compId.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
       short_name: shortName.trim() || 'New Track',
       long_name: longName.trim() || shortName.trim() || 'New Scientific Component Track',
       version: version.trim(),
       category,
-      status: lifecycle === 'Community Verified' ? 'tested' : 'draft',
+      status: compStatus,
       lifecycle,
       description,
-      keywords: editingComponent?.keywords?.length
-        ? editingComponent.keywords
-        : ['FAIR', includePointblankQaqc ? 'pointblank' : 'workflow'],
+      keywords:
+        parsedKeywords.length > 0
+          ? parsedKeywords
+          : ['FAIR', includePointblankQaqc ? 'pointblank' : 'workflow'],
       citations: editingComponent?.citations ?? [],
       schema_ref: activeSchemaRef,
       schema_version: activeSchemaVersion,
@@ -230,6 +254,8 @@ export const AddComponentWizardModal: React.FC = () => {
     longName,
     version,
     category,
+    compStatus,
+    keywordsText,
     lifecycle,
     sharingCode,
     description,
@@ -415,7 +441,7 @@ export const AddComponentWizardModal: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="md:col-span-2">
+            <div>
               <label className="block font-bold text-muted mb-1">Full Descriptive Title *</label>
               <input
                 type="text"
@@ -449,6 +475,28 @@ export const AddComponentWizardModal: React.FC = () => {
                   <option value="ORG_INTERNAL">ORG_INTERNAL</option>
                   <option value="NOAA_INTERNAL">NOAA_INTERNAL</option>
                 </select>
+              </div>
+            </div>
+            <div>
+              <label className="block font-bold text-muted mb-1">Status & Component Tags</label>
+              <div className="flex gap-1.5">
+                <select
+                  value={compStatus}
+                  onChange={(e) => setCompStatus(e.target.value as ComponentStatus)}
+                  className="px-2 py-1.5 rounded-lg border border-bordercol bg-canvas font-semibold"
+                >
+                  <option value="draft">Draft</option>
+                  <option value="pilot">Pilot</option>
+                  <option value="tested">Tested</option>
+                  <option value="retired">Retired</option>
+                </select>
+                <input
+                  type="text"
+                  value={keywordsText}
+                  onChange={(e) => setKeywordsText(e.target.value)}
+                  placeholder="Tags (comma-separated, e.g., retired)"
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-bordercol bg-canvas"
+                />
               </div>
             </div>
           </div>
