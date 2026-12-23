@@ -12,20 +12,32 @@ import type {
   DeployStepState,
   DisciplineId,
   EdgeValidationResult,
+  ExploreArtifactKind,
+  ExploreDatasetPreview,
+  ExploreExecutionMode,
+  ExploreNotebookDraft,
+  ExploreReviewRule,
+  ExploreRuleOverride,
+  ExploreSessionDownload,
+  ExploreStarterTemplate,
   ExtensionManifest,
   ExtensionsPolicy,
   IntermediaryStorageSpec,
   LeftNavMode,
   ManagerPermissionLevel,
   ManagerProject,
+  ManagerSubTask,
   MixtapeConfig,
   QaqcReport,
+  QuartoFrontmatter,
   RunReceipt,
   SampleManifest,
   SavedSchemaMap,
+  SavedUserFunction,
   SchemaDefinition,
   SchemaMapping,
   SettingsSectionId,
+  SharingCode,
   StudioTab,
   ThemeDefinition,
   ThemesRegistry,
@@ -42,10 +54,16 @@ import {
   discoverProfiles,
   fetchSharedWorkflowFromUrl,
   getAllSchemas,
+  getExploreReviewRules,
   getExtensionsRegistry,
   getThemesRegistry,
   type ProfilePack
 } from '../domain/loader';
+import {
+  createBlankExploreDraft,
+  forkExploreTemplateOrDraft
+} from '../engine/explore';
+import { triggerFileDownload } from '../engine/exporters';
 import {
   composeSubMixIntoWorkflow,
   computePreliminaryAutoEdges,
@@ -75,7 +93,87 @@ function pushHistory(past: WorkflowDefinition[], current: WorkflowDefinition): W
 
 const WORKSPACE_STORAGE_KEY = 'mixtape_v2_saved_workspace_v1';
 const USER_SETTINGS_STORAGE_KEY = 'mixtape_v2_user_settings_v1';
+const EXPLORE_DRAFTS_STORAGE_KEY = 'mixtape_v2_explore_drafts_v1';
+const USER_FUNCTIONS_STORAGE_KEY = 'mixtape_v2_user_functions_v1';
 const RECENT_MIX_KEY_PREFIX = 'mixtape_v2_recent_mix_';
+
+const DEFAULT_SEEDED_USER_FUNCTIONS: SavedUserFunction[] = [
+  {
+    id: 'ufn-iqr-outlier-screen',
+    name: 'flag_iqr_outliers',
+    language: 'python',
+    signature: 'flag_iqr_outliers(df, column: str, k: float = 1.5)',
+    description: 'Flags numeric values outside [Q1 - k*IQR, Q3 + k*IQR] without dropping rows.',
+    code: `def flag_iqr_outliers(df, column: str, k: float = 1.5):\n    q1 = df[column].quantile(0.25)\n    q3 = df[column].quantile(0.75)\n    iqr = q3 - q1\n    return (df[column] < (q1 - k * iqr)) | (df[column] > (q3 + k * iqr))`,
+    tags: ['outliers', 'qaqc', 'reusable'],
+    created_at: '2026-12-22T00:00:00Z'
+  },
+  {
+    id: 'ufn-effort-normalize',
+    name: 'normalize_by_effort_hours',
+    language: 'python',
+    signature: 'normalize_by_effort_hours(counts, effort_hours)',
+    description: 'Computes effort-normalized observation rate with zero-division protection.',
+    code: `def normalize_by_effort_hours(counts, effort_hours):\n    safe_effort = effort_hours.clip(lower=1e-6)\n    return counts / safe_effort`,
+    tags: ['synthesis', 'effort', 'metrics'],
+    created_at: '2026-12-22T00:00:00Z'
+  }
+];
+
+function loadPersistedExploreDrafts(): ExploreNotebookDraft[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(EXPLORE_DRAFTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as ExploreNotebookDraft[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+let exploreDraftSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+function savePersistedExploreDrafts(drafts: ExploreNotebookDraft[], immediate = false): void {
+  if (typeof localStorage === 'undefined') return;
+  const persistNow = () => {
+    try {
+      if (scanObjectForSecrets(drafts).length > 0) return;
+      localStorage.setItem(EXPLORE_DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+    } catch {
+      // ignore quota errors
+    }
+  };
+  if (immediate) {
+    if (exploreDraftSaveTimer) clearTimeout(exploreDraftSaveTimer);
+    persistNow();
+    return;
+  }
+  if (exploreDraftSaveTimer) clearTimeout(exploreDraftSaveTimer);
+  exploreDraftSaveTimer = setTimeout(persistNow, 350);
+}
+
+function loadPersistedUserFunctions(): SavedUserFunction[] {
+  if (typeof localStorage === 'undefined') return DEFAULT_SEEDED_USER_FUNCTIONS;
+  try {
+    const raw = localStorage.getItem(USER_FUNCTIONS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SEEDED_USER_FUNCTIONS;
+    const parsed = JSON.parse(raw) as SavedUserFunction[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_SEEDED_USER_FUNCTIONS;
+  } catch {
+    return DEFAULT_SEEDED_USER_FUNCTIONS;
+  }
+}
+
+function savePersistedUserFunctions(fns: SavedUserFunction[]): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (scanObjectForSecrets(fns).length > 0) return;
+    localStorage.setItem(USER_FUNCTIONS_STORAGE_KEY, JSON.stringify(fns));
+  } catch {
+    // ignore quota errors
+  }
+}
 
 function loadPersistedUserSettings(): Partial<UserSettingsConfig> {
   if (typeof localStorage === 'undefined') return {};
@@ -249,6 +347,15 @@ export interface MixStoreState {
   automationEvents: AutomationEvent[];
   managerQuery: string;
 
+  // Explore Mode (R&D Workbench)
+  exploreTemplates: ExploreStarterTemplate[];
+  exploreRules: ExploreReviewRule[];
+  exploreRuleOverrides: Record<string, ExploreRuleOverride>;
+  exploreDrafts: ExploreNotebookDraft[];
+  activeExploreDraftId: string | null;
+  userFunctions: SavedUserFunction[];
+  exploreSessionDownloads: ExploreSessionDownload[];
+
   // Actions
   initializeFromEnvironment: () => Promise<void>;
   setAppMode: (mode: AppMode) => void;
@@ -384,6 +491,60 @@ export interface MixStoreState {
   ) => Promise<void>;
   updateAutomationRules: (patch: Partial<AutomationRulesConfig>) => void;
   setManagerQuery: (query: string) => void;
+
+  // Explore Mode Actions
+  setActiveExploreDraftId: (id: string | null) => void;
+  createExploreDraft: (params: {
+    name: string;
+    author: string;
+    dateInitiated: string;
+    description: string;
+    kind: ExploreArtifactKind;
+    executionMode: ExploreExecutionMode;
+    sharingCode: SharingCode;
+    suggestedCategory: string;
+    targetGithubRepo?: string;
+    linkedGithubIssue?: string;
+    pairWithManageBoard?: boolean;
+  }) => ExploreNotebookDraft;
+  forkExploreItem: (
+    source: ExploreStarterTemplate | ExploreNotebookDraft,
+    newName: string,
+    author: string
+  ) => ExploreNotebookDraft;
+  updateActiveExploreDraft: (
+    patch: Partial<
+      Pick<
+        ExploreNotebookDraft,
+        | 'name'
+        | 'title'
+        | 'author'
+        | 'description'
+        | 'execution_mode'
+        | 'sharing_code'
+        | 'suggested_category'
+        | 'target_github_repo'
+        | 'linked_github_issue'
+        | 'code_content'
+        | 'quarto_frontmatter'
+      >
+    >
+  ) => void;
+  deleteExploreDraft: (draftId: string) => void;
+  saveExploreSnapshot: (label?: string) => void;
+  restoreExploreSnapshot: (snapshotId: string) => void;
+  bindExploreDatasetPreview: (preview: ExploreDatasetPreview | null) => void;
+  triggerExploreHumanCheckpoint: (stepName: string, flaggedCount: number, reason: string) => void;
+  resolveExploreHumanCheckpoint: (decisionNote: string) => void;
+  saveUserFunction: (fn: Omit<SavedUserFunction, 'id' | 'created_at'>) => void;
+  deleteUserFunction: (id: string) => void;
+  updateExploreRuleOverride: (ruleId: string, override: ExploreRuleOverride) => void;
+  recordExploreDownload: (
+    filename: string,
+    mimeType: string,
+    content: string,
+    kindLabel: string
+  ) => void;
 }
 
 const initialProfiles = discoverProfiles();
@@ -425,7 +586,8 @@ function buildUserSettingsSnapshot(s: MixStoreState): UserSettingsConfig {
     workingEnvironment: s.workingEnvironment,
     defaultGithubRepo: s.defaultGithubRepo,
     customThemes: s.customThemes,
-    categoryOverridesByProfile: s.categoryOverridesByProfile
+    categoryOverridesByProfile: s.categoryOverridesByProfile,
+    exploreRuleOverrides: s.exploreRuleOverrides
   };
 }
 
@@ -509,6 +671,14 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   },
   automationEvents: [],
   managerQuery: '',
+
+  exploreTemplates: defaultPack.exploreTemplates ?? [],
+  exploreRules: getExploreReviewRules().rules,
+  exploreRuleOverrides: persistedSettings.exploreRuleOverrides ?? {},
+  exploreDrafts: loadPersistedExploreDrafts(),
+  activeExploreDraftId: null,
+  userFunctions: loadPersistedUserFunctions(),
+  exploreSessionDownloads: [],
 
   initializeFromEnvironment: async () => {
     const state = get();
@@ -621,6 +791,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       catalog: pack.catalog,
       workflows: pack.workflows,
       sampleManifests: pack.sampleManifests,
+      exploreTemplates: pack.exploreTemplates ?? [],
       myMix: createEmptyMix(schemaRef, schemaVersion),
       recentMix: recent,
       edgeValidations: {},
@@ -761,11 +932,17 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   clearLocalDraftCache: () => {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+      localStorage.removeItem(EXPLORE_DRAFTS_STORAGE_KEY);
       for (const pid of Object.keys(get().profiles)) {
         localStorage.removeItem(`${RECENT_MIX_KEY_PREFIX}${pid}`);
       }
     }
-    set({ hasSavedSnapshot: false, recentMix: null });
+    set({
+      hasSavedSnapshot: false,
+      recentMix: null,
+      exploreDrafts: [],
+      activeExploreDraftId: null
+    });
   },
 
   upsertCustomTheme: (theme) => {
@@ -1328,6 +1505,13 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
 
   registerLocalComponent: (comp, originalComp = null) => {
     const state = get();
+    const secretHits = scanObjectForSecrets(comp);
+    if (secretHits.length > 0) {
+      return {
+        ok: false,
+        error: `Blocked by Secret Hygiene Gate: ${secretHits[0]}`
+      };
+    }
     // Enforce immutable provenance rule: editing an existing component MUST change id/name OR increment version
     if (originalComp) {
       const sameIdAndVersion =
@@ -2121,5 +2305,364 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   updateAutomationRules: (patch) =>
     set((state) => ({ automationRules: { ...state.automationRules, ...patch } })),
 
-  setManagerQuery: (query) => set({ managerQuery: query })
+  setManagerQuery: (query) => set({ managerQuery: query }),
+
+  // ================== EXPLORE MODE (R&D WORKBENCH) ==================
+  setActiveExploreDraftId: (id) => set({ activeExploreDraftId: id }),
+
+  createExploreDraft: (params) => {
+    const state = get();
+    const activeSchema = state.schemas.find(
+      (s) => s.schema_ref === state.activeSchemaRef && s.schema_version === state.activeSchemaVersion
+    );
+    const linkedProjId =
+      params.pairWithManageBoard && state.managerProjects[0]
+        ? state.selectedProjectId || state.managerProjects[0].id
+        : null;
+
+    const newDraft = createBlankExploreDraft({
+      name: params.name,
+      author: params.author,
+      dateInitiated: params.dateInitiated,
+      description: params.description,
+      kind: params.kind,
+      executionMode: params.executionMode,
+      schemaRef: state.activeSchemaRef,
+      schemaVersion: state.activeSchemaVersion,
+      sharingCode: params.sharingCode,
+      suggestedCategory: params.suggestedCategory,
+      targetGithubRepo: params.targetGithubRepo || state.defaultGithubRepo,
+      linkedGithubIssue: params.linkedGithubIssue,
+      linkedManagerProjectId: linkedProjId,
+      primaryInPath: activeSchema?.fields[0]?.path,
+      primaryOutPath: activeSchema?.fields[1]?.path ?? activeSchema?.fields[0]?.path
+    });
+
+    const nextDrafts = [newDraft, ...state.exploreDrafts];
+    savePersistedExploreDrafts(nextDrafts);
+
+    let nextProjects = state.managerProjects;
+    const nextEvents = [...state.automationEvents];
+
+    if (params.pairWithManageBoard && linkedProjId) {
+      const now = new Date().toISOString();
+      nextProjects = state.managerProjects.map((proj) => {
+        if (proj.id !== linkedProjId) return proj;
+        const newSubTask: ManagerSubTask = {
+          id: `st-exp-${newDraft.id}`,
+          kind: 'component_step',
+          githubIssueNumber: params.linkedGithubIssue || `#EXP-${proj.subTasks.length + 1}`,
+          parentIssueNumber: proj.githubRootIssueNumber,
+          title: `[Explore R&D] ${newDraft.name}`,
+          poc: newDraft.author,
+          permission: 'manage',
+          status: 'in_progress',
+          sharingCode: newDraft.sharing_code,
+          available_at: now,
+          active_at: now,
+          completed_at: null,
+          expected_next_start: null,
+          delay_notes: '',
+          warnings: [],
+          offline_run: newDraft.execution_mode === 'handoff_kit',
+          qaqc_attached: null,
+          prior_qaqc_attached_id: null
+        };
+        return {
+          ...proj,
+          targetGithubRepo: params.targetGithubRepo || proj.targetGithubRepo,
+          updated_at: now,
+          subTasks: [newSubTask, ...proj.subTasks]
+        };
+      });
+      const adapter = getAdapter(
+        state.storageAdapterMode,
+        state.config.storageAdapter?.enterpriseApiBaseUrl ?? null
+      );
+      void adapter.saveProjects(nextProjects);
+      nextEvents.unshift({
+        id: `evt-exp-${Date.now().toString(36)}`,
+        timestamp: now,
+        rule: 'exploreManagePairing',
+        projectId: linkedProjId,
+        message: `Paired Explore ${newDraft.kind.toUpperCase()} draft "${newDraft.name}" onto Manage board.`,
+        severity: 'info'
+      });
+    }
+
+    set({
+      exploreDrafts: nextDrafts,
+      activeExploreDraftId: newDraft.id,
+      managerProjects: nextProjects,
+      automationEvents: nextEvents
+    });
+    return newDraft;
+  },
+
+  forkExploreItem: (source, newName, author) => {
+    const state = get();
+    const forked = forkExploreTemplateOrDraft(source, newName, author);
+    forked.target_github_repo = state.defaultGithubRepo;
+    const nextDrafts = [forked, ...state.exploreDrafts];
+    savePersistedExploreDrafts(nextDrafts);
+    set({
+      exploreDrafts: nextDrafts,
+      activeExploreDraftId: forked.id
+    });
+    return forked;
+  },
+
+  updateActiveExploreDraft: (patch) => {
+    const state = get();
+    if (!state.activeExploreDraftId) return;
+    const now = new Date().toISOString();
+    const nextDrafts = state.exploreDrafts.map((d) =>
+      d.id === state.activeExploreDraftId ? { ...d, ...patch, updated_at: now } : d
+    );
+    savePersistedExploreDrafts(nextDrafts);
+    set({ exploreDrafts: nextDrafts });
+  },
+
+  deleteExploreDraft: (draftId) => {
+    const state = get();
+    const nextDrafts = state.exploreDrafts.filter((d) => d.id !== draftId);
+    savePersistedExploreDrafts(nextDrafts);
+    set({
+      exploreDrafts: nextDrafts,
+      activeExploreDraftId:
+        state.activeExploreDraftId === draftId ? null : state.activeExploreDraftId
+    });
+  },
+
+  saveExploreSnapshot: (label) => {
+    const state = get();
+    const active = state.exploreDrafts.find((d) => d.id === state.activeExploreDraftId);
+    if (!active) return;
+    const now = new Date().toISOString();
+    const snap = {
+      id: `snap-${Date.now().toString(36)}`,
+      saved_at: now,
+      label: label?.trim() || `Checkpoint ${now.slice(11, 19)}`,
+      code_content: active.code_content,
+      quarto_frontmatter: active.quarto_frontmatter
+        ? ({ ...active.quarto_frontmatter } as QuartoFrontmatter)
+        : undefined
+    };
+    const nextDrafts = state.exploreDrafts.map((d) =>
+      d.id === active.id
+        ? { ...d, updated_at: now, snapshots: [snap, ...d.snapshots].slice(0, 15) }
+        : d
+    );
+    savePersistedExploreDrafts(nextDrafts);
+    set({ exploreDrafts: nextDrafts });
+  },
+
+  restoreExploreSnapshot: (snapshotId) => {
+    const state = get();
+    const active = state.exploreDrafts.find((d) => d.id === state.activeExploreDraftId);
+    if (!active) return;
+    const found = active.snapshots.find((s) => s.id === snapshotId);
+    if (!found) return;
+    const now = new Date().toISOString();
+    const nextDrafts = state.exploreDrafts.map((d) =>
+      d.id === active.id
+        ? {
+            ...d,
+            code_content: found.code_content,
+            quarto_frontmatter: found.quarto_frontmatter ?? d.quarto_frontmatter,
+            updated_at: now
+          }
+        : d
+    );
+    savePersistedExploreDrafts(nextDrafts);
+    set({ exploreDrafts: nextDrafts });
+  },
+
+  bindExploreDatasetPreview: (preview) => {
+    const state = get();
+    if (!state.activeExploreDraftId) return;
+    const nextDrafts = state.exploreDrafts.map((d) =>
+      d.id === state.activeExploreDraftId
+        ? { ...d, dataset_preview: preview, updated_at: new Date().toISOString() }
+        : d
+    );
+    savePersistedExploreDrafts(nextDrafts);
+    set({ exploreDrafts: nextDrafts });
+  },
+
+  triggerExploreHumanCheckpoint: (stepName, flaggedCount, reason) => {
+    const state = get();
+    const active = state.exploreDrafts.find((d) => d.id === state.activeExploreDraftId);
+    if (!active) return;
+    const now = new Date().toISOString();
+    const targetProjId =
+      active.linked_manager_project_id ||
+      state.selectedProjectId ||
+      state.managerProjects[0]?.id ||
+      null;
+    const taskId = `st-cp-${active.id}`;
+
+    let nextProjects = state.managerProjects;
+    if (targetProjId) {
+      nextProjects = state.managerProjects.map((proj) => {
+        if (proj.id !== targetProjId) return proj;
+        const exists = proj.subTasks.some((t) => t.id === taskId);
+        const cpTask: ManagerSubTask = {
+          id: taskId,
+          kind: 'component_step',
+          githubIssueNumber: active.linked_github_issue || `#CP-${proj.subTasks.length + 1}`,
+          parentIssueNumber: proj.githubRootIssueNumber,
+          title: `[Explore Checkpoint] ${stepName} (${flaggedCount} flagged)`,
+          poc: active.author,
+          permission: 'manage',
+          status: 'review_gate',
+          sharingCode: active.sharing_code,
+          available_at: now,
+          active_at: now,
+          completed_at: null,
+          expected_next_start: null,
+          delay_notes: `Paused at human_review_checkpoint: ${reason}`,
+          warnings: [`${flaggedCount} outlier/marginal item(s) awaiting human review.`],
+          offline_run: true,
+          qaqc_attached: null,
+          prior_qaqc_attached_id: null
+        };
+        return {
+          ...proj,
+          updated_at: now,
+          subTasks: exists
+            ? proj.subTasks.map((t) => (t.id === taskId ? cpTask : t))
+            : [cpTask, ...proj.subTasks]
+        };
+      });
+      const adapter = getAdapter(
+        state.storageAdapterMode,
+        state.config.storageAdapter?.enterpriseApiBaseUrl ?? null
+      );
+      void adapter.saveProjects(nextProjects);
+    }
+
+    const cpState = {
+      active: true,
+      stepName,
+      flaggedCount,
+      reason,
+      pausedAt: now,
+      resolvedAt: null,
+      decisionNote: '',
+      syncedManagerTaskId: targetProjId ? taskId : null
+    };
+
+    const nextDrafts = state.exploreDrafts.map((d) =>
+      d.id === active.id ? { ...d, checkpoint_state: cpState, updated_at: now } : d
+    );
+    savePersistedExploreDrafts(nextDrafts);
+
+    set({
+      exploreDrafts: nextDrafts,
+      managerProjects: nextProjects,
+      automationEvents: [
+        {
+          id: `evt-cp-${Date.now().toString(36)}`,
+          timestamp: now,
+          rule: 'human_review_checkpoint',
+          projectId: targetProjId || 'explore',
+          message: `Explore paused at "${stepName}" (${flaggedCount} flagged) — synced task to Manage board.`,
+          severity: 'warning'
+        },
+        ...state.automationEvents
+      ]
+    });
+  },
+
+  resolveExploreHumanCheckpoint: (decisionNote) => {
+    const state = get();
+    const active = state.exploreDrafts.find((d) => d.id === state.activeExploreDraftId);
+    if (!active || !active.checkpoint_state) return;
+    const now = new Date().toISOString();
+    const taskId = active.checkpoint_state.syncedManagerTaskId;
+
+    let nextProjects = state.managerProjects;
+    if (taskId) {
+      nextProjects = state.managerProjects.map((proj) => ({
+        ...proj,
+        subTasks: proj.subTasks.map((st) =>
+          st.id === taskId
+            ? {
+                ...st,
+                status: 'done' as const,
+                completed_at: now,
+                delay_notes: `Checkpoint approved: ${decisionNote || 'Verified'}`
+              }
+            : st
+        )
+      }));
+      const adapter = getAdapter(
+        state.storageAdapterMode,
+        state.config.storageAdapter?.enterpriseApiBaseUrl ?? null
+      );
+      void adapter.saveProjects(nextProjects);
+    }
+
+    const nextDrafts = state.exploreDrafts.map((d) =>
+      d.id === active.id
+        ? {
+            ...d,
+            updated_at: now,
+            checkpoint_state: {
+              ...d.checkpoint_state!,
+              active: false,
+              resolvedAt: now,
+              decisionNote: decisionNote || 'Approved in Explore workbench.'
+            }
+          }
+        : d
+    );
+    savePersistedExploreDrafts(nextDrafts);
+    set({ exploreDrafts: nextDrafts, managerProjects: nextProjects });
+  },
+
+  saveUserFunction: (fnInput) => {
+    const state = get();
+    const entry: SavedUserFunction = {
+      ...fnInput,
+      id: `ufn-${Date.now().toString(36)}`,
+      created_at: new Date().toISOString()
+    };
+    const nextFns = [entry, ...state.userFunctions.filter((f) => f.name !== entry.name)];
+    savePersistedUserFunctions(nextFns);
+    set({ userFunctions: nextFns });
+  },
+
+  deleteUserFunction: (id) => {
+    const nextFns = get().userFunctions.filter((f) => f.id !== id);
+    savePersistedUserFunctions(nextFns);
+    set({ userFunctions: nextFns });
+  },
+
+  updateExploreRuleOverride: (ruleId, override) => {
+    const nextOverrides = {
+      ...get().exploreRuleOverrides,
+      [ruleId]: override
+    };
+    set({ exploreRuleOverrides: nextOverrides });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+  },
+
+  recordExploreDownload: (filename, mimeType, content, kindLabel) => {
+    triggerFileDownload(filename, content, mimeType);
+    const cappedContent =
+      content.length > 512 * 1024 ? content.slice(0, 512 * 1024) : content;
+    const rec: ExploreSessionDownload = {
+      id: `dl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      filename,
+      mimeType,
+      content: cappedContent,
+      exportedAt: new Date().toISOString(),
+      kindLabel
+    };
+    set((s) => ({
+      exploreSessionDownloads: [rec, ...s.exploreSessionDownloads].slice(0, 30)
+    }));
+  }
 }));

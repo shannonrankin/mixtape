@@ -9,16 +9,17 @@
 1. **Strict Engine Purity ("Record Player vs. Albums"):**
    - `/src` contains **zero** hardcoded domain names, acoustic MIME shortcuts, private URLs, or credentials.
    - All domain categories, schemas (`compatible_types`, `expected_file_extensions`), sample dry-run manifests, extension allowlists, and themes live strictly in declarative JSON (`mixtape.config.json`, `/profiles/*`, `/schemas/*`, `/extensions/*`, `/themes/*`).
-2. **Three Seamless Views Sharing Live State:**
+2. **Four Seamless Views Sharing Live State (`Explore` · `Mix` · `Play` · `Manage`):**
+   - **Explore (`R&D Workbench`):** Sandboxed data exploration and code development workbench for **Marimo Notebooks** (`wasm_sandbox` + `.py` Run Kits) and **Quarto Documents (`.qmd`)** (YAML frontmatter + live client-side preview + `_quarto.yml` Run Kits). Includes row-limit dataset guardrails, timestamped local snapshots (*Undo to Last Good State*), `/user-workspace/functions/` reusable helpers, `human_review_checkpoint` synced to the `Manage` board, deterministic **🔴 Red / 🟡 Yellow / 🟢 Green** Code Check, automatic `pyproject.toml` / `environment.yml` Reproducibility Envelopes, and **1-Click Graduation to a Workflow Component ("Track")**.
    - **Mix (`Build Studio`):** 7-stage Track Library (separating `6. Archive` and `7. Synthesis Products`), Composable Sub-Mixes, `pointblank`-by-default Add/Edit Wizard with `Retired` provenance tags, simplified Studio Home with Tips & Tricks, interactive `@xyflow/react` v12 branching canvas with toggleable Mini-Map, read-only dry-runs, and editable **`.drawio.svg`** / RO-Crate / Marimo `.py` / Markdown / YAML exports.
-   - **Play: Run Workflows (`Deploy Mode`):** Biologist-friendly step-by-step execution (`Confirm Inputs` → `Run Step or Attach Receipt` → `Review QAQC & Save Outputs`), local Run Kits (`.psfx`, `.yaml`, CLI, Marimo `.py`), isolated offline Web Worker CSV/TSV validation, external `run-receipt.json` dropzone, and live sync to Studio Manager.
-   - **Studio Manager (`Project Management`):** Pluggable Storage Adapter (`IndexedDB` + JSON/YAML logs for static deployments; cleanly abstracted `Postgres RBAC` adapter), **per-project multi-repository GitHub Issue linking** (`owner/repo` support for collaborators/members across different lab repos), friction timestamps, automation rules, repeatable dataset-swap templates, and a deterministic zero-key Manager Assistant filter bar.
-3. **Isolated Personal User Settings & Credential Safety:**
-   - Personal preferences (Day/Night mode, themes, working environment `Sandbox` / `Local` / `Cloud`, custom stage order, and default GitHub repo) save strictly to isolated user settings (`mixtape-user-settings.json` / `.yaml`), never mutating shared repository files.
-   - Local exported personal configs and any credentials live strictly inside gitignored `.user-config/` and `.secrets/` directories (enforced by `scripts/security-audit.mjs` and `scripts/verify-offline.ps1`).
-3. **Featured Demo Workflow — Beaked Whale BANTER:**
+   - **Play: Run Workflows (`Deploy Mode`):** Biologist-friendly step-by-step execution (`Confirm Inputs` → `Run Step or Attach Receipt` → `Review QAQC & Save Outputs`), local Run Kits (`.psfx`, `.yaml`, CLI, Marimo `.py`), isolated offline Web Worker CSV/TSV validation, external `run-receipt.json` dropzone, and live sync to Manage.
+   - **Manage (`Studio Manager`):** Pluggable Storage Adapter (`IndexedDB` + JSON/YAML logs for static deployments; cleanly abstracted `Postgres RBAC` adapter), **per-project multi-repository GitHub Issue linking** (`owner/repo` support for collaborators/members across different lab repos), friction timestamps, automation rules, repeatable dataset-swap templates, and a deterministic zero-key Manager Assistant filter bar.
+3. **Strict Base-vs-User Data Separation & Credential Safety:**
+   - Personal preferences, Explore rule overrides, user drafts, snapshots, and `/user-workspace/functions/` save strictly in isolated user storage namespaces and gitignored folders (`user-workspace/*`, `.user-config/*`), never mutating base application code or rules.
+   - Local credentials and API keys live exclusively in gitignored `.secrets/` or `.env.local` (documented in [`.env.example`](./.env.example)), enforced by `scripts/security-audit.mjs` and `scripts/verify-offline.ps1`.
+4. **Featured Demo Workflow — Beaked Whale BANTER:**
    - Modeled after [`shannonrankin/BANTER_BeakedWhales`](https://github.com/shannonrankin/BANTER_BeakedWhales): wires a **PAMGuard** click/whistle detector (`handoff_kit` with `.psfx` config template) → **PAMpal** AcousticStudy feature extraction → isolated **Pointblank** QAQC → **BANTER** two-stage hierarchical species classification → standardized `core.annotations` alignment.
-4. **Dual-Repo & Multi-Discipline Ready:**
+5. **Dual-Repo & Multi-Discipline Ready:**
    - Ships with isolated profiles under `/profiles/template-starter`, `/profiles/noaa-pam`, and `/profiles/edna-demo` plus 4 springy themes (*Risograph Reef*, *Minimalist Canopy*, *Pop-Art Camera Trap*, *Playful Field Notebook*).
 
 ---

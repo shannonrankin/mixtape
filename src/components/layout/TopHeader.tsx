@@ -7,6 +7,7 @@ import {
   Database,
   Disc3,
   Download,
+  FlaskConical,
   HardDrive,
   Kanban,
   Moon,
@@ -34,7 +35,8 @@ export const TopHeader: React.FC = () => {
     setExportModalOpen,
     openTab,
     myMix,
-    managerProjects
+    managerProjects,
+    exploreDrafts
   } = useMixStore();
 
   const [modeMenuOpen, setModeMenuOpen] = useState(false);
@@ -74,6 +76,13 @@ export const TopHeader: React.FC = () => {
     badgeCount?: number;
   }[] = [
     {
+      id: 'explore',
+      label: 'Explore (R&D Workbench)',
+      subtitle: 'Experiment in Marimo or Quarto, review & graduate to a Track',
+      icon: <FlaskConical className="w-4 h-4 text-tertiary" />,
+      badgeCount: exploreDrafts.length
+    },
+    {
       id: 'build',
       label: 'Mix (Build Studio)',
       subtitle: 'Browse tracks, wire workflows & validate schemas',
@@ -84,11 +93,11 @@ export const TopHeader: React.FC = () => {
       id: 'deploy',
       label: 'Play: Run Workflows',
       subtitle: 'Step-by-step execution, QAQC checks & run receipts',
-      icon: <Play className="w-4 h-4 text-tertiary" />
+      icon: <Play className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
     },
     {
       id: 'manager',
-      label: 'Studio Manager (Project Management)',
+      label: 'Manage (Studio Manager)',
       subtitle: 'Track runs, GitHub issues, POCs & bottlenecks',
       icon: <Kanban className="w-4 h-4 text-secondary" />,
       badgeCount: managerProjects.length

@@ -55,8 +55,18 @@ const CLIENT_SECRET_REGEXES = [
   }
 ];
 
+export function scanStringForSecrets(rawText: string): string[] {
+  const hits: string[] = [];
+  for (const rule of CLIENT_SECRET_REGEXES) {
+    if (rule.regex.test(rawText)) {
+      hits.push(rule.label);
+    }
+  }
+  return hits;
+}
+
 export function scanObjectForSecrets(obj: unknown): string[] {
-  const serialized = JSON.stringify(obj);
+  const serialized = typeof obj === 'string' ? obj : JSON.stringify(obj);
   const hits: string[] = [];
   for (const rule of CLIENT_SECRET_REGEXES) {
     if (rule.regex.test(serialized)) {

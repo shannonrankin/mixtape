@@ -96,7 +96,8 @@ export const CenterStudioPanel: React.FC = () => {
     catalogSearch,
     setCatalogSearch,
     catalogStatusFilter,
-    setCatalogStatusFilter
+    setCatalogStatusFilter,
+    setAppMode
   } = useMixStore();
 
   const [expandedTopic, setExpandedTopic] = useState<string | null>(null);
@@ -368,6 +369,13 @@ export const CenterStudioPanel: React.FC = () => {
                 What do you want to do?
               </h2>
               {[
+                {
+                  id: 'explore-proto',
+                  title: 'Prototype in Explore Mode (Marimo / Quarto → Graduate to Track)',
+                  summary: 'Experiment on row-capped datasets, run Code Check, and graduate into a Track.',
+                  actionLabel: 'Open Explore Workbench',
+                  onAction: () => setAppMode('explore')
+                },
                 {
                   id: 'browse',
                   title: 'Browse Vetted Track Components',

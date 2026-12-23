@@ -36,7 +36,7 @@ $metaWf   = Get-Content (Join-Path $root 'schemas/meta/workflow.schema.json') -R
 $metaExt  = Get-Content (Join-Path $root 'schemas/meta/extension.schema.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $metaDs   = Get-Content (Join-Path $root 'schemas/meta/schema-definition.schema.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 
-$jsonFiles = Get-ChildItem -Path $root -Recurse -Filter *.json -File | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets)\\' -and $_.Name -ne 'package-lock.json' }
+$jsonFiles = Get-ChildItem -Path $root -Recurse -Filter *.json -File | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets|user-workspace)\\' -and $_.Name -ne 'package-lock.json' }
 foreach ($jf in $jsonFiles) {
   $rel = $jf.FullName.Substring($root.Length + 1).Replace('\','/')
   try {
@@ -44,6 +44,11 @@ foreach ($jf in $jsonFiles) {
     if ($rel.Contains('/catalog/')) { Test-MetaSchema $d $metaComp $rel }
     elseif ($rel.Contains('/workflows/')) { Test-MetaSchema $d $metaWf $rel }
     elseif ($rel.StartsWith('schemas/') -and -not $rel.StartsWith('schemas/meta/')) { Test-MetaSchema $d $metaDs $rel }
+    elseif ($rel.Contains('/explore/')) {
+      if (-not $d.schema_ref -or -not $d.schema_version) {
+        $failures += "[EXPLORE MODEL] ${rel}: missing schema_ref or schema_version"
+      }
+    }
   } catch {
     $failures += "[INVALID JSON] ${rel}: $_"
   }
@@ -61,7 +66,7 @@ foreach ($e in $extReg.extensions) {
 }
 
 $textFiles = Get-ChildItem -Path $root -Recurse -File | Where-Object {
-  $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets)\\' -and
+  $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets|user-workspace)\\' -and
   $_.Name -notin @('security-audit.mjs', 'verify-offline.ps1', 'package-lock.json')
 }
 
@@ -70,9 +75,12 @@ if (-not (Test-Path $giPath)) {
   $failures += "[GITIGNORE] Missing .gitignore"
 } else {
   $giRaw = Get-Content $giPath -Raw -Encoding UTF8
-  if ($giRaw -notmatch '\.user-config' -or $giRaw -notmatch '\.secrets') {
-    $failures += "[GITIGNORE] .gitignore must protect .user-config and .secrets"
+  if ($giRaw -notmatch '\.user-config' -or $giRaw -notmatch '\.secrets' -or $giRaw -notmatch 'user-workspace') {
+    $failures += "[GITIGNORE] .gitignore must protect user-workspace, .user-config, and .secrets"
   }
+}
+if (-not (Test-Path (Join-Path $root '.env.example'))) {
+  $failures += "[ENV EXAMPLE] Missing .env.example"
 }
 
 foreach ($tf in $textFiles) {

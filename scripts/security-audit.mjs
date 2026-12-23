@@ -54,7 +54,7 @@ const VALID_SHARING_CODES = new Set([
   'NOAA_INTERNAL'
 ]);
 
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.user-config', '.secrets']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.user-config', '.secrets', 'user-workspace']);
 
 let failures = [];
 let scannedFiles = 0;
@@ -185,6 +185,7 @@ const modelJsonFiles = allFiles.filter((f) => {
     r.startsWith('catalog/') ||
     r.includes('/workflows/') ||
     r.startsWith('workflows/') ||
+    r.includes('/explore/') ||
     r.endsWith('sample-manifests.json')
   );
 });
@@ -256,15 +257,20 @@ if (fs.existsSync(cloudGuardPath)) {
   failures.push('[CLOUD GUARD] Missing src/engine/cloudDryRun.ts');
 }
 
-// 7. Verify .gitignore isolates local user configs (.user-config/) and credentials (.secrets/)
+// 7. Verify .gitignore isolates local user configs (.user-config/), user-workspace/, and credentials (.secrets/)
 const gitignorePath = path.join(ROOT, '.gitignore');
 if (!fs.existsSync(gitignorePath)) {
   failures.push('[GITIGNORE] Missing .gitignore to protect local user configs and secrets');
 } else {
   const gi = fs.readFileSync(gitignorePath, 'utf8');
-  if (!gi.includes('.user-config/') || !gi.includes('.secrets/')) {
-    failures.push('[GITIGNORE] .gitignore must exclude .user-config/* and .secrets/');
+  if (!gi.includes('.user-config/') || !gi.includes('.secrets/') || !gi.includes('user-workspace/')) {
+    failures.push('[GITIGNORE] .gitignore must exclude user-workspace/*, .user-config/*, and .secrets/');
   }
+}
+
+const envExamplePath = path.join(ROOT, '.env.example');
+if (!fs.existsSync(envExamplePath)) {
+  failures.push('[ENV EXAMPLE] Missing .env.example documenting gitignored local secret rules');
 }
 
 if (failures.length > 0) {

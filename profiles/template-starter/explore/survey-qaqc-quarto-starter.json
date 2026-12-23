@@ -1,0 +1,23 @@
+{
+  "id": "starter-quarto-synthesis-report",
+  "name": "seasonal-presence-synthesis-2026-12-22",
+  "title": "Seasonal Species Presence & Pointblank QAQC Quarto Report",
+  "author": "Open Science Synthesis Working Group",
+  "date_initiated": "2026-12-22",
+  "description": "Reproducible Quarto (.qmd) synthesis template combining Pointblank QAQC validation tables, effort-normalized presence equations, and Mermaid provenance diagrams for local `quarto render`.",
+  "kind": "quarto",
+  "execution_mode": "handoff_kit",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "sharing_code": "PACM_SUMMARY_ONLY",
+  "suggested_category": "7. Synthesis Products",
+  "tags": ["quarto", "synthesis", "pointblank", "R", "starter-example"],
+  "quarto_frontmatter": {
+    "title": "Seasonal Acoustic Presence & QAQC Synthesis",
+    "author": "Open Science Synthesis Working Group",
+    "date": "2026-12-22",
+    "format": "html",
+    "execute_echo": true
+  },
+  "code_content": "## Overview & Schema Contract\n\n<!-- @mixtape_input: core.annotations.standardized_table -->\n<!-- @mixtape_output: core.summaries.daily_species_presence -->\n\nThis Quarto report summarizes verified annotations into effort-normalized daily presence metrics:\n\n$$P_{\\text{adj}} = \\frac{D_{\\text{verified}}}{E_{\\text{hours}} \\times \\hat{p}_{\\text{det}}}$$\n\n```{mermaid}\nflowchart LR\n  A[\"Standardized Annotations\"] --> B[\"Pointblank Effort Audit\"]\n  B --> C[\"Daily Species Presence Table\"]\n```\n\n```{r}\nlibrary(pointblank)\nlibrary(dplyr)\n\nannotations <- read.csv(\"./datasets/verified_annotations_sample.csv\", nrows = 100)\nagent <- create_agent(tbl = annotations) |>\n  col_vals_not_null(vars(annotation_id, species_code)) |>\n  interrogate()\n```\n"
+}

@@ -5,11 +5,17 @@ dist-ssr/
 .vite/
 *.local
 
+# Isolated User Workspace (Draft Notebooks, Snapshots, Saved Functions Library & Session Exports)
+user-workspace/*
+!user-workspace/functions/
+user-workspace/functions/*
+!user-workspace/functions/README.md
+
 # Isolated User Settings & Local Workspace Configs (Never overwrite global repo configs)
 .user-config/*
 !.user-config/README.md
 
-# Isolated Credentials, Passwords, Tokens & Keys (NEVER committed to Git)
+# Isolated Credentials, Passwords, API Keys & Tokens (NEVER committed to Git)
 .secrets/
 .env
 .env.*

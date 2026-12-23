@@ -2,6 +2,8 @@ import type {
   CatalogComponent,
   ColorScheme,
   DisciplineId,
+  ExploreRulesetFile,
+  ExploreStarterTemplate,
   ExtensionRegistry,
   MixtapeConfig,
   ReviewRuleset,
@@ -16,6 +18,7 @@ import rootConfigJson from '../../mixtape.config.json';
 import themesRegistryJson from '../../themes/themes.json';
 import extensionsRegistryJson from '../../extensions/extensions.json';
 import defaultRulesJson from '../../review-rules/default-rules.json';
+import exploreRulesJson from '../../review-rules/explore-rules.json';
 
 const profileConfigModules = import.meta.glob('../../profiles/*/config.json', { eager: true }) as Record<
   string,
@@ -32,6 +35,10 @@ const profileWorkflowModules = import.meta.glob('../../profiles/*/workflows/*.js
   string,
   { default: WorkflowDefinition }
 >;
+const profileExploreModules = import.meta.glob('../../profiles/*/explore/*.json', { eager: true }) as Record<
+  string,
+  { default: ExploreStarterTemplate }
+>;
 const schemaModules = import.meta.glob('../../schemas/*.json', { eager: true }) as Record<
   string,
   { default: SchemaDefinition }
@@ -43,6 +50,7 @@ export interface ProfilePack {
   catalog: CatalogComponent[];
   workflows: WorkflowDefinition[];
   sampleManifests: SampleManifest[];
+  exploreTemplates: ExploreStarterTemplate[];
 }
 
 export function getRootConfig(): MixtapeConfig {
@@ -59,6 +67,10 @@ export function getExtensionsRegistry(): ExtensionRegistry {
 
 export function getDefaultReviewRules(): ReviewRuleset {
   return defaultRulesJson as unknown as ReviewRuleset;
+}
+
+export function getExploreReviewRules(): ExploreRulesetFile {
+  return exploreRulesJson as unknown as ExploreRulesetFile;
 }
 
 export function getAllSchemas(): SchemaDefinition[] {
@@ -112,12 +124,20 @@ export function discoverProfiles(): Record<string, ProfilePack> {
       }
     }
 
+    const exploreTemplates: ExploreStarterTemplate[] = [];
+    for (const [expPath, expMod] of Object.entries(profileExploreModules)) {
+      if (expPath.includes(`/profiles/${profileId}/explore/`)) {
+        exploreTemplates.push(expMod.default);
+      }
+    }
+
     packs[profileId] = {
       profileId,
       config: mergedConfig,
       catalog,
       workflows,
-      sampleManifests
+      sampleManifests,
+      exploreTemplates
     };
   }
 

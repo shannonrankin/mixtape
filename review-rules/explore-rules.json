@@ -1,0 +1,79 @@
+{
+  "id": "mixtape-explore-review-rules-v2",
+  "version": "2.0.0",
+  "description": "Deterministic Red / Yellow / Green safety, reproducibility, and FAIR readiness rules for Explore Mode notebooks and Quarto documents. Users may save non-security rule overrides in their personal user-settings file.",
+  "rules": [
+    {
+      "id": "exp-zero-secrets",
+      "level": "red",
+      "title": "Zero Hardcoded Secrets, Tokens, or Private Endpoints",
+      "description": "Blocks API keys, GitHub PATs, OAuth tokens, PEM private keys, DB password URIs, and internal Cloud Run / RFC1918 endpoints.",
+      "remediation": "Move credentials to gitignored `.secrets/` or `.env.local` and reference via environment variables on your local workstation.",
+      "userOverridable": false
+    },
+    {
+      "id": "exp-mandatory-metadata",
+      "level": "red",
+      "title": "Mandatory Provenance Metadata Declared",
+      "description": "Requires Author, Date Initiated, Basic Description, Name, and explicit schema_ref + schema_version.",
+      "remediation": "Complete all 4 mandatory notebook metadata fields and verify active schema binding.",
+      "userOverridable": false
+    },
+    {
+      "id": "exp-extension-policy-guard",
+      "level": "red",
+      "title": "Respects Active Extension & Network Allowlist Policy",
+      "description": "Flags outbound network calls when `local_handoff_only` is active or when a URL host is outside `allowlistDomains`.",
+      "remediation": "Use local dataset files / Handoff Kits, or restrict HTTPS calls to vetted `allowlistDomains`.",
+      "userOverridable": false
+    },
+    {
+      "id": "exp-destructive-fs-guard",
+      "level": "red",
+      "title": "No Unguarded Recursive Deletion or Raw Archive Overwrites",
+      "description": "Blocks `shutil.rmtree`, `os.remove`, `unlink(..., recursive=TRUE)`, or `DROP TABLE` in exploratory scripts.",
+      "remediation": "Write exploratory outputs strictly to `./scratch/` or `./user-workspace/` without deleting raw primary inputs.",
+      "userOverridable": false
+    },
+    {
+      "id": "exp-name-convention",
+      "level": "yellow",
+      "title": "Follows `<topic>-<data>-<date>` Naming Convention",
+      "description": "Recommends lowercase hyphenated `<topic>-<data>-<YYYY-MM-DD>` naming for clean provenance sorting.",
+      "remediation": "Rename draft to `<topic>-<data>-<YYYY-MM-DD>` (e.g., `click-qc-survey01-2026-12-22`).",
+      "userOverridable": true
+    },
+    {
+      "id": "exp-qaqc-assertion",
+      "level": "yellow",
+      "title": "Includes Pointblank or Data Quality Assertions",
+      "description": "Checks for `pointblank` validation steps (or explicit schema/NaN assertions) before graduating to a Catalog Track.",
+      "remediation": "Insert a `pointblank` QAQC snippet from the right-hand Snippets & Widgets panel.",
+      "userOverridable": true
+    },
+    {
+      "id": "exp-no-workstation-abs-paths",
+      "level": "yellow",
+      "title": "Uses Portable Relative Paths Instead of Workstation User Paths",
+      "description": "Warns on hardcoded `C:\\Users\\...` or `/Users/...` file paths that break reproducibility on other machines.",
+      "remediation": "Replace personal home paths with relative `./datasets/...` paths or mapped `schema_path` variables.",
+      "userOverridable": true
+    },
+    {
+      "id": "exp-human-checkpoint",
+      "level": "yellow",
+      "title": "Uses `human_review_checkpoint` for Outlier / Threshold Filtering",
+      "description": "Recommends pausing at a human checkpoint when subsetting outliers or marginal model scores.",
+      "remediation": "Insert `human_review_checkpoint(...)` to log outlier review decisions on the Manage board.",
+      "userOverridable": true
+    },
+    {
+      "id": "exp-io-schema-tags",
+      "level": "green",
+      "title": "Declares Explicit Input/Output Schema Paths & Imports",
+      "description": "Confirms `@mixtape_input` / `@mixtape_output` schema contracts and clean package imports for 1-click Track publishing.",
+      "remediation": "Add `# @mixtape_input: <schema_path>` and `# @mixtape_output: <schema_path>` comments to pre-fill Track ports.",
+      "userOverridable": true
+    }
+  ]
+}

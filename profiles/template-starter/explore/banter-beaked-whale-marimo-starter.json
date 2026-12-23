@@ -1,0 +1,20 @@
+{
+  "id": "starter-banter-beaked-whale-marimo",
+  "name": "beaked-whale-banter-acousticstudy-2026-12-22",
+  "title": "Beaked Whale BANTER Event Explorer & Posterior Threshold QAQC",
+  "author": "Open Bioacoustics Community (shannonrankin/BANTER_BeakedWhales)",
+  "date_initiated": "2026-12-22",
+  "description": "Interactive Marimo R&D notebook exploring PAMpal click/whistle event features, tuning BANTER posterior probability thresholds via an anywidget slider, running Pointblank NaN/frequency assertions, and pausing at a human review checkpoint for marginal (<0.65) detections.",
+  "kind": "marimo",
+  "execution_mode": "wasm_sandbox",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "sharing_code": "ORG_INTERNAL",
+  "suggested_category": "5. Analysis & Modeling",
+  "tags": ["BANTER", "beaked whales", "PAMpal", "pointblank", "anywidget", "starter-example"],
+  "prior_run_receipt": {
+    "receipt_id": "rcpt-community-seed-001",
+    "note": "Historical example receipt — automatically stripped when you Fork / Clone this notebook."
+  },
+  "code_content": "import marimo as mo\nimport pandas as pd\nimport pointblank as pb\nfrom user_workspace.checkpoints import human_review_checkpoint\n\n# @mixtape_input: events.pampal.acoustic_study_features (text/csv)\n# @mixtape_output: events.banter.species_predictions (text/csv)\n\napp = mo.App(width=\"medium\")\n\n@app.cell\ndef load_features():\n    # Row-capped preview dataset bound from Schema & Dataset Connector\n    events_df = pd.read_csv(\"./datasets/pampal_beaked_whale_events_preview.csv\", nrows=100)\n    return (events_df,)\n\n@app.cell\ndef interactive_threshold_widget():\n    # anywidget-compatible interactive threshold control\n    posterior_cutoff = mo.ui.slider(start=0.50, stop=0.95, step=0.05, value=0.65, label=\"BANTER Posterior Confidence Cutoff\")\n    return (posterior_cutoff,)\n\n@app.cell\ndef qaqc_pointblank_gate(events_df):\n    validation = (\n        pb.Validate(data=events_df)\n        .col_vals_not_null(columns=[\"event_id\", \"peak_freq_khz\", \"ici_sec\"])\n        .col_vals_between(columns=\"peak_freq_khz\", left=15.0, right=95.0)\n        .interrogate()\n    )\n    return (validation,)\n\n@app.cell\ndef review_marginal_events(events_df, posterior_cutoff):\n    marginal = events_df[events_df[\"posterior_prob\"] < posterior_cutoff.value]\n    human_review_checkpoint(\n        step_name=\"Verify Marginal Beaked Whale Events (< Cutoff)\",\n        flagged_count=len(marginal),\n        reason=\"Inspect echolocation click ICI & upsweep spectrograms before promoting to core.annotations\"\n    )\n    return (marginal,)\n\nif __name__ == \"__main__\":\n    app.run()\n"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "starter-edna-rarefaction-marimo",
+  "name": "edna-asv-decontam-2026-12-22",
+  "title": "Marine eDNA ASV Blank Decontamination & Read-Depth Explorer",
+  "author": "Marine Biodiversity eDNA Group",
+  "date_initiated": "2026-12-22",
+  "description": "Cross-discipline Marimo notebook exploring negative-control blank thresholds and OBIS Darwin Core taxon mapping.",
+  "kind": "marimo",
+  "execution_mode": "wasm_sandbox",
+  "schema_ref": "edna-obis-schema",
+  "schema_version": "1.0.0",
+  "sharing_code": "PUBLIC",
+  "suggested_category": "Blank & Pointblank QAQC",
+  "tags": ["eDNA", "ASV", "OBIS", "pointblank"],
+  "code_content": "import marimo as mo\nimport pandas as pd\nimport pointblank as pb\nfrom user_workspace.checkpoints import human_review_checkpoint\n\n# @mixtape_input: bioinfo.dada2.asv_count_matrix (text/tab-separated-values)\n# @mixtape_output: qaqc.decontam.cleaned_asv_table (text/csv)\n\napp = mo.App()\n\n@app.cell\ndef blank_threshold_check():\n    asv_df = pd.read_csv(\"./datasets/asv_counts_preview.tsv\", sep=\"\\t\", nrows=100)\n    pb.Validate(data=asv_df).col_vals_gt(columns=\"read_depth\", value=0).interrogate()\n    human_review_checkpoint(step_name=\"Review Field Blank Control Hits\", flagged_count=2, reason=\"Inspect low-read ASVs detected in negative controls\")\n    return (asv_df,)\n"
+}

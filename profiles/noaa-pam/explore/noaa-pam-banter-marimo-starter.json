@@ -1,0 +1,16 @@
+{
+  "id": "starter-noaa-pam-banter-marimo",
+  "name": "noaa-banter-drift-audit-2026-12-22",
+  "title": "NOAA PAM Drifting Buoy BANTER & Calibration Check",
+  "author": "NOAA PAM Science Team",
+  "date_initiated": "2026-12-22",
+  "description": "Exploratory Marimo notebook checking hydrophone transfer function bounds and BANTER species event probabilities with row-capped GCS archive safety.",
+  "kind": "marimo",
+  "execution_mode": "handoff_kit",
+  "schema_ref": "noaa-pam-schema",
+  "schema_version": "1.0.0",
+  "sharing_code": "NOAA_INTERNAL",
+  "suggested_category": "Analysis & Modeling",
+  "tags": ["NOAA", "BANTER", "pointblank", "calibration"],
+  "code_content": "import marimo as mo\nimport pandas as pd\nimport pointblank as pb\nfrom user_workspace.checkpoints import human_review_checkpoint\n\n# @mixtape_input: reconcile.qaqc.validated_acoustic_events (text/csv)\n# @mixtape_output: events.banter.species_predictions (text/csv)\n\napp = mo.App()\n\n@app.cell\ndef inspect_sample():\n    df = pd.read_csv(\"./datasets/validated_events_sample.csv\", nrows=100)\n    pb.Validate(data=df).col_vals_not_null(columns=[\"event_id\"]).interrogate()\n    human_review_checkpoint(step_name=\"Confirm Transfer Function & Marginal Calls\", flagged_count=4, reason=\"Verify 0-based channel mapping\")\n    return (df,)\n"
+}

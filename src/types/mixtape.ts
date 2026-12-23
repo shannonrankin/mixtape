@@ -1,4 +1,4 @@
-export type AppMode = 'build' | 'deploy' | 'manager';
+export type AppMode = 'explore' | 'build' | 'deploy' | 'manager';
 
 export type ColorScheme = 'day' | 'night';
 
@@ -520,6 +520,161 @@ export interface UserSettingsConfig {
   defaultGithubRepo: string;
   customThemes: ThemeDefinition[];
   categoryOverridesByProfile: Record<string, CategoryConfig[]>;
+  exploreRuleOverrides?: Record<string, ExploreRuleOverride>;
+}
+
+// ================== EXPLORE MODE (R&D WORKBENCH) ==================
+
+export type ExploreArtifactKind = 'marimo' | 'quarto';
+
+export type ExploreExecutionMode = 'wasm_sandbox' | 'handoff_kit';
+
+export type ExploreRuleLevel = 'red' | 'yellow' | 'green';
+
+export interface ExploreReviewRule {
+  id: string;
+  level: ExploreRuleLevel;
+  title: string;
+  description: string;
+  remediation: string;
+  userOverridable: boolean;
+}
+
+export interface ExploreRulesetFile {
+  id: string;
+  version: string;
+  description: string;
+  rules: ExploreReviewRule[];
+}
+
+export interface ExploreRuleOverride {
+  enabled: boolean;
+  levelOverride?: 'yellow' | 'green';
+}
+
+export interface ExploreReviewFinding {
+  ruleId: string;
+  level: ExploreRuleLevel;
+  title: string;
+  detail: string;
+  remediation: string;
+}
+
+export interface ExploreReviewReport {
+  evaluatedAt: string;
+  passedForPublish: boolean;
+  redCount: number;
+  yellowCount: number;
+  greenCount: number;
+  findings: ExploreReviewFinding[];
+  markdownReport: string;
+}
+
+export interface QuartoFrontmatter {
+  title: string;
+  author: string;
+  date: string;
+  format: 'html' | 'pdf' | 'docx';
+  execute_echo: boolean;
+}
+
+export interface ExploreSnapshot {
+  id: string;
+  saved_at: string;
+  label: string;
+  code_content: string;
+  quarto_frontmatter?: QuartoFrontmatter;
+}
+
+export interface ExploreDatasetPreview {
+  name: string;
+  uri: string;
+  totalRows: number;
+  loadedRowLimit: number;
+  truncated: boolean;
+  schemaOnly: boolean;
+  sizeBytes: number;
+  columns: string[];
+  sampleRows: Record<string, string>[];
+}
+
+export interface ExploreCheckpointState {
+  active: boolean;
+  stepName: string;
+  flaggedCount: number;
+  reason: string;
+  pausedAt: string;
+  resolvedAt?: string | null;
+  decisionNote: string;
+  syncedManagerTaskId?: string | null;
+}
+
+export interface ExploreStarterTemplate {
+  id: string;
+  name: string;
+  title: string;
+  author: string;
+  date_initiated: string;
+  description: string;
+  kind: ExploreArtifactKind;
+  execution_mode: ExploreExecutionMode;
+  schema_ref: string;
+  schema_version: string;
+  sharing_code: SharingCode;
+  suggested_category?: string;
+  tags: string[];
+  prior_run_receipt?: Record<string, unknown> | null;
+  quarto_frontmatter?: QuartoFrontmatter;
+  code_content: string;
+}
+
+export interface ExploreNotebookDraft {
+  id: string;
+  name: string;
+  title: string;
+  author: string;
+  date_initiated: string;
+  description: string;
+  kind: ExploreArtifactKind;
+  execution_mode: ExploreExecutionMode;
+  schema_ref: string;
+  schema_version: string;
+  sharing_code: SharingCode;
+  suggested_category: string;
+  tags: string[];
+  target_github_repo?: string;
+  linked_github_issue?: string;
+  linked_manager_project_id?: string | null;
+  forked_from_id?: string | null;
+  stripped_prior_receipt?: boolean;
+  created_at: string;
+  updated_at: string;
+  code_content: string;
+  quarto_frontmatter?: QuartoFrontmatter;
+  dataset_preview?: ExploreDatasetPreview | null;
+  checkpoint_state?: ExploreCheckpointState | null;
+  snapshots: ExploreSnapshot[];
+  run_receipt: RunReceipt | null;
+}
+
+export interface SavedUserFunction {
+  id: string;
+  name: string;
+  language: 'python' | 'r';
+  signature: string;
+  description: string;
+  code: string;
+  tags: string[];
+  created_at: string;
+}
+
+export interface ExploreSessionDownload {
+  id: string;
+  filename: string;
+  mimeType: string;
+  content: string;
+  exportedAt: string;
+  kindLabel: string;
 }
 
 export interface ReviewRuleset {

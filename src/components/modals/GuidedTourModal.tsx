@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Compass, Sparkles, X } from 'lucide-react';
 import { useMixStore } from '../../store/useMixStore';
+import type { AppMode } from '../../types/mixtape';
 
 interface TourStep {
   selector: string;
+  requiredMode: AppMode;
   title: string;
   targetLabel: string;
   body: string;
@@ -13,38 +15,51 @@ interface TourStep {
 const TOUR_STEPS: TourStep[] = [
   {
     selector: '[data-tour="mode-switcher"]',
-    title: 'Welcome to Open Science Workflows v2.0',
+    requiredMode: 'build',
+    title: 'Four Connected Studio Modes: Explore · Mix · Play · Manage',
     targetLabel: 'Upper-Left View Switcher',
-    body: 'Use the view dropdown right under the MixTape cassette emblem to move seamlessly between Mix (Build Studio), Play: Run Workflows, and Studio Manager — built so future views can plug straight in.',
+    body: 'Use the view dropdown right under the MixTape cassette emblem to move seamlessly from R&D prototyping (Explore), to visual pipeline wiring (Mix), step-by-step execution (Play: Run Workflows), and multi-repo project tracking (Manage).',
     highlightNote: 'Spend more time on science and less on data wrangling — 100% static-first and shareable as JSON.'
   },
   {
+    selector: '[data-tour="explore-workbench"]',
+    requiredMode: 'explore',
+    title: 'Explore Mode: Experiment → Review → Graduate to a Track',
+    targetLabel: 'Explore R&D Workbench',
+    body: 'Prototype Marimo notebooks or Quarto (.qmd) reports safely on row-capped dataset previews, pause at human_review_checkpoint gates synced to your Manage board, run the Red/Yellow/Green Code Check, and graduate your code into a reusable Mix Catalog Track in 1 click!',
+    highlightNote: 'Automatically extracts your Python/R dependencies (pyproject.toml / environment.yml), schema paths, and Pointblank QAQC hooks.'
+  },
+  {
     selector: '[data-tour="catalog-panel"]',
-    title: '7-Stage Track Library, Mixes & Retired Provenance',
+    requiredMode: 'build',
+    title: '7-Stage Track Library, Composable Mixes & Retired Provenance',
     targetLabel: 'Left Panel — Catalog',
-    body: 'Search and filter tracks at the top, step through numbered pipeline stages (including separate 6. Archive and 7. Synthesis Products), compose nested Sub-Mixes, or author new tracks with default Pointblank QAQC.',
+    body: 'Search and filter vetted tracks (including graduated Explore tracks!), step through numbered stages (separating 6. Archive and 7. Synthesis Products), or compose nested Sub-Mixes.',
     highlightNote: 'Historical tracks can be tagged "Retired" so past publications remain 100% reproducible.'
   },
   {
     selector: '[data-tour="center-studio"]',
+    requiredMode: 'build',
     title: 'Clean Studio Canvas, Component Specs & Tips',
     targetLabel: 'Center Panel — The Studio',
-    body: 'Inspect any track specification, wire branching workflows with live green/red schema diagnostics, toggle the optional Canvas Mini-Map, and click any ⓘ button for deeper technical context without visual clutter.',
+    body: 'Inspect any track specification, wire branching workflows with live green/red schema diagnostics, toggle the optional Workflow Mini-Map, and click any ⓘ button for deeper technical context without clutter.',
     highlightNote: 'Click any unwired input port right on a workflow card to bind a dataset path inline.'
   },
   {
     selector: '[data-tour="right-mix-panel"]',
-    title: 'My Mix Sequencer & Play: Run Workflows',
+    requiredMode: 'build',
+    title: 'My Mix Sequencer, Play & Multi-Repo Manage',
     targetLabel: 'Right Panel — My Mix',
-    body: 'Review ordered workflow steps, upstream port badges, and I/O schema status here — then switch to Play: Run Workflows to confirm upstream QAQC, run steps, and record verifiable run receipts.',
-    highlightNote: 'In Studio Manager, each project can link to its own collaborative GitHub repository and issue!'
+    body: 'Review ordered workflow steps and I/O schema status here — then launch Play: Run Workflows to confirm upstream QAQC, run steps, and sync progress to your Manage board.',
+    highlightNote: 'In Manage, each project can link to its own collaborative GitHub repository and issue!'
   },
   {
     selector: '[data-tour="settings-trigger"]',
-    title: 'Settings Cog, Day/Night & Isolated User Configs',
+    requiredMode: 'build',
+    title: 'Settings Cog, Day/Night & Isolated User Data',
     targetLabel: 'Upper-Right Settings & Day/Night',
     body: 'Flip between Day and Night modes in one click, or open the Settings Cog to load Profiles, Themes, Work Environment (Sandbox / Local / Cloud), Export, Extensions, and Schemas directly into The Studio.',
-    highlightNote: 'Personal settings save separately from global repo files, with .user-config/ and .secrets/ gitignored.'
+    highlightNote: 'User drafts, /user-workspace/functions/, .user-config/, and .secrets/ stay strictly gitignored and separated from base code.'
   }
 ];
 
@@ -57,9 +72,8 @@ interface BoxRect {
 
 /**
  * Studio-Integrated Guided Tour:
- * All Tour info cards sit cleanly centered inside The Studio (`[data-tour="center-studio"]`),
- * styled as a native Studio card, with a live SVG curved pointer arrow drawn from the Studio card
- * directly to the UI component under discussion! Zero auto-scroll.
+ * Centers the Tour card cleanly inside the active Studio/Workbench area,
+ * drawing live SVG pointer arrows outward to each highlighted UI component without auto-scrolling.
  */
 export const GuidedTourModal: React.FC = () => {
   const { tourOpen, setTourOpen, appMode, setAppMode } = useMixStore();
@@ -67,16 +81,25 @@ export const GuidedTourModal: React.FC = () => {
   const [targetRect, setTargetRect] = useState<BoxRect | null>(null);
   const [studioRect, setStudioRect] = useState<BoxRect | null>(null);
 
-  const step = TOUR_STEPS[stepIdx];
+  // If opened while in Explore Mode, start directly on the Explore tour step!
+  useEffect(() => {
+    if (tourOpen) {
+      setStepIdx(appMode === 'explore' ? 1 : 0);
+    }
+  }, [tourOpen]);
+
+  const step = TOUR_STEPS[stepIdx] ?? TOUR_STEPS[0];
 
   useEffect(() => {
     if (!tourOpen) return undefined;
-    if (appMode !== 'build') {
-      setAppMode('build');
+    if (appMode !== step.requiredMode) {
+      setAppMode(step.requiredMode);
     }
 
     const measure = () => {
-      const studioEl = document.querySelector('[data-tour="center-studio"]');
+      const studioEl =
+        document.querySelector('[data-tour="center-studio"]') ||
+        document.querySelector('[data-tour="explore-workbench"]');
       if (studioEl) {
         const sr = studioEl.getBoundingClientRect();
         if (sr.width > 0 && sr.height > 0) {
@@ -100,7 +123,7 @@ export const GuidedTourModal: React.FC = () => {
     };
 
     const raf = requestAnimationFrame(measure);
-    const timer = window.setTimeout(measure, 80);
+    const timer = window.setTimeout(measure, 100);
     window.addEventListener('resize', measure);
 
     const onKey = (e: KeyboardEvent) => {
@@ -116,15 +139,14 @@ export const GuidedTourModal: React.FC = () => {
       window.removeEventListener('resize', measure);
       document.removeEventListener('keydown', onKey);
     };
-  }, [tourOpen, stepIdx, step.selector, appMode, setAppMode, setTourOpen]);
+  }, [tourOpen, stepIdx, step.selector, step.requiredMode, appMode, setAppMode, setTourOpen]);
 
   if (!tourOpen) return null;
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
 
-  // Center the Tour Card squarely inside The Studio panel!
-  const cardW = Math.min(480, (studioRect ? studioRect.width : vw) - 36);
+  const cardW = Math.min(480, vw - 36);
   const cardH = 310;
   const studioCenterX = studioRect ? studioRect.left + studioRect.width / 2 : vw / 2;
   const studioCenterY = studioRect ? studioRect.top + studioRect.height / 2 : vh / 2;
@@ -132,11 +154,12 @@ export const GuidedTourModal: React.FC = () => {
   const cardLeft = Math.max(16, Math.min(studioCenterX - cardW / 2, vw - cardW - 16));
   const cardTop = Math.max(84, Math.min(studioCenterY - cardH / 2, vh - cardH - 20));
 
-  // Compute SVG arrow from the edge of the centered Studio Tour Card out to the target component!
-  const isCenterStep = step.selector === '[data-tour="center-studio"]';
+  const isFullCenterStep =
+    step.selector === '[data-tour="center-studio"]' ||
+    step.selector === '[data-tour="explore-workbench"]';
   let arrowPath: string | null = null;
 
-  if (targetRect && !isCenterStep) {
+  if (targetRect && !isFullCenterStep) {
     const targetCenterX = targetRect.left + targetRect.width / 2;
     const targetCenterY = targetRect.top + targetRect.height / 2;
     const cardMidX = cardLeft + cardW / 2;
@@ -151,19 +174,16 @@ export const GuidedTourModal: React.FC = () => {
     let endY = targetCenterY;
 
     if (Math.abs(dy) > Math.abs(dx) * 0.85 && dy < 0) {
-      // Pointing UP (e.g., Top-Left View Dropdown or Top-Right Settings Cog)
       startX = Math.max(cardLeft + 48, Math.min(cardLeft + cardW - 48, targetCenterX));
       startY = cardTop - 4;
       endX = targetCenterX;
       endY = targetRect.top + targetRect.height + 10;
     } else if (dx < 0) {
-      // Pointing LEFT (Left Catalog Panel)
       startX = cardLeft - 6;
       startY = cardMidY - 12;
       endX = Math.min(targetRect.left + targetRect.width + 8, cardLeft - 24);
       endY = Math.max(targetRect.top + 60, Math.min(cardMidY - 12, targetRect.top + targetRect.height - 60));
     } else {
-      // Pointing RIGHT (Right My Mix Panel)
       startX = cardLeft + cardW + 6;
       startY = cardMidY - 12;
       endX = Math.max(targetRect.left - 8, cardLeft + cardW + 24);
@@ -182,26 +202,23 @@ export const GuidedTourModal: React.FC = () => {
       aria-label="Studio Guided Tour"
       className="fixed inset-0 z-50 pointer-events-auto"
     >
-      {/* Lightly tinted backdrop so surrounding panels remain crisp and readable */}
       <div
         onClick={() => setTourOpen(false)}
         className="absolute inset-0 bg-slate-950/25 backdrop-blur-[1px] transition-opacity"
       />
 
-      {/* Highlight Ring on Target Component */}
       {targetRect && (
         <div
           style={{
             top: Math.max(4, targetRect.top - 4),
             left: Math.max(4, targetRect.left - 4),
-            width: targetRect.width + 8,
-            height: targetRect.height + 8
+            width: Math.min(vw - 8, targetRect.width + 8),
+            height: Math.min(vh - 8, targetRect.height + 8)
           }}
           className="fixed pointer-events-none rounded-2xl border-2 border-secondary ring-4 ring-secondary/30 shadow-[0_0_28px_rgba(245,158,11,0.4)] transition-all duration-300 ease-spring z-50"
         />
       )}
 
-      {/* Full-Viewport SVG Directional Arrow from Centered Studio Card to Target */}
       {arrowPath && (
         <svg
           className="fixed inset-0 w-full h-full pointer-events-none z-50"
@@ -231,7 +248,6 @@ export const GuidedTourModal: React.FC = () => {
         </svg>
       )}
 
-      {/* Studio-Centered Tour Card (Styled seamlessly as part of The Studio) */}
       <div
         style={{ top: cardTop, left: cardLeft, width: cardW }}
         className="fixed z-50 mt-themed-card mt-card-grain border-2 border-primary/50 p-6 space-y-4 shadow-elevated animate-popover-in"
@@ -311,7 +327,7 @@ export const GuidedTourModal: React.FC = () => {
               }}
               className="mt-spring-btn px-4 py-1.5 rounded-xl bg-tertiary text-white text-xs font-extrabold shadow-sm"
             >
-              Explore the Studio!
+              Start Exploring!
             </button>
           )}
         </div>

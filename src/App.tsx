@@ -1,16 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { useMixStore } from './store/useMixStore';
 import { TopHeader } from './components/layout/TopHeader';
 import { LeftCatalogPanel } from './components/build/LeftCatalogPanel';
 import { CenterStudioPanel } from './components/build/CenterStudioPanel';
 import { RightMixPanel } from './components/build/RightMixPanel';
-import { DeployModeView } from './components/deploy/DeployModeView';
-import { StudioManagerView } from './components/manager/StudioManagerView';
 import { GuidedTourModal } from './components/modals/GuidedTourModal';
 import { ThemeAndSettingsModal } from './components/modals/ThemeAndSettingsModal';
 import { AddComponentWizardModal } from './components/modals/AddComponentWizardModal';
 import { ExtensionBuilderModal } from './components/modals/ExtensionBuilderModal';
 import { ExportBundleModal } from './components/modals/ExportBundleModal';
+
+const ExploreModeView = lazy(() =>
+  import('./components/explore/ExploreModeView').then((m) => ({ default: m.ExploreModeView }))
+);
+const DeployModeView = lazy(() =>
+  import('./components/deploy/DeployModeView').then((m) => ({ default: m.DeployModeView }))
+);
+const StudioManagerView = lazy(() =>
+  import('./components/manager/StudioManagerView').then((m) => ({ default: m.StudioManagerView }))
+);
 
 export const App: React.FC = () => {
   const {
@@ -78,12 +86,22 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {appMode === 'deploy' && <DeployModeView />}
-
-      {appMode === 'manager' && (
-        <div className="flex-1 min-h-0 overflow-y-auto bg-canvas">
-          <StudioManagerView />
-        </div>
+      {appMode !== 'build' && (
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-xs font-bold text-muted">
+              Loading Studio View…
+            </div>
+          }
+        >
+          {appMode === 'explore' && <ExploreModeView />}
+          {appMode === 'deploy' && <DeployModeView />}
+          {appMode === 'manager' && (
+            <div className="flex-1 min-h-0 overflow-y-auto bg-canvas">
+              <StudioManagerView />
+            </div>
+          )}
+        </Suspense>
       )}
 
       {/* Global Modals */}
