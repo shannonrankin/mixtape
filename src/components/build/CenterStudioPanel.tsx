@@ -18,11 +18,15 @@ import {
   ExternalLink,
   FileCode,
   FolderOpen,
+  Layers,
   Lightbulb,
+  Maximize2,
   Play,
   Plus,
+  PlusCircle,
   Search,
   ShieldCheck,
+  Sliders,
   Sparkles,
   X
 } from 'lucide-react';
@@ -51,11 +55,11 @@ import { getExtensionAdapter } from '../../engine/extensions';
 import type { ComponentStatus, SampleManifest } from '../../types/mixtape';
 
 const ROTATING_TIPS = [
-  'Tip: Click any ⓘ button across MixTape for methodology, schema rules, or governance details — keeping your Studio workspace calm and uncluttered.',
-  'Tip: Composable Mixes let you nest a verified QAQC + Classifier Sub-Mix directly inside any upstream pipeline.',
-  'Tip: Schema mismatches display clear Red dashed wires without ever blocking you from designing, saving, or exporting.',
-  'Tip: Click "Mini-Map" in the Flowchart toolbar whenever you want a bird’s-eye overview of large branching workflows.',
-  'Tip: Tag historical components as "Retired" so past publications remain 100% inspectable while guiding new projects to current tools.'
+  'Click any ⓘ button for methodology, schema rules, or governance details.',
+  'Nest a verified QAQC + Classifier Sub-Mix inside any larger pipeline.',
+  'Schema mismatches show Red dashed wires without blocking design or export.',
+  'Toggle "Mini-Map" on the Canvas toolbar for a bird’s-eye view of branches.',
+  'Mark legacy tracks "Retired" to preserve past runs while guiding new work.'
 ];
 
 export const CenterStudioPanel: React.FC = () => {
@@ -87,7 +91,8 @@ export const CenterStudioPanel: React.FC = () => {
     addComponentToMix,
     loadWorkflowIntoMix,
     openAddComponentWizard,
-    setTourOpen,
+    launchTour,
+    openCenterFullScreenInNewPage,
     hasSavedSnapshot,
     loadLastWorkspaceSnapshot,
     sharedUrlNotice,
@@ -100,7 +105,6 @@ export const CenterStudioPanel: React.FC = () => {
     setAppMode
   } = useMixStore();
 
-  const [expandedTopic, setExpandedTopic] = useState<string | null>(null);
   const [tipIndex, setTipIndex] = useState(0);
   const [tipPaused, setTipPaused] = useState(false);
   const [showRawSpec, setShowRawSpec] = useState(false);
@@ -215,13 +219,13 @@ export const CenterStudioPanel: React.FC = () => {
           })}
         </div>
 
-        <div className="hidden md:flex items-center gap-1 pb-1.5">
+        <div className="flex items-center gap-1 pb-1.5 shrink-0">
           <button
             type="button"
             onClick={() =>
               openTab({ id: 'tab-canvas', kind: 'canvas', title: 'Workflow Canvas', badge: 'Mix' })
             }
-            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted hover:text-ink hover:bg-subtle"
+            className="hidden md:inline-flex px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted hover:text-ink hover:bg-subtle"
           >
             Canvas
           </button>
@@ -235,7 +239,7 @@ export const CenterStudioPanel: React.FC = () => {
                 badge: 'Map'
               })
             }
-            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted hover:text-ink hover:bg-subtle"
+            className="hidden md:inline-flex px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted hover:text-ink hover:bg-subtle"
           >
             Schema Mapper
           </button>
@@ -249,9 +253,18 @@ export const CenterStudioPanel: React.FC = () => {
                 badge: 'Audit'
               })
             }
-            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted hover:text-ink hover:bg-subtle"
+            className="hidden md:inline-flex px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted hover:text-ink hover:bg-subtle"
           >
             Dry-Run
+          </button>
+          <button
+            type="button"
+            onClick={() => openCenterFullScreenInNewPage('build')}
+            title="Open Mix Center Panel full-screen in a new browser page"
+            className="mt-spring-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-bordercol bg-subtle/80 hover:border-primary text-[11px] font-bold text-ink"
+          >
+            <Maximize2 className="w-3 h-3 text-primary" />
+            <span>Full Screen ↗</span>
           </button>
         </div>
       </div>
@@ -303,15 +316,15 @@ export const CenterStudioPanel: React.FC = () => {
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
                 {config.branding.appName}
               </h1>
-              <p className="text-sm text-muted max-w-xl mx-auto leading-relaxed">
-                {config.branding.tagline}
+              <p className="text-xs sm:text-sm text-muted max-w-lg mx-auto">
+                Assemble modular tracks, validate schemas, and share reproducible workflows.
               </p>
 
               {/* Clean Quick-Action Row */}
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1.5">
                 <button
                   type="button"
-                  onClick={() => setTourOpen(true)}
+                  onClick={() => launchTour('build')}
                   className="mt-spring-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-extrabold shadow-sm"
                 >
                   <Compass className="w-3.5 h-3.5" />
@@ -325,9 +338,20 @@ export const CenterStudioPanel: React.FC = () => {
                     className="mt-spring-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-secondary text-slate-950 text-xs font-extrabold shadow-sm"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Try Sample Mix</span>
+                    <span>Sample Mix</span>
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    openTab({ id: 'tab-canvas', kind: 'canvas', title: 'Workflow Canvas', badge: 'Mix' })
+                  }
+                  className="mt-spring-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-bordercol bg-surface hover:border-primary text-xs font-bold text-ink"
+                >
+                  <Sliders className="w-3.5 h-3.5 text-primary" />
+                  <span>Open Canvas</span>
+                </button>
 
                 {hasSavedSnapshot && (
                   <button
@@ -336,7 +360,7 @@ export const CenterStudioPanel: React.FC = () => {
                     className="mt-spring-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-bordercol bg-surface hover:border-primary text-xs font-bold text-ink"
                   >
                     <FolderOpen className="w-3.5 h-3.5 text-primary" />
-                    <span>Load Last Workspace</span>
+                    <span>Load Recent</span>
                   </button>
                 )}
               </div>
@@ -363,31 +387,44 @@ export const CenterStudioPanel: React.FC = () => {
               </div>
             </div>
 
-            {/* Simplified "What do you want to do?" Accordion */}
+            {/* Symmetrical Low-Noise "What do you want to do?" Action Cards */}
             <div className="space-y-2">
-              <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-muted px-1">
-                What do you want to do?
-              </h2>
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+                  What do you want to do?
+                </h2>
+                <InfoDrawer title="Mix · Build Studio Workflow" compact>
+                  <p>
+                    {config.branding.tagline} Browse modular tracks on the left, wire and inspect contracts in the center, and sequence your pipeline on the right.
+                  </p>
+                </InfoDrawer>
+              </div>
               {[
                 {
                   id: 'explore-proto',
-                  title: 'Prototype in Explore Mode (Marimo / Quarto → Graduate to Track)',
-                  summary: 'Experiment on row-capped datasets, run Code Check, and graduate into a Track.',
-                  actionLabel: 'Open Explore Workbench',
+                  icon: <Search className="w-3.5 h-3.5 text-tertiary" />,
+                  title: 'Prototype in Explore Workbench',
+                  detail:
+                    'Experiment in a sandboxed Marimo notebook or Quarto document on row-capped datasets, run Red/Yellow/Green Code Check, and graduate into a reusable Catalog Track.',
+                  actionLabel: 'Explore →',
                   onAction: () => setAppMode('explore')
                 },
                 {
                   id: 'browse',
-                  title: 'Browse Vetted Track Components',
-                  summary: 'Explore modular tracks by stage, status tag, or FAIR score.',
-                  actionLabel: 'Open Track Catalog',
+                  icon: <Layers className="w-3.5 h-3.5 text-primary" />,
+                  title: 'Browse Track Components',
+                  detail:
+                    'Filter vetted, pilot, draft, or retired tracks across all 7 pipeline stages and inspect their FAIR scores and input/output contracts.',
+                  actionLabel: 'Catalog →',
                   onAction: () => selectCatalogCategory('ALL')
                 },
                 {
                   id: 'build',
-                  title: 'Build or Customize a Scientific Mix',
-                  summary: 'Wire steps visually on the Studio Canvas with live schema checks.',
-                  actionLabel: featuredDemo ? `Load ${featuredDemo.name}` : 'Open Canvas',
+                  icon: <Sliders className="w-3.5 h-3.5 text-secondary" />,
+                  title: 'Wire a Workflow on Canvas',
+                  detail:
+                    'Connect linear, branching, or nested Sub-Mix steps visually with live green/red schema diagnostics and .drawio.svg export.',
+                  actionLabel: featuredDemo ? 'Sample →' : 'Canvas →',
                   onAction: () =>
                     featuredDemo
                       ? loadWorkflowIntoMix(featuredDemo)
@@ -400,16 +437,20 @@ export const CenterStudioPanel: React.FC = () => {
                 },
                 {
                   id: 'contribute',
-                  title: 'Contribute a New Track or QAQC Step',
-                  summary: 'Use the guided wizard with default Pointblank QAQC and GitHub export.',
-                  actionLabel: 'Open Track Wizard',
+                  icon: <PlusCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
+                  title: 'Add a Track or QAQC Step',
+                  detail:
+                    'Author a new component with a default Pointblank QAQC step, lifecycle badge, and ready-to-submit GitHub Issue summary.',
+                  actionLabel: 'Wizard →',
                   onAction: () => openAddComponentWizard(null)
                 },
                 {
                   id: 'map',
-                  title: 'Map Dataset Schemas & Run Dry-Run Checks',
-                  summary: 'Align local or cloud variables and test inputs before running compute.',
-                  actionLabel: 'Open Schema Mapper',
+                  icon: <Database className="w-3.5 h-3.5 text-primary" />,
+                  title: 'Map Schemas & Dry-Run',
+                  detail:
+                    'Align dataset columns to canonical schema paths, compare schema versions, and verify local or cloud manifests before compute.',
+                  actionLabel: 'Mapper →',
                   onAction: () =>
                     openTab({
                       id: 'tab-mapper',
@@ -418,40 +459,29 @@ export const CenterStudioPanel: React.FC = () => {
                       badge: 'Map'
                     })
                 }
-              ].map((topic) => {
-                const open = expandedTopic === topic.id;
-                return (
-                  <div key={topic.id} className="mt-themed-card overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedTopic(open ? null : topic.id)}
-                      className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-subtle/50 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-ink">{topic.title}</div>
-                        <div className="text-[11px] text-muted truncate">{topic.summary}</div>
-                      </div>
-                      <ChevronDown
-                        className={`w-4 h-4 text-muted shrink-0 transition-transform ${
-                          open ? 'rotate-180 text-primary' : ''
-                        }`}
-                      />
-                    </button>
-                    {open && (
-                      <div className="px-4 pb-3.5 pt-2 border-t border-bordercol/60 flex items-center justify-between gap-2 bg-subtle/25">
-                        <span className="text-[11px] text-muted">{topic.summary}</span>
-                        <button
-                          type="button"
-                          onClick={topic.onAction}
-                          className="mt-spring-btn px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold shrink-0"
-                        >
-                          {topic.actionLabel}
-                        </button>
-                      </div>
-                    )}
+              ].map((topic) => (
+                <div
+                  key={topic.id}
+                  className="mt-themed-card px-3.5 py-2.5 flex items-center justify-between gap-3 hover:border-primary/45 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="p-1.5 rounded-lg bg-subtle border border-bordercol/70 shrink-0">
+                      {topic.icon}
+                    </span>
+                    <span className="text-xs font-bold text-ink truncate">{topic.title}</span>
+                    <InfoDrawer title={topic.title} compact>
+                      <p>{topic.detail}</p>
+                    </InfoDrawer>
                   </div>
-                );
-              })}
+                  <button
+                    type="button"
+                    onClick={topic.onAction}
+                    className="mt-spring-btn px-2.5 py-1 rounded-lg bg-subtle hover:bg-primary hover:text-white border border-bordercol hover:border-primary text-[11px] font-bold text-ink shrink-0"
+                  >
+                    {topic.actionLabel}
+                  </button>
+                </div>
+              ))}
             </div>
 
             {/* Tips & Tricks Box (beta-mixtape pattern) */}

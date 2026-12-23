@@ -1,6 +1,8 @@
 import React, { Suspense, lazy, useEffect } from 'react';
+import { Kanban, Minimize2, Play, Search, Sliders } from 'lucide-react';
 import { useMixStore } from './store/useMixStore';
 import { TopHeader } from './components/layout/TopHeader';
+import { InfoDrawer } from './components/common/InfoDrawer';
 import { LeftCatalogPanel } from './components/build/LeftCatalogPanel';
 import { CenterStudioPanel } from './components/build/CenterStudioPanel';
 import { RightMixPanel } from './components/build/RightMixPanel';
@@ -13,6 +15,11 @@ import { ExportBundleModal } from './components/modals/ExportBundleModal';
 const ExploreModeView = lazy(() =>
   import('./components/explore/ExploreModeView').then((m) => ({ default: m.ExploreModeView }))
 );
+const StandaloneExplorePreviewWindow = lazy(() =>
+  import('./components/explore/ExplorePreviewRenderer').then((m) => ({
+    default: m.StandaloneExplorePreviewWindow
+  }))
+);
 const DeployModeView = lazy(() =>
   import('./components/deploy/DeployModeView').then((m) => ({ default: m.DeployModeView }))
 );
@@ -23,6 +30,8 @@ const StudioManagerView = lazy(() =>
 export const App: React.FC = () => {
   const {
     appMode,
+    fullScreenMode,
+    setFullScreenMode,
     initializeFromEnvironment,
     isDirty,
     config,
@@ -34,7 +43,6 @@ export const App: React.FC = () => {
     void initializeFromEnvironment();
   }, [initializeFromEnvironment]);
 
-  // Prompt before tab exit when unsaved workflow edits exist
   useEffect(() => {
     if (!config.features?.promptExitReviewOnUnsavedChanges || !isDirty) return undefined;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -45,7 +53,6 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [config.features?.promptExitReviewOnUnsavedChanges, isDirty]);
 
-  // Global Undo / Redo keyboard shortcuts in Build Mode (ignoring active form inputs)
   useEffect(() => {
     if (appMode !== 'build') return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,15 +81,77 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [appMode, undoMix, redoMix]);
 
+  // Dedicated Standalone Sandbox / Quarto Preview Window (?fullscreen=explore-preview)
+  if (fullScreenMode === 'explore-preview') {
+    return (
+      <Suspense
+        fallback={
+          <div className="h-screen flex items-center justify-center bg-canvas text-xs font-bold text-muted">
+            Loading Sandbox Preview Window…
+          </div>
+        }
+      >
+        <StandaloneExplorePreviewWindow />
+      </Suspense>
+    );
+  }
+
+  const isCenterFullScreen = fullScreenMode === 'center';
+  const viewDisplayMeta = {
+    explore: { label: 'Explore · R&D Workbench', icon: <Search className="w-3.5 h-3.5 text-tertiary" /> },
+    build: { label: 'Mix · Build Studio', icon: <Sliders className="w-3.5 h-3.5 text-primary" /> },
+    deploy: { label: 'Play · Run Workflows', icon: <Play className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> },
+    manager: { label: 'Manage · Studio Manager', icon: <Kanban className="w-3.5 h-3.5 text-secondary" /> }
+  }[appMode];
+
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-canvas text-ink">
-      <TopHeader />
+      {isCenterFullScreen ? (
+        <div className="no-print px-4 py-1.5 border-b border-bordercol bg-surface flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="./mixtape_logo.png"
+              alt="MixTape"
+              className="w-11 h-6 rounded-md object-cover scale-125 bg-slate-950 border border-slate-700/70"
+            />
+            <span className="inline-flex items-center gap-1.5 font-display font-extrabold text-ink">
+              {viewDisplayMeta.icon}
+              <span>{viewDisplayMeta.label}</span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-mono text-[10px] font-bold">
+              Full Screen
+            </span>
+            <InfoDrawer title="Full-Screen Studio View" compact>
+              <p>
+                Hides side rails so you can focus exclusively on the Center Studio canvas, notebook, runner, or project board. Click <strong>Exit Full Screen</strong> anytime to restore the 3-pane workspace.
+              </p>
+            </InfoDrawer>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFullScreenMode('none');
+              if (typeof window !== 'undefined') {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('fullscreen');
+                window.history.replaceState({}, '', url.toString());
+              }
+            }}
+            className="mt-spring-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-bordercol bg-subtle hover:border-primary font-bold text-ink"
+          >
+            <Minimize2 className="w-3.5 h-3.5 text-primary" />
+            <span>Exit Full Screen</span>
+          </button>
+        </div>
+      ) : (
+        <TopHeader />
+      )}
 
       {appMode === 'build' && (
         <div className="flex flex-1 min-h-0 overflow-hidden">
-          <LeftCatalogPanel />
+          {!isCenterFullScreen && <LeftCatalogPanel />}
           <CenterStudioPanel />
-          <RightMixPanel />
+          {!isCenterFullScreen && <RightMixPanel />}
         </div>
       )}
 
@@ -94,13 +163,9 @@ export const App: React.FC = () => {
             </div>
           }
         >
-          {appMode === 'explore' && <ExploreModeView />}
-          {appMode === 'deploy' && <DeployModeView />}
-          {appMode === 'manager' && (
-            <div className="flex-1 min-h-0 overflow-y-auto bg-canvas">
-              <StudioManagerView />
-            </div>
-          )}
+          {appMode === 'explore' && <ExploreModeView hideSidebars={isCenterFullScreen} />}
+          {appMode === 'deploy' && <DeployModeView hideSidebars={isCenterFullScreen} />}
+          {appMode === 'manager' && <StudioManagerView hideSidebars={isCenterFullScreen} />}
         </Suspense>
       )}
 

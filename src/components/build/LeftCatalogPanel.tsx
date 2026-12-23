@@ -137,15 +137,12 @@ export const LeftCatalogPanel: React.FC = () => {
       <div className="px-3.5 py-2.5 border-b border-bordercol bg-primary/5 flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
           <span className="h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-primary/20 shrink-0" />
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-primary truncate">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-ink truncate">
             {config.branding.panels.catalog.title}
           </h2>
-          <span className="text-[11px] font-medium text-muted truncate">
-            {config.branding.panels.catalog.subtitle}
-          </span>
           <InfoDrawer title="Catalog & Track Library" compact>
             <p>
-              Browse pipeline stages (including separate <strong>6. Archive</strong> and <strong>7. Synthesis Products</strong>), search or filter by status (including <code>Retired</code>), nest composable Mixes, or author new tracks.
+              <strong>{config.branding.panels.catalog.subtitle}:</strong> Browse pipeline stages (including separate <strong>6. Archive</strong> and <strong>7. Synthesis Products</strong>), filter by status (including <code>Retired</code>), nest composable Mixes, or author new tracks.
             </p>
           </InfoDrawer>
         </div>

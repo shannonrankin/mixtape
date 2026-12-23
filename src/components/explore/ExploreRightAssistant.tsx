@@ -129,7 +129,10 @@ export const ExploreRightAssistant: React.FC<ExploreRightAssistantProps> = ({
 
   if (collapsed) {
     return (
-      <aside className="no-print w-12 shrink-0 border-l border-bordercol bg-surface flex flex-col items-center py-3 gap-3">
+      <aside
+        data-tour="explore-right-panel"
+        className="no-print w-12 shrink-0 border-l border-bordercol bg-surface flex flex-col items-center py-3 gap-3"
+      >
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -146,13 +149,16 @@ export const ExploreRightAssistant: React.FC<ExploreRightAssistantProps> = ({
   }
 
   return (
-    <aside className="no-print w-88 shrink-0 border-l border-bordercol border-t-[3px] border-t-secondary bg-surface flex flex-col h-full overflow-hidden text-xs">
+    <aside
+      data-tour="explore-right-panel"
+      className="no-print w-88 shrink-0 border-l border-bordercol border-t-[3px] border-t-secondary bg-surface flex flex-col h-full overflow-hidden text-xs"
+    >
       {/* Header */}
       <div className="px-3.5 py-2.5 border-b border-bordercol bg-secondary/5 flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-secondary ring-4 ring-secondary/20" />
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-ink">
-            Workbench Assistant
+            Assistant & Check
           </h2>
           <InfoDrawer title="Zero-Secret Assistant, Functions & Code Check" compact>
             <p>
@@ -630,10 +636,18 @@ export const ExploreRightAssistant: React.FC<ExploreRightAssistantProps> = ({
         {/* TAB 4: SESSION DOWNLOADS / EXPORTS */}
         {tab === 'downloads' && (
           <div className="space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted">
+                Session Exports
+              </span>
+              <InfoDrawer title="Reproducibility Envelopes & Exports" compact>
+                <p>
+                  Every exported Run Kit automatically includes detected Python/R dependencies (<code>pyproject.toml</code> / <code>environment.yml</code>) alongside MixTape schema metadata.
+                </p>
+              </InfoDrawer>
+            </div>
             {exploreSessionDownloads.length === 0 ? (
-              <p className="text-muted italic">
-                Files exported during this Explore session (`.py`, `.qmd`, `pyproject.toml`, Audit `.md`, Track Bundles) appear here.
-              </p>
+              <p className="text-muted italic">No files exported yet in this session.</p>
             ) : (
               exploreSessionDownloads.map((dl) => (
                 <div
@@ -665,26 +679,32 @@ export const ExploreRightAssistant: React.FC<ExploreRightAssistantProps> = ({
 
       {/* Bottom Sticky Action Bar */}
       <div className="p-3 border-t border-bordercol bg-subtle/45 space-y-2 relative">
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             disabled={!activeDraft}
             onClick={() => setTab('review')}
-            className="mt-spring-btn py-2 px-2.5 rounded-xl border border-bordercol bg-surface hover:border-primary font-extrabold text-[11px] flex items-center justify-center gap-1 disabled:opacity-40"
+            className="flex-1 mt-spring-btn py-2 px-2.5 rounded-xl border border-bordercol bg-surface hover:border-primary font-extrabold text-[11px] flex items-center justify-center gap-1 disabled:opacity-40"
           >
             <FileCheck2 className="w-3.5 h-3.5 text-primary" />
-            <span>Review Notebook</span>
+            <span>Code Check</span>
           </button>
 
           <button
             type="button"
             disabled={!activeDraft}
             onClick={() => setShowSaveMenu((v) => !v)}
-            className="mt-spring-btn py-2 px-2.5 rounded-xl bg-secondary text-slate-950 font-extrabold text-[11px] flex items-center justify-center gap-1 disabled:opacity-40"
+            className="flex-1 mt-spring-btn py-2 px-2.5 rounded-xl bg-secondary text-slate-950 font-extrabold text-[11px] flex items-center justify-center gap-1 disabled:opacity-40"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Save / Export ▾</span>
+            <span>Save / Graduate ▾</span>
           </button>
+
+          <InfoDrawer title="Code Check & Track Graduation" compact>
+            <p>
+              Run <strong>Code Check</strong> to verify zero secrets and valid metadata, then click <strong>Save / Graduate</strong> to export a reproducible Run Kit or publish your notebook as a reusable Mix Catalog Track.
+            </p>
+          </InfoDrawer>
         </div>
 
         {showSaveMenu && activeDraft && (

@@ -27,7 +27,9 @@ import type {
   ManagerPermissionLevel,
   ManagerProject,
   ManagerSubTask,
+  ManageStudioTab,
   MixtapeConfig,
+  PlayStudioTab,
   QaqcReport,
   QuartoFrontmatter,
   RunReceipt,
@@ -96,6 +98,18 @@ const USER_SETTINGS_STORAGE_KEY = 'mixtape_v2_user_settings_v1';
 const EXPLORE_DRAFTS_STORAGE_KEY = 'mixtape_v2_explore_drafts_v1';
 const USER_FUNCTIONS_STORAGE_KEY = 'mixtape_v2_user_functions_v1';
 const RECENT_MIX_KEY_PREFIX = 'mixtape_v2_recent_mix_';
+export const EXPLORE_SYNC_CHANNEL = 'mixtape_v2_explore_sync';
+
+function broadcastExploreDraftUpdate(draft: ExploreNotebookDraft): void {
+  if (typeof BroadcastChannel === 'undefined') return;
+  try {
+    const ch = new BroadcastChannel(EXPLORE_SYNC_CHANNEL);
+    ch.postMessage({ type: 'draft_updated', draft });
+    ch.close();
+  } catch {
+    // ignore unsupported environments
+  }
+}
 
 const DEFAULT_SEEDED_USER_FUNCTIONS: SavedUserFunction[] = [
   {
@@ -320,8 +334,10 @@ export interface MixStoreState {
   hasSavedSnapshot: boolean;
   sharedUrlNotice: string | null;
 
-  // Modals
+  // Modals & Full-Screen
   tourOpen: boolean;
+  tourScope: AppMode;
+  fullScreenMode: 'none' | 'center' | 'explore-preview';
   themeModalOpen: boolean;
   exportModalOpen: boolean;
   addWizardOpen: boolean;
@@ -329,6 +345,8 @@ export interface MixStoreState {
   extensionWizardOpen: boolean;
 
   // Deploy Mode
+  playTabs: PlayStudioTab[];
+  activePlayTabId: string;
   deployWorkflow: WorkflowDefinition | null;
   deploySession: DeployRunSession | null;
   selectedDeployNodeId: string | null;
@@ -339,6 +357,8 @@ export interface MixStoreState {
   isDirty: boolean;
 
   // Manager Mode
+  manageTabs: ManageStudioTab[];
+  activeManageTabId: string;
   storageAdapterMode: 'static_local' | 'postgres_api';
   storageAdapterNotice: string | null;
   managerProjects: ManagerProject[];
@@ -348,6 +368,8 @@ export interface MixStoreState {
   managerQuery: string;
 
   // Explore Mode (R&D Workbench)
+  exploreOpenTabIds: string[];
+  activeExploreTabId: string;
   exploreTemplates: ExploreStarterTemplate[];
   exploreRules: ExploreReviewRule[];
   exploreRuleOverrides: Record<string, ExploreRuleOverride>;
@@ -389,8 +411,21 @@ export interface MixStoreState {
   setRightCollapsed: (collapsed: boolean) => void;
   setSelectedCanvasNodeId: (nodeId: string | null) => void;
 
-  // Modals
+  // Modals & Full-Screen
   setTourOpen: (open: boolean) => void;
+  launchTour: (scope?: AppMode) => void;
+  setFullScreenMode: (mode: 'none' | 'center' | 'explore-preview') => void;
+  openCenterFullScreenInNewPage: (targetMode?: AppMode, queryExtras?: Record<string, string>) => void;
+  openExploreSandboxPreviewWindow: (draftId: string) => void;
+  openPlayTab: (tab: PlayStudioTab) => void;
+  closePlayTab: (tabId: string) => void;
+  setActivePlayTab: (tabId: string) => void;
+  openManageTab: (tab: ManageStudioTab) => void;
+  closeManageTab: (tabId: string) => void;
+  setActiveManageTab: (tabId: string) => void;
+  openExploreDraftTab: (draftId: string) => void;
+  closeExploreTab: (tabId: string) => void;
+  setActiveExploreTab: (tabId: string) => void;
   setThemeModalOpen: (open: boolean) => void;
   setExportModalOpen: (open: boolean) => void;
   openAddComponentWizard: (baseComp?: CatalogComponent | null) => void;
@@ -634,7 +669,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   catalogSearch: '',
   catalogStatusFilter: 'ALL',
   activeSettingsSection: 'profiles',
-  studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Studio Home', badge: 'Home' }],
+  studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Mix Home', badge: 'Home' }],
   activeTabId: 'tab-home',
   selectedCanvasNodeId: null,
   leftCollapsed: false,
@@ -644,12 +679,19 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   sharedUrlNotice: null,
 
   tourOpen: false,
+  tourScope: 'build',
+  fullScreenMode: 'none',
   themeModalOpen: false,
   exportModalOpen: false,
   addWizardOpen: false,
   editingComponent: null,
   extensionWizardOpen: false,
 
+  playTabs: [
+    { id: 'play-home', kind: 'home', title: 'Play Home', badge: 'Home' },
+    { id: 'play-runner', kind: 'runner', title: 'Workflow Runner', badge: 'Run' }
+  ],
+  activePlayTabId: 'play-home',
   deployWorkflow: defaultPack.workflows[0] ?? null,
   deploySession: defaultPack.workflows[0]
     ? buildDeploySessionFromWorkflow(defaultPack.workflows[0], defaultPack.catalog)
@@ -660,6 +702,13 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   futureMixes: [],
   isDirty: false,
 
+  manageTabs: [
+    { id: 'mgr-home', kind: 'home', title: 'Manage Home', badge: 'Home' },
+    { id: 'mgr-friction', kind: 'friction', title: 'Timestamps & Friction', badge: 'Table' },
+    { id: 'mgr-board', kind: 'board', title: 'Kanban Board', badge: 'Board' },
+    { id: 'mgr-github', kind: 'github', title: 'GitHub 1:1 Issues', badge: 'Git' }
+  ],
+  activeManageTabId: 'mgr-home',
   storageAdapterMode: 'static_local',
   storageAdapterNotice: null,
   managerProjects: [],
@@ -672,6 +721,8 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   automationEvents: [],
   managerQuery: '',
 
+  exploreOpenTabIds: ['explore-home'],
+  activeExploreTabId: 'explore-home',
   exploreTemplates: defaultPack.exploreTemplates ?? [],
   exploreRules: getExploreReviewRules().rules,
   exploreRuleOverrides: persistedSettings.exploreRuleOverrides ?? {},
@@ -693,6 +744,48 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       const urlProfile = params.get('profile');
       if (urlProfile && state.profiles[urlProfile]) {
         get().switchProfile(urlProfile);
+      }
+
+      // Restore saved workspace snapshot if opening a full-screen child page
+      const fsParam = params.get('fullscreen');
+      if (fsParam === 'center' || fsParam === 'explore-preview') {
+        get().loadLastWorkspaceSnapshot();
+        set({ fullScreenMode: fsParam });
+      }
+
+      const urlMode = params.get('mode') as AppMode | null;
+      if (urlMode && ['explore', 'build', 'deploy', 'manager'].includes(urlMode)) {
+        set({ appMode: urlMode, tourScope: urlMode });
+      }
+
+      const draftIdParam = params.get('draftId');
+      if (draftIdParam) {
+        const latestDrafts = loadPersistedExploreDrafts();
+        const foundDraft = latestDrafts.find((d) => d.id === draftIdParam);
+        if (foundDraft) {
+          set({
+            exploreDrafts: latestDrafts,
+            activeExploreDraftId: foundDraft.id,
+            exploreOpenTabIds: Array.from(new Set(['explore-home', foundDraft.id])),
+            activeExploreTabId: foundDraft.id
+          });
+        }
+      }
+
+      const tabParam = params.get('tab');
+      if (tabParam) {
+        if (urlMode === 'explore') {
+          set({
+            activeExploreTabId: tabParam,
+            activeExploreDraftId: tabParam === 'explore-home' ? null : tabParam
+          });
+        } else if (urlMode === 'deploy') {
+          set({ activePlayTabId: tabParam });
+        } else if (urlMode === 'manager') {
+          set({ activeManageTabId: tabParam });
+        } else {
+          set({ activeTabId: tabParam });
+        }
       }
 
       // Check recent mix in localStorage for active profile
@@ -797,7 +890,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       edgeValidations: {},
       pendingQaqcPrompt: null,
       selectedCategory: 'ALL',
-      studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Studio Home', badge: 'Home' }],
+      studioTabs: [{ id: 'tab-home', kind: 'home', title: 'Mix Home', badge: 'Home' }],
       activeTabId: 'tab-home',
       deployWorkflow: firstWf,
       deploySession: firstWf ? buildDeploySessionFromWorkflow(firstWf, pack.catalog) : null,
@@ -1078,7 +1171,128 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   setRightCollapsed: (collapsed) => set({ rightCollapsed: collapsed }),
   setSelectedCanvasNodeId: (nodeId) => set({ selectedCanvasNodeId: nodeId }),
 
-  setTourOpen: (open) => set({ tourOpen: open }),
+  setTourOpen: (open) => set((s) => ({ tourOpen: open, tourScope: open ? s.tourScope : s.appMode })),
+
+  launchTour: (scope) => {
+    const resolved = scope ?? get().appMode;
+    set({ appMode: resolved, tourScope: resolved, tourOpen: true });
+  },
+
+  setFullScreenMode: (mode) => set({ fullScreenMode: mode }),
+
+  openCenterFullScreenInNewPage: (targetMode, queryExtras) => {
+    const s = get();
+    savePersistedExploreDrafts(s.exploreDrafts, true);
+    s.saveWorkspaceSnapshot();
+    if (typeof window === 'undefined') return;
+    const mode = targetMode ?? s.appMode;
+    const url = new URL(window.location.href);
+    url.searchParams.set('fullscreen', 'center');
+    url.searchParams.set('mode', mode);
+    url.searchParams.set('profile', s.activeProfileId);
+    if (mode === 'explore' && s.activeExploreDraftId) {
+      url.searchParams.set('draftId', s.activeExploreDraftId);
+      url.searchParams.set('tab', s.activeExploreTabId);
+    } else if (mode === 'deploy') {
+      url.searchParams.set('tab', s.activePlayTabId);
+    } else if (mode === 'manager') {
+      url.searchParams.set('tab', s.activeManageTabId);
+    } else {
+      url.searchParams.set('tab', s.activeTabId);
+    }
+    if (queryExtras) {
+      for (const [k, v] of Object.entries(queryExtras)) {
+        url.searchParams.set(k, v);
+      }
+    }
+    window.open(url.toString(), '_blank', 'noopener');
+  },
+
+  openExploreSandboxPreviewWindow: (draftId) => {
+    const s = get();
+    savePersistedExploreDrafts(s.exploreDrafts, true);
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('fullscreen', 'explore-preview');
+    url.searchParams.set('mode', 'explore');
+    url.searchParams.set('draftId', draftId);
+    window.open(
+      url.toString(),
+      'mixtape_explore_sandbox_preview',
+      'width=920,height=720,resizable=yes,scrollbars=yes'
+    );
+  },
+
+  openPlayTab: (tab) => {
+    const exists = get().playTabs.find((t) => t.id === tab.id);
+    if (exists) {
+      set({ activePlayTabId: exists.id });
+    } else {
+      set({ playTabs: [...get().playTabs, tab], activePlayTabId: tab.id });
+    }
+  },
+
+  closePlayTab: (tabId) => {
+    if (tabId === 'play-home') return;
+    const remaining = get().playTabs.filter((t) => t.id !== tabId);
+    const nextActive =
+      get().activePlayTabId === tabId
+        ? remaining[remaining.length - 1]?.id ?? 'play-home'
+        : get().activePlayTabId;
+    set({ playTabs: remaining, activePlayTabId: nextActive });
+  },
+
+  setActivePlayTab: (tabId) => set({ activePlayTabId: tabId }),
+
+  openManageTab: (tab) => {
+    const exists = get().manageTabs.find((t) => t.id === tab.id);
+    if (exists) {
+      set({ activeManageTabId: exists.id });
+    } else {
+      set({ manageTabs: [...get().manageTabs, tab], activeManageTabId: tab.id });
+    }
+  },
+
+  closeManageTab: (tabId) => {
+    if (tabId === 'mgr-home') return;
+    const remaining = get().manageTabs.filter((t) => t.id !== tabId);
+    const nextActive =
+      get().activeManageTabId === tabId
+        ? remaining[remaining.length - 1]?.id ?? 'mgr-home'
+        : get().activeManageTabId;
+    set({ manageTabs: remaining, activeManageTabId: nextActive });
+  },
+
+  setActiveManageTab: (tabId) => set({ activeManageTabId: tabId }),
+
+  openExploreDraftTab: (draftId) => {
+    const nextIds = Array.from(new Set(['explore-home', ...get().exploreOpenTabIds, draftId]));
+    set({
+      exploreOpenTabIds: nextIds,
+      activeExploreTabId: draftId,
+      activeExploreDraftId: draftId
+    });
+  },
+
+  closeExploreTab: (tabId) => {
+    if (tabId === 'explore-home') return;
+    const remaining = get().exploreOpenTabIds.filter((id) => id !== tabId);
+    const nextActive =
+      get().activeExploreTabId === tabId
+        ? remaining[remaining.length - 1] ?? 'explore-home'
+        : get().activeExploreTabId;
+    set({
+      exploreOpenTabIds: remaining,
+      activeExploreTabId: nextActive,
+      activeExploreDraftId: nextActive === 'explore-home' ? null : nextActive
+    });
+  },
+
+  setActiveExploreTab: (tabId) =>
+    set({
+      activeExploreTabId: tabId,
+      activeExploreDraftId: tabId === 'explore-home' ? null : tabId
+    }),
   setThemeModalOpen: (open) => set({ themeModalOpen: open }),
   setExportModalOpen: (open) => set({ exportModalOpen: open }),
   openAddComponentWizard: (baseComp = null) =>
@@ -2308,7 +2522,18 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   setManagerQuery: (query) => set({ managerQuery: query }),
 
   // ================== EXPLORE MODE (R&D WORKBENCH) ==================
-  setActiveExploreDraftId: (id) => set({ activeExploreDraftId: id }),
+  setActiveExploreDraftId: (id) => {
+    if (!id) {
+      set({ activeExploreDraftId: null, activeExploreTabId: 'explore-home' });
+      return;
+    }
+    const nextIds = Array.from(new Set(['explore-home', ...get().exploreOpenTabIds, id]));
+    set({
+      exploreOpenTabIds: nextIds,
+      activeExploreTabId: id,
+      activeExploreDraftId: id
+    });
+  },
 
   createExploreDraft: (params) => {
     const state = get();
@@ -2392,6 +2617,8 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
 
     set({
       exploreDrafts: nextDrafts,
+      exploreOpenTabIds: Array.from(new Set(['explore-home', ...state.exploreOpenTabIds, newDraft.id])),
+      activeExploreTabId: newDraft.id,
       activeExploreDraftId: newDraft.id,
       managerProjects: nextProjects,
       automationEvents: nextEvents
@@ -2407,6 +2634,8 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     savePersistedExploreDrafts(nextDrafts);
     set({
       exploreDrafts: nextDrafts,
+      exploreOpenTabIds: Array.from(new Set(['explore-home', ...state.exploreOpenTabIds, forked.id])),
+      activeExploreTabId: forked.id,
       activeExploreDraftId: forked.id
     });
     return forked;
@@ -2416,21 +2645,33 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     const state = get();
     if (!state.activeExploreDraftId) return;
     const now = new Date().toISOString();
-    const nextDrafts = state.exploreDrafts.map((d) =>
-      d.id === state.activeExploreDraftId ? { ...d, ...patch, updated_at: now } : d
-    );
+    let updatedObj: ExploreNotebookDraft | null = null;
+    const nextDrafts = state.exploreDrafts.map((d) => {
+      if (d.id === state.activeExploreDraftId) {
+        updatedObj = { ...d, ...patch, updated_at: now };
+        return updatedObj;
+      }
+      return d;
+    });
     savePersistedExploreDrafts(nextDrafts);
+    if (updatedObj) broadcastExploreDraftUpdate(updatedObj);
     set({ exploreDrafts: nextDrafts });
   },
 
   deleteExploreDraft: (draftId) => {
     const state = get();
     const nextDrafts = state.exploreDrafts.filter((d) => d.id !== draftId);
-    savePersistedExploreDrafts(nextDrafts);
+    const remainingTabs = state.exploreOpenTabIds.filter((id) => id !== draftId);
+    const nextTab =
+      state.activeExploreTabId === draftId
+        ? remainingTabs[remainingTabs.length - 1] ?? 'explore-home'
+        : state.activeExploreTabId;
+    savePersistedExploreDrafts(nextDrafts, true);
     set({
       exploreDrafts: nextDrafts,
-      activeExploreDraftId:
-        state.activeExploreDraftId === draftId ? null : state.activeExploreDraftId
+      exploreOpenTabIds: remainingTabs,
+      activeExploreTabId: nextTab,
+      activeExploreDraftId: nextTab === 'explore-home' ? null : nextTab
     });
   },
 
@@ -2481,12 +2722,16 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   bindExploreDatasetPreview: (preview) => {
     const state = get();
     if (!state.activeExploreDraftId) return;
-    const nextDrafts = state.exploreDrafts.map((d) =>
-      d.id === state.activeExploreDraftId
-        ? { ...d, dataset_preview: preview, updated_at: new Date().toISOString() }
-        : d
-    );
-    savePersistedExploreDrafts(nextDrafts);
+    let updatedObj: ExploreNotebookDraft | null = null;
+    const nextDrafts = state.exploreDrafts.map((d) => {
+      if (d.id === state.activeExploreDraftId) {
+        updatedObj = { ...d, dataset_preview: preview, updated_at: new Date().toISOString() };
+        return updatedObj;
+      }
+      return d;
+    });
+    savePersistedExploreDrafts(nextDrafts, true);
+    if (updatedObj) broadcastExploreDraftUpdate(updatedObj);
     set({ exploreDrafts: nextDrafts });
   },
 

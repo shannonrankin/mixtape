@@ -509,6 +509,21 @@ export interface StudioTab {
   settingsSection?: SettingsSectionId;
 }
 
+export interface PlayStudioTab {
+  id: string;
+  kind: 'home' | 'runner' | 'step-focus';
+  title: string;
+  badge: 'Home' | 'Run' | 'Step';
+  nodeId?: string;
+}
+
+export interface ManageStudioTab {
+  id: string;
+  kind: 'home' | 'friction' | 'board' | 'github';
+  title: string;
+  badge: 'Home' | 'Table' | 'Board' | 'Git';
+}
+
 export interface UserSettingsConfig {
   settingsType: 'mixtape-user-settings';
   version: string;

@@ -100,19 +100,16 @@ export const RightMixPanel: React.FC = () => {
       data-tour="right-mix-panel"
       className="no-print w-88 shrink-0 border-l border-bordercol border-t-[3px] border-t-secondary bg-surface flex flex-col h-full overflow-hidden"
     >
-      {/* Header (beta-mixtape pattern) */}
+      {/* Header */}
       <div className="px-3.5 py-2.5 border-b border-bordercol bg-secondary/5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <span className="h-2.5 w-2.5 rounded-full bg-secondary ring-4 ring-secondary/20 shrink-0" />
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-ink truncate">
             {config.branding.panels.mix.title}
           </h2>
-          <span className="text-[11px] font-medium text-muted truncate">
-            {config.branding.panels.mix.subtitle}
-          </span>
           <InfoDrawer title="My Mix Workflow Sequencer" compact>
             <p>
-              Inspect ordered steps and upstream port status (green = valid match, red = mismatch, amber = external dataset input). Click <strong>Open Full Mix</strong> to wire branches visually on the Studio Canvas.
+              <strong>{config.branding.panels.mix.subtitle}:</strong> Inspect ordered steps and upstream port status (green = match, red = mismatch, amber = external input). Click <strong>Canvas</strong> to wire branches visually.
             </p>
           </InfoDrawer>
         </div>
@@ -126,7 +123,7 @@ export const RightMixPanel: React.FC = () => {
             className="mt-spring-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-secondary/20 hover:bg-secondary/30 text-ink text-[11px] font-bold border border-secondary/40"
           >
             <Workflow className="w-3 h-3 text-secondary" />
-            <span>Open Full Mix</span>
+            <span>Canvas</span>
           </button>
           <button
             type="button"
@@ -274,11 +271,13 @@ export const RightMixPanel: React.FC = () => {
             <div className="mx-auto w-10 h-10 rounded-full bg-secondary/15 text-secondary flex items-center justify-center">
               <Disc3 className="w-5 h-5" />
             </div>
-            <div className="space-y-1">
-              <h3 className="font-bold text-xs text-ink">Your Mix is Empty</h3>
-              <p className="text-[11px] text-muted">
-                Add tracks from the left Catalog or load a recent or sample Mix below.
-              </p>
+            <div className="flex items-center justify-center gap-1.5">
+              <h3 className="font-bold text-xs text-ink">No Steps Yet</h3>
+              <InfoDrawer title="Starting a New Mix" compact>
+                <p>
+                  Add tracks from the left <strong>Catalog</strong>, load a recent workspace, or start from a vetted community sample Mix.
+                </p>
+              </InfoDrawer>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
               {recentMix && (
