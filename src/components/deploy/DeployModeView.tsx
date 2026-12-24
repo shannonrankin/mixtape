@@ -51,6 +51,7 @@ export const DeployModeView: React.FC<{ hideSidebars?: boolean }> = ({ hideSideb
     extensionsPolicy,
     setExtensionsPolicy,
     config,
+    userSpecs,
     playTabs,
     activePlayTabId,
     openPlayTab,
@@ -73,7 +74,11 @@ export const DeployModeView: React.FC<{ hideSidebars?: boolean }> = ({ hideSideb
     setAppMode
   } = useMixStore();
 
-  const [analystName, setAnalystName] = useState('Lead Biologist');
+  const [analystName, setAnalystName] = useState(
+    userSpecs.analystCode && userSpecs.analystCode !== 'RESEARCHER'
+      ? `${userSpecs.analystName} (${userSpecs.analystCode})`
+      : userSpecs.analystName || 'Lead Biologist'
+  );
   const [externalUri, setExternalUri] = useState('');
   const [receiptText, setReceiptText] = useState('');
   const [offlineFlag, setOfflineFlag] = useState(false);

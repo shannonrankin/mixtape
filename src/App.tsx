@@ -11,6 +11,7 @@ import { ThemeAndSettingsModal } from './components/modals/ThemeAndSettingsModal
 import { AddComponentWizardModal } from './components/modals/AddComponentWizardModal';
 import { ExtensionBuilderModal } from './components/modals/ExtensionBuilderModal';
 import { ExportBundleModal } from './components/modals/ExportBundleModal';
+import { UserSpecsWizardModal } from './components/modals/UserSpecsWizardModal';
 
 const ExploreModeView = lazy(() =>
   import('./components/explore/ExploreModeView').then((m) => ({ default: m.ExploreModeView }))
@@ -175,6 +176,7 @@ export const App: React.FC = () => {
       <AddComponentWizardModal />
       <ExtensionBuilderModal />
       <ExportBundleModal />
+      <UserSpecsWizardModal />
     </div>
   );
 };

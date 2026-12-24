@@ -45,6 +45,9 @@
     "schemaVersion": "1.0.0",
     "featuredWorkflowId": "beaked-whale-banter-noaa-v1"
   },
+  "features": {
+    "enableNoaaPamCloudShortcut": true
+  },
   "domainResources": [
     {
       "label": "BANTER Beaked Whales Reference",

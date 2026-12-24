@@ -117,6 +117,45 @@
       "expected_file_extensions": [".csv", ".jsonl", ".json"]
     },
     {
+      "path": "core.acoustic_files.obj_gsuri",
+      "namespace": "core",
+      "table": "acoustic_files",
+      "column": "obj_gsuri",
+      "data_type": "audio/x-flac",
+      "sql_type": "text + bigint obj_generation_number + subfile_count",
+      "units": "immutable cloud/archive container",
+      "required": false,
+      "description": "Immutable physical audio container (WAV, AIFF, multi-subfile HARP .x.wav, or lossless .x.flac) tracked with obj_generation_number.",
+      "compatible_types": ["audio/wav", "audio/x-wav", "audio/flac", "audio/x-flac", "audio/aiff"],
+      "expected_file_extensions": [".wav", ".flac", ".x.wav", ".x.flac", ".aif", ".aiff"]
+    },
+    {
+      "path": "core.audio_segments.tstzrange_slice",
+      "namespace": "core",
+      "table": "audio_segments",
+      "column": "tstzrange",
+      "data_type": "application/json",
+      "sql_type": "tstzrange + 0-based file_channel + data_byte_offset + data_byte_length",
+      "units": "UTC tstzrange & byte-range offsets",
+      "required": false,
+      "description": "Unpacked subfile and 0-based physical file_channel byte-range slice joined via GiST tstzrange && overlap.",
+      "compatible_types": ["application/json", "text/csv"],
+      "expected_file_extensions": [".json", ".csv"]
+    },
+    {
+      "path": "core.recording_channels.logical_channel_id",
+      "namespace": "core",
+      "table": "recording_channels",
+      "column": "id",
+      "data_type": "application/json",
+      "sql_type": "bigint PK + recording_id FK + 0-based channel + tstzrange",
+      "units": "0-based logical stream index",
+      "required": false,
+      "description": "Zero-based logical hydrophone channel timeline (sole relational link from core.annotations back to recordings and audio).",
+      "compatible_types": ["application/json", "text/csv"],
+      "expected_file_extensions": [".json", ".csv"]
+    },
+    {
       "path": "core.summaries.daily_species_presence",
       "namespace": "core",
       "table": "daily_species_presence",

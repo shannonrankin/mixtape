@@ -1341,6 +1341,46 @@ export const CenterStudioPanel: React.FC = () => {
                       ))}
                     </div>
                   )}
+
+                  {audit.complementarySuggestions.length > 0 && (
+                    <div className="pt-2 border-t border-bordercol space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted">
+                          Complementary Catalog Tracks
+                        </span>
+                        <InfoDrawer title="Upstream & Downstream Suggestions" compact>
+                          <p>
+                            Suggests active Catalog tracks whose inputs or outputs match open schema ports on your current workflow.
+                          </p>
+                        </InfoDrawer>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {audit.complementarySuggestions.map((sug) => (
+                          <div
+                            key={`${sug.direction}-${sug.componentId}`}
+                            className="p-2.5 rounded-xl bg-subtle/60 border border-bordercol flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-bold text-ink truncate">
+                                <span className="text-[10px] font-mono uppercase text-primary mr-1">
+                                  [{sug.direction}]
+                                </span>
+                                {sug.shortName}
+                              </div>
+                              <div className="text-[10px] text-muted truncate">{sug.reason}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => addComponentToMix(sug.componentId)}
+                              className="mt-spring-btn px-2.5 py-1 rounded-lg bg-primary text-white font-bold text-[11px] shrink-0"
+                            >
+                              + Add
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-themed-card p-5 space-y-4">

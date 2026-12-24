@@ -72,6 +72,9 @@ function parseRepoSlug(raw?: string): { owner: string; repo: string } | null {
 export const ExploreModeView: React.FC<{ hideSidebars?: boolean }> = ({ hideSidebars = false }) => {
   const {
     config,
+    workingEnvironment,
+    cloudBridgeHealth,
+    setUserSpecsWizardOpen,
     schemas,
     activeSchemaRef,
     activeSchemaVersion,
@@ -245,17 +248,19 @@ export const ExploreModeView: React.FC<{ hideSidebars?: boolean }> = ({ hideSide
     });
   };
 
+  const isSandboxLocked = config.templateSandboxMode && workingEnvironment === 'sandbox';
+
   const checkpointGithubPingUrl = useMemo(() => {
-    if (!activeDraft?.checkpoint_state) return null;
+    if (!activeDraft?.checkpoint_state || isSandboxLocked) return null;
     const slug = parseRepoSlug(activeDraft.target_github_repo || defaultGithubRepo);
     if (!slug || slug.owner === 'YOUR_GITHUB_ORG_OR_USER') return null;
     const cp = activeDraft.checkpoint_state;
     const title = `[Explore Review Checkpoint] ${cp.stepName} (${cp.flaggedCount} flagged)`;
-    const body = `## Human-in-the-Loop Outlier / QAQC Checkpoint\n- **Notebook:** \`${activeDraft.name}\`\n- **Author:** ${activeDraft.author}\n- **Flagged Count:** ${cp.flaggedCount}\n- **Reason:** ${cp.reason}\n- **Paused At:** ${cp.pausedAt}\n`;
+    const body = `## Human-in-the-Loop Outlier / QAQC Checkpoint\n- **Notebook:** \`${activeDraft.name}\`\n- **Author:** ${activeDraft.author}\n- **Sharing Scope:** \`${activeDraft.sharing_code}\`\n- **Flagged Count:** ${cp.flaggedCount}\n- **Reason:** ${cp.reason}\n- **Paused At:** ${cp.pausedAt}\n`;
     return `https://github.com/${encodeURIComponent(slug.owner)}/${encodeURIComponent(
       slug.repo
     )}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-  }, [activeDraft, defaultGithubRepo]);
+  }, [activeDraft, defaultGithubRepo, isSandboxLocked]);
 
   return (
     <div
@@ -532,6 +537,25 @@ export const ExploreModeView: React.FC<{ hideSidebars?: boolean }> = ({ hideSide
                       Schema Draft
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setUserSpecsWizardOpen(true)}
+                    className="mt-spring-btn w-full py-1.5 px-2 rounded-lg bg-surface border border-primary/40 hover:border-primary font-bold text-[11px] text-ink flex items-center justify-center gap-1.5"
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        cloudBridgeHealth?.dbConnected || cloudBridgeHealth?.gcloudSignedIn
+                          ? 'bg-emerald-500'
+                          : 'bg-primary'
+                      }`}
+                    />
+                    <span>
+                      {cloudBridgeHealth?.dbConnected
+                        ? 'VPN DB Connected · Load Sample'
+                        : 'Link Cloud / VPN Database'}
+                    </span>
+                  </button>
                 </div>
 
                 <input
@@ -1250,16 +1274,22 @@ export const ExploreModeView: React.FC<{ hideSidebars?: boolean }> = ({ hideSide
                         <Kanban className="w-3.5 h-3.5" />
                         Synced on Manage Board ↗
                       </button>
-                      {checkpointGithubPingUrl && (
-                        <a
-                          href={checkpointGithubPingUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-bordercol font-bold text-ink"
-                        >
-                          <span>Optional GitHub Ping</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
+                      {isSandboxLocked ? (
+                        <span className="px-2 py-1 rounded-lg bg-surface/80 border border-bordercol text-[10px] font-semibold text-muted">
+                          GitHub Ping gated in Sandbox
+                        </span>
+                      ) : (
+                        checkpointGithubPingUrl && (
+                          <a
+                            href={checkpointGithubPingUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-bordercol font-bold text-ink"
+                          >
+                            <span>Optional GitHub Ping</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )
                       )}
                     </div>
                   </div>

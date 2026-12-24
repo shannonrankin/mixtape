@@ -65,6 +65,23 @@ export function scanStringForSecrets(rawText: string): string[] {
   return hits;
 }
 
+/**
+ * Scans strictly for raw credential literals (API keys, PATs, OAuth tokens, PEM keys, DB password URIs).
+ * Used on isolated gitignored UserSettings / UserSpecifications so users CAN save private VPN hosts
+ * or internal ERD URLs in their personal config while STILL blocking plaintext passwords/keys.
+ */
+export function scanForRawCredentialsOnly(obj: unknown): string[] {
+  const serialized = typeof obj === 'string' ? obj : JSON.stringify(obj);
+  const hits: string[] = [];
+  for (const rule of CLIENT_SECRET_REGEXES) {
+    if (rule.label === 'Private RFC1918 IP or Internal Endpoint') continue;
+    if (rule.regex.test(serialized)) {
+      hits.push(`Detected ${rule.label} — store secrets strictly in gitignored .secrets/ files.`);
+    }
+  }
+  return hits;
+}
+
 export function scanObjectForSecrets(obj: unknown): string[] {
   const serialized = typeof obj === 'string' ? obj : JSON.stringify(obj);
   const hits: string[] = [];
@@ -162,11 +179,19 @@ export interface WorkflowAuditIssue {
   suggestedQaqcId?: string;
 }
 
+export interface ComplementaryTrackSuggestion {
+  direction: 'upstream' | 'downstream';
+  componentId: string;
+  shortName: string;
+  reason: string;
+}
+
 export interface WorkflowAuditReport {
   score: number;
   issues: WorkflowAuditIssue[];
   secretViolations: string[];
   missingQaqcRecommendations: { nodeId: string; stepTitle: string; qaqcComponentId: string }[];
+  complementarySuggestions: ComplementaryTrackSuggestion[];
 }
 
 export function reviewWorkflowMix(
@@ -289,21 +314,88 @@ export function reviewWorkflowMix(
       });
     }
 
-    // 6. Unbound optional input advisory (e.g., optional calibration/reference inputs)
+    // 5b. Retired component provenance advisory
+    if (comp.status === 'retired') {
+      score -= 5;
+      issues.push({
+        id: `retired-${node.node_id}`,
+        severity: 'warning',
+        nodeId: node.node_id,
+        message: `Retired Track: "${stepTitle}" (${comp.id}@${comp.version}) is preserved for historical reproducibility; consider migrating new studies to an active track.`
+      });
+    }
+
+    // 6. Unsatisfied required inputs & unbound optional input advisories
     const wiredTargetHandles = new Set(workflow.edges.map((e) => `${e.target}::${e.targetHandle}`));
     for (const inPort of comp.inputs) {
-      if (inPort.required) continue;
       const isWired = wiredTargetHandles.has(`${node.node_id}::in:${inPort.name}`);
       const isBound = Boolean(node.port_bindings?.[inPort.name]?.trim());
       const isMapped = workflow.schema_mappings.some(
         (m) => m.schema_path === inPort.schema_path && m.dataset_variable.trim()
       );
       if (!isWired && !isBound && !isMapped) {
-        issues.push({
-          id: `opt-in-${node.node_id}-${inPort.name}`,
-          severity: 'info',
-          nodeId: node.node_id,
-          message: `Advisory: Optional input "in:${inPort.name}" on "${stepTitle}" is unbound — label downstream outputs explicitly as uncalibrated/default unless applied.`
+        if (inPort.required) {
+          score -= 8;
+          issues.push({
+            id: `req-in-${node.node_id}-${inPort.name}`,
+            severity: 'warning',
+            nodeId: node.node_id,
+            message: `Unbound Required Input: "in:${inPort.name}" (${inPort.schema_path}) on "${stepTitle}" has no upstream wire, inline URI binding, or Schema Mapper entry.`
+          });
+        } else {
+          issues.push({
+            id: `opt-in-${node.node_id}-${inPort.name}`,
+            severity: 'info',
+            nodeId: node.node_id,
+            message: `Advisory: Optional input "in:${inPort.name}" on "${stepTitle}" is unbound — label downstream outputs explicitly as uncalibrated/default unless applied.`
+          });
+        }
+      }
+    }
+  }
+
+  // 7. Complementary upstream / downstream Catalog suggestions
+  const complementarySuggestions: ComplementaryTrackSuggestion[] = [];
+  if (workflow.nodes.length > 0) {
+    const wiredTargetSet = new Set(workflow.edges.map((e) => `${e.target}::${e.targetHandle}`));
+    const wiredSourceSet = new Set(workflow.edges.map((e) => `${e.source}::${e.sourceHandle}`));
+    const openInputPaths = new Set<string>();
+    const openOutputPaths = new Set<string>();
+
+    for (const node of workflow.nodes) {
+      const comp = catMap.get(node.component_id);
+      if (!comp) continue;
+      for (const inp of comp.inputs) {
+        if (!wiredTargetSet.has(`${node.node_id}::in:${inp.name}`)) {
+          openInputPaths.add(inp.schema_path);
+        }
+      }
+      for (const outp of comp.outputs) {
+        if (!wiredSourceSet.has(`${node.node_id}::out:${outp.name}`)) {
+          openOutputPaths.add(outp.schema_path);
+        }
+      }
+    }
+
+    for (const cand of catalog) {
+      if (presentComponentIds.has(cand.id) || cand.status === 'retired') continue;
+      const feedsInput = cand.outputs.find((o) => openInputPaths.has(o.schema_path));
+      if (feedsInput && complementarySuggestions.length < 4) {
+        complementarySuggestions.push({
+          direction: 'upstream',
+          componentId: cand.id,
+          shortName: cand.short_name,
+          reason: `Produces "${feedsInput.schema_path}" for an unwired upstream input.`
+        });
+        continue;
+      }
+      const consumesOutput = cand.inputs.find((i) => openOutputPaths.has(i.schema_path));
+      if (consumesOutput && complementarySuggestions.length < 4) {
+        complementarySuggestions.push({
+          direction: 'downstream',
+          componentId: cand.id,
+          shortName: cand.short_name,
+          reason: `Consumes "${consumesOutput.schema_path}" from a terminal output.`
         });
       }
     }
@@ -313,6 +405,7 @@ export function reviewWorkflowMix(
     score: Math.max(0, score),
     issues,
     secretViolations,
-    missingQaqcRecommendations
+    missingQaqcRecommendations,
+    complementarySuggestions
   };
 }

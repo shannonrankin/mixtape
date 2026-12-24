@@ -6,6 +6,7 @@ import type {
   AutomationRulesConfig,
   CatalogComponent,
   CategoryConfig,
+  CloudBridgeHealthStatus,
   ColorScheme,
   ComponentStatus,
   DeployRunSession,
@@ -44,6 +45,7 @@ import type {
   ThemeDefinition,
   ThemesRegistry,
   UserSettingsConfig,
+  UserSpecifications,
   WishlistItem,
   WorkflowDefinition,
   WorkflowEdge,
@@ -85,7 +87,11 @@ import {
   StaticLocalStorageAdapter,
   type StudioStorageAdapter
 } from '../engine/storage';
-import { scanObjectForSecrets } from '../review-engine';
+import {
+  checkLocalCloudBridgeHealth,
+  syncUserSpecsToLocalBridge
+} from '../engine/cloudBridgeClient';
+import { scanForRawCredentialsOnly, scanObjectForSecrets } from '../review-engine';
 
 const MAX_UNDO_STEPS = 20;
 function pushHistory(past: WorkflowDefinition[], current: WorkflowDefinition): WorkflowDefinition[] {
@@ -94,11 +100,110 @@ function pushHistory(past: WorkflowDefinition[], current: WorkflowDefinition): W
 }
 
 const WORKSPACE_STORAGE_KEY = 'mixtape_v2_saved_workspace_v1';
+const FULLSCREEN_HANDOFF_KEY = 'mixtape_v2_fullscreen_handoff_v1';
 const USER_SETTINGS_STORAGE_KEY = 'mixtape_v2_user_settings_v1';
 const EXPLORE_DRAFTS_STORAGE_KEY = 'mixtape_v2_explore_drafts_v1';
 const USER_FUNCTIONS_STORAGE_KEY = 'mixtape_v2_user_functions_v1';
 const RECENT_MIX_KEY_PREFIX = 'mixtape_v2_recent_mix_';
 export const EXPLORE_SYNC_CHANNEL = 'mixtape_v2_explore_sync';
+
+interface FullScreenHandoffSnapshot {
+  savedAt: string;
+  appMode: AppMode;
+  activeProfileId: string;
+  studioTabs: StudioTab[];
+  activeTabId: string;
+  selectedCategory: string;
+  catalogSearch: string;
+  catalogStatusFilter: 'ALL' | ComponentStatus;
+  activeSettingsSection: SettingsSectionId;
+  selectedCanvasNodeId: string | null;
+  exploreOpenTabIds: string[];
+  activeExploreTabId: string;
+  activeExploreDraftId: string | null;
+  playTabs: PlayStudioTab[];
+  activePlayTabId: string;
+  deployWorkflow: WorkflowDefinition | null;
+  deploySession: DeployRunSession | null;
+  selectedDeployNodeId: string | null;
+  extensionsPolicy: ExtensionsPolicy;
+  manageTabs: ManageStudioTab[];
+  activeManageTabId: string;
+  selectedProjectId: string | null;
+  managerQuery: string;
+  automationRules: AutomationRulesConfig;
+  automationEvents: AutomationEvent[];
+}
+
+function persistFullScreenHandoff(s: MixStoreState): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const payload: FullScreenHandoffSnapshot = {
+      savedAt: new Date().toISOString(),
+      appMode: s.appMode,
+      activeProfileId: s.activeProfileId,
+      studioTabs: s.studioTabs,
+      activeTabId: s.activeTabId,
+      selectedCategory: s.selectedCategory,
+      catalogSearch: s.catalogSearch,
+      catalogStatusFilter: s.catalogStatusFilter,
+      activeSettingsSection: s.activeSettingsSection,
+      selectedCanvasNodeId: s.selectedCanvasNodeId,
+      exploreOpenTabIds: s.exploreOpenTabIds,
+      activeExploreTabId: s.activeExploreTabId,
+      activeExploreDraftId: s.activeExploreDraftId,
+      playTabs: s.playTabs,
+      activePlayTabId: s.activePlayTabId,
+      deployWorkflow: s.deployWorkflow,
+      deploySession: s.deploySession,
+      selectedDeployNodeId: s.selectedDeployNodeId,
+      extensionsPolicy: s.extensionsPolicy,
+      manageTabs: s.manageTabs,
+      activeManageTabId: s.activeManageTabId,
+      selectedProjectId: s.selectedProjectId,
+      managerQuery: s.managerQuery,
+      automationRules: s.automationRules,
+      automationEvents: s.automationEvents
+    };
+    localStorage.setItem(FULLSCREEN_HANDOFF_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+
+  if (typeof window !== 'undefined' && s.fullScreenMode === 'center') {
+    const url = new URL(window.location.href);
+    const activeTabForMode =
+      s.appMode === 'explore'
+        ? s.activeExploreTabId
+        : s.appMode === 'deploy'
+          ? s.activePlayTabId
+          : s.appMode === 'manager'
+            ? s.activeManageTabId
+            : s.activeTabId;
+    url.searchParams.set('mode', s.appMode);
+    url.searchParams.set('tab', activeTabForMode);
+    if (s.appMode === 'explore' && s.activeExploreDraftId) {
+      url.searchParams.set('draftId', s.activeExploreDraftId);
+    } else {
+      url.searchParams.delete('draftId');
+    }
+    window.history.replaceState({}, '', url.toString());
+  }
+}
+
+function loadFullScreenHandoff(): FullScreenHandoffSnapshot | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(FULLSCREEN_HANDOFF_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as FullScreenHandoffSnapshot;
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (scanObjectForSecrets(parsed).length > 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 function broadcastExploreDraftUpdate(draft: ExploreNotebookDraft): void {
   if (typeof BroadcastChannel === 'undefined') return;
@@ -207,11 +312,48 @@ function loadPersistedUserSettings(): Partial<UserSettingsConfig> {
 function savePersistedUserSettings(settings: UserSettingsConfig): void {
   if (typeof localStorage === 'undefined') return;
   try {
-    if (scanObjectForSecrets(settings).length > 0) return;
+    if (scanForRawCredentialsOnly(settings).length > 0) return;
     localStorage.setItem(USER_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
   } catch {
     // ignore storage quota errors
   }
+}
+
+function buildDefaultUserSpecs(defaultRepoSlug: string): UserSpecifications {
+  return {
+    analystName: 'Local Researcher',
+    analystCode: 'RESEARCHER',
+    organizationCode: 'OPEN_SCI',
+    defaultSharingCode: 'ORG_INTERNAL',
+    githubRepos: [
+      {
+        id: 'repo-default',
+        slug: defaultRepoSlug,
+        label: 'Primary Workflow Repository',
+        isDefault: true
+      }
+    ],
+    cloudAndDb: {
+      localDataDir: './datasets',
+      localScratchDir: './user-workspace/scratch',
+      cloudProvider: 'none',
+      authMethod: 'none',
+      gcpProjectId: '',
+      defaultBucketUri: '',
+      autoclassMaxClips: 6,
+      maxPreviewRows: 100,
+      bridgeUrl: 'http://127.0.0.1:8765',
+      dbEnabled: false,
+      dbHost: '',
+      dbPort: 5432,
+      dbName: '',
+      dbUser: '',
+      dbSchemas: ['public'],
+      recommendedEffort: '',
+      erdUrl: '',
+      dbAccessMode: 'readonly'
+    }
+  };
 }
 
 function createEmptyMix(schemaRef: string, schemaVersion: string): WorkflowDefinition {
@@ -303,6 +445,9 @@ export interface MixStoreState {
   colorScheme: ColorScheme;
   workingEnvironment: WorkingEnvironment;
   defaultGithubRepo: string;
+  userSpecs: UserSpecifications;
+  userSpecsWizardOpen: boolean;
+  cloudBridgeHealth: CloudBridgeHealthStatus | null;
   customThemes: ThemeDefinition[];
   categoryOverridesByProfile: Record<string, CategoryConfig[]>;
   extensionsPolicy: ExtensionsPolicy;
@@ -387,6 +532,12 @@ export interface MixStoreState {
   toggleColorScheme: () => void;
   setWorkingEnvironment: (env: WorkingEnvironment) => void;
   setDefaultGithubRepo: (repo: string) => void;
+  setUserSpecsWizardOpen: (open: boolean) => void;
+  updateUserSpecs: (
+    nextSpecs: UserSpecifications,
+    optionalDbPasswordForBridge?: string
+  ) => Promise<{ syncedToDisk: boolean; error?: string }>;
+  refreshCloudBridgeHealth: () => Promise<CloudBridgeHealthStatus>;
   setLeftNavMode: (mode: LeftNavMode) => void;
   selectCatalogCategory: (category: string) => void;
   setCatalogSearch: (query: string) => void;
@@ -622,9 +773,30 @@ function buildUserSettingsSnapshot(s: MixStoreState): UserSettingsConfig {
     defaultGithubRepo: s.defaultGithubRepo,
     customThemes: s.customThemes,
     categoryOverridesByProfile: s.categoryOverridesByProfile,
-    exploreRuleOverrides: s.exploreRuleOverrides
+    exploreRuleOverrides: s.exploreRuleOverrides,
+    userSpecs: s.userSpecs
   };
 }
+
+const initialDefaultRepoSlug =
+  persistedSettings.defaultGithubRepo ||
+  `${defaultPack.config.repository.owner}/${defaultPack.config.repository.repo}`;
+const fallbackUserSpecs = buildDefaultUserSpecs(initialDefaultRepoSlug);
+const hydratedUserSpecs: UserSpecifications = persistedSettings.userSpecs
+  ? {
+      ...fallbackUserSpecs,
+      ...persistedSettings.userSpecs,
+      githubRepos:
+        Array.isArray(persistedSettings.userSpecs.githubRepos) &&
+        persistedSettings.userSpecs.githubRepos.length > 0
+          ? persistedSettings.userSpecs.githubRepos
+          : fallbackUserSpecs.githubRepos,
+      cloudAndDb: {
+        ...fallbackUserSpecs.cloudAndDb,
+        ...(persistedSettings.userSpecs.cloudAndDb ?? {})
+      }
+    }
+  : fallbackUserSpecs;
 
 export const useMixStore = create<MixStoreState>((set, get) => ({
   appMode: 'build',
@@ -644,9 +816,10 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   workingEnvironment:
     persistedSettings.workingEnvironment ||
     (defaultPack.config.templateSandboxMode ? 'sandbox' : 'local'),
-  defaultGithubRepo:
-    persistedSettings.defaultGithubRepo ||
-    `${defaultPack.config.repository.owner}/${defaultPack.config.repository.repo}`,
+  defaultGithubRepo: initialDefaultRepoSlug,
+  userSpecs: hydratedUserSpecs,
+  userSpecsWizardOpen: false,
+  cloudBridgeHealth: null,
   customThemes: persistedSettings.customThemes ?? [],
   categoryOverridesByProfile: persistedSettings.categoryOverridesByProfile ?? {},
   extensionsPolicy: defaultPack.config.extensionsPolicy || 'vetted_registry',
@@ -746,11 +919,79 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         get().switchProfile(urlProfile);
       }
 
-      // Restore saved workspace snapshot if opening a full-screen child page
+      // Restore saved workspace & all open Center Panel tabs if opening a full-screen child page (or reloading with ?tab=...)
       const fsParam = params.get('fullscreen');
-      if (fsParam === 'center' || fsParam === 'explore-preview') {
+      const hasTabContext = Boolean(params.get('tab') || params.get('draftId'));
+      if (fsParam === 'center' || fsParam === 'explore-preview' || hasTabContext) {
         get().loadLastWorkspaceSnapshot();
-        set({ fullScreenMode: fsParam });
+        const handoff = loadFullScreenHandoff();
+        const latestDrafts = loadPersistedExploreDrafts();
+        if (handoff) {
+          const validStudioTabs =
+            Array.isArray(handoff.studioTabs) && handoff.studioTabs.length > 0
+              ? handoff.studioTabs
+              : get().studioTabs;
+          const validExploreTabs =
+            Array.isArray(handoff.exploreOpenTabIds) && handoff.exploreOpenTabIds.length > 0
+              ? Array.from(
+                  new Set([
+                    'explore-home',
+                    ...handoff.exploreOpenTabIds.filter(
+                      (id) => id === 'explore-home' || latestDrafts.some((d) => d.id === id)
+                    )
+                  ])
+                )
+              : get().exploreOpenTabIds;
+          const validPlayTabs =
+            Array.isArray(handoff.playTabs) && handoff.playTabs.length > 0
+              ? handoff.playTabs
+              : get().playTabs;
+          const validManageTabs =
+            Array.isArray(handoff.manageTabs) && handoff.manageTabs.length > 0
+              ? handoff.manageTabs
+              : get().manageTabs;
+
+          set({
+            exploreDrafts: latestDrafts,
+            studioTabs: validStudioTabs,
+            activeTabId: validStudioTabs.some((t) => t.id === handoff.activeTabId)
+              ? handoff.activeTabId
+              : validStudioTabs[0].id,
+            selectedCategory: handoff.selectedCategory ?? get().selectedCategory,
+            catalogSearch: handoff.catalogSearch ?? '',
+            catalogStatusFilter: handoff.catalogStatusFilter ?? 'ALL',
+            activeSettingsSection: handoff.activeSettingsSection ?? get().activeSettingsSection,
+            selectedCanvasNodeId: handoff.selectedCanvasNodeId ?? null,
+            exploreOpenTabIds: validExploreTabs,
+            activeExploreTabId: validExploreTabs.includes(handoff.activeExploreTabId)
+              ? handoff.activeExploreTabId
+              : 'explore-home',
+            activeExploreDraftId:
+              handoff.activeExploreDraftId &&
+              latestDrafts.some((d) => d.id === handoff.activeExploreDraftId)
+                ? handoff.activeExploreDraftId
+                : null,
+            playTabs: validPlayTabs,
+            activePlayTabId: validPlayTabs.some((t) => t.id === handoff.activePlayTabId)
+              ? handoff.activePlayTabId
+              : validPlayTabs[0].id,
+            deployWorkflow: handoff.deployWorkflow ?? get().deployWorkflow,
+            deploySession: handoff.deploySession ?? get().deploySession,
+            selectedDeployNodeId: handoff.selectedDeployNodeId ?? get().selectedDeployNodeId,
+            extensionsPolicy: handoff.extensionsPolicy ?? get().extensionsPolicy,
+            manageTabs: validManageTabs,
+            activeManageTabId: validManageTabs.some((t) => t.id === handoff.activeManageTabId)
+              ? handoff.activeManageTabId
+              : validManageTabs[0].id,
+            selectedProjectId: handoff.selectedProjectId ?? get().selectedProjectId,
+            managerQuery: handoff.managerQuery ?? '',
+            automationRules: handoff.automationRules ?? get().automationRules,
+            automationEvents: handoff.automationEvents ?? get().automationEvents
+          });
+        }
+        if (fsParam === 'center' || fsParam === 'explore-preview') {
+          set({ fullScreenMode: fsParam });
+        }
       }
 
       const urlMode = params.get('mode') as AppMode | null;
@@ -766,7 +1007,9 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
           set({
             exploreDrafts: latestDrafts,
             activeExploreDraftId: foundDraft.id,
-            exploreOpenTabIds: Array.from(new Set(['explore-home', foundDraft.id])),
+            exploreOpenTabIds: Array.from(
+              new Set([...get().exploreOpenTabIds, 'explore-home', foundDraft.id])
+            ),
             activeExploreTabId: foundDraft.id
           });
         }
@@ -774,17 +1017,117 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
 
       const tabParam = params.get('tab');
       if (tabParam) {
-        if (urlMode === 'explore') {
-          set({
-            activeExploreTabId: tabParam,
-            activeExploreDraftId: tabParam === 'explore-home' ? null : tabParam
-          });
-        } else if (urlMode === 'deploy') {
-          set({ activePlayTabId: tabParam });
-        } else if (urlMode === 'manager') {
-          set({ activeManageTabId: tabParam });
+        const effectiveMode = urlMode ?? get().appMode;
+        if (effectiveMode === 'explore') {
+          const latestDrafts = get().exploreDrafts;
+          const validTab =
+            tabParam === 'explore-home' || latestDrafts.some((d) => d.id === tabParam);
+          if (validTab) {
+            set({
+              exploreOpenTabIds: Array.from(new Set([...get().exploreOpenTabIds, tabParam])),
+              activeExploreTabId: tabParam,
+              activeExploreDraftId: tabParam === 'explore-home' ? null : tabParam
+            });
+          }
+        } else if (effectiveMode === 'deploy') {
+          const curPlayTabs = get().playTabs;
+          if (!curPlayTabs.some((t) => t.id === tabParam)) {
+            if (tabParam === 'play-runner') {
+              get().openPlayTab({
+                id: 'play-runner',
+                kind: 'runner',
+                title: 'Workflow Runner',
+                badge: 'Run'
+              });
+            } else if (tabParam.startsWith('play-step-')) {
+              const nodeId = tabParam.replace(/^play-step-/, '');
+              const stTitle =
+                get().deploySession?.steps[nodeId]?.stepTitle || nodeId || 'Step Focus';
+              get().openPlayTab({
+                id: tabParam,
+                kind: 'step-focus',
+                title: stTitle,
+                badge: 'Step',
+                nodeId
+              });
+            }
+          } else {
+            set({ activePlayTabId: tabParam });
+          }
+        } else if (effectiveMode === 'manager') {
+          const curMgrTabs = get().manageTabs;
+          if (!curMgrTabs.some((t) => t.id === tabParam)) {
+            const fallbackMgrMap: Record<string, ManageStudioTab> = {
+              'mgr-friction': {
+                id: 'mgr-friction',
+                kind: 'friction',
+                title: 'Timestamps & Friction',
+                badge: 'Table'
+              },
+              'mgr-board': {
+                id: 'mgr-board',
+                kind: 'board',
+                title: 'Kanban Board',
+                badge: 'Board'
+              },
+              'mgr-github': {
+                id: 'mgr-github',
+                kind: 'github',
+                title: 'GitHub 1:1 Issues',
+                badge: 'Git'
+              }
+            };
+            if (fallbackMgrMap[tabParam]) {
+              get().openManageTab(fallbackMgrMap[tabParam]);
+            }
+          } else {
+            set({ activeManageTabId: tabParam });
+          }
         } else {
-          set({ activeTabId: tabParam });
+          // Mix (build) Studio tabs — ensure cold-linked built-in or component tabs open cleanly
+          const curTabs = get().studioTabs;
+          if (curTabs.some((t) => t.id === tabParam)) {
+            set({ activeTabId: tabParam });
+          } else if (tabParam === 'tab-canvas') {
+            get().openTab({ id: 'tab-canvas', kind: 'canvas', title: 'Workflow Canvas', badge: 'Mix' });
+          } else if (tabParam === 'tab-mapper') {
+            get().openTab({
+              id: 'tab-mapper',
+              kind: 'schema-mapper',
+              title: 'Schema Mapper',
+              badge: 'Map'
+            });
+          } else if (tabParam === 'tab-audit') {
+            get().openTab({
+              id: 'tab-audit',
+              kind: 'audit-dryrun',
+              title: 'Audit & Dry-Run',
+              badge: 'Audit'
+            });
+          } else if (tabParam === 'tab-catalog-grid') {
+            const cat = get().selectedCategory;
+            get().openTab({
+              id: 'tab-catalog-grid',
+              kind: 'catalog-grid',
+              title: cat === 'ALL' ? 'All Track Components' : cat,
+              badge: 'Lib',
+              categoryFilter: cat
+            });
+          } else if (tabParam === 'tab-settings') {
+            get().openSettingsInStudio(get().activeSettingsSection);
+          } else if (tabParam.startsWith('comp-')) {
+            const compId = tabParam.replace(/^comp-/, '');
+            const foundComp = get().catalog.find((c) => c.id === compId);
+            if (foundComp) {
+              get().openTab({
+                id: tabParam,
+                kind: 'component-detail',
+                title: foundComp.short_name,
+                badge: 'Lib',
+                componentId: foundComp.id
+              });
+            }
+          }
         }
       }
 
@@ -832,10 +1175,23 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       loadedProjects = [seeded];
       await adapter.saveProjects(loadedProjects);
     }
+    const currentSelectedProj = get().selectedProjectId;
+    const validSelectedProj =
+      loadedProjects.find((p) => p.id === currentSelectedProj)?.id ??
+      loadedProjects[0]?.id ??
+      null;
     set({
       managerProjects: loadedProjects,
-      selectedProjectId: loadedProjects[0]?.id ?? null
+      selectedProjectId: validSelectedProj
     });
+
+    // When running locally on localhost/127.0.0.1, silently probe local cloud/DB companion bridge
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ) {
+      void get().refreshCloudBridgeHealth();
+    }
   },
 
   setAppMode: (mode) => {
@@ -931,8 +1287,85 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   },
 
   setDefaultGithubRepo: (repo) => {
-    set({ defaultGithubRepo: repo.trim() });
+    const clean = repo.trim();
+    const curSpecs = get().userSpecs;
+    const hasSlug = curSpecs.githubRepos.some((r) => r.slug.toLowerCase() === clean.toLowerCase());
+    const nextRepos = hasSlug
+      ? curSpecs.githubRepos.map((r) => ({
+          ...r,
+          isDefault: r.slug.toLowerCase() === clean.toLowerCase()
+        }))
+      : [
+          {
+            id: `repo-${Date.now().toString(36)}`,
+            slug: clean,
+            label: 'Default Project Repo',
+            isDefault: true
+          },
+          ...curSpecs.githubRepos.map((r) => ({ ...r, isDefault: false }))
+        ];
+    set({
+      defaultGithubRepo: clean,
+      userSpecs: { ...curSpecs, githubRepos: nextRepos }
+    });
     savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+  },
+
+  setUserSpecsWizardOpen: (open) => set({ userSpecsWizardOpen: open }),
+
+  updateUserSpecs: async (nextSpecs, optionalDbPasswordForBridge) => {
+    const credHits = scanForRawCredentialsOnly(nextSpecs);
+    if (credHits.length > 0) {
+      return { syncedToDisk: false, error: credHits[0] };
+    }
+    const defaultRepoEntry =
+      nextSpecs.githubRepos.find((r) => r.isDefault) ?? nextSpecs.githubRepos[0];
+    const nextDefaultRepo = defaultRepoEntry?.slug?.trim() || get().defaultGithubRepo;
+
+    set({
+      userSpecs: nextSpecs,
+      defaultGithubRepo: nextDefaultRepo
+    });
+    savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+
+    const syncRes = await syncUserSpecsToLocalBridge(
+      nextSpecs.cloudAndDb.bridgeUrl,
+      nextSpecs,
+      optionalDbPasswordForBridge
+    );
+    if (syncRes.ok) {
+      await get().refreshCloudBridgeHealth();
+    }
+    return { syncedToDisk: syncRes.ok, error: syncRes.error };
+  },
+
+  refreshCloudBridgeHealth: async () => {
+    const bridgeUrl = get().userSpecs.cloudAndDb.bridgeUrl;
+    const { status, diskUserSpecs } = await checkLocalCloudBridgeHealth(bridgeUrl);
+    if (diskUserSpecs && typeof diskUserSpecs === 'object') {
+      const cur = get().userSpecs;
+      // Hydrate from .user-config/user-specifications.json if user hasn't customized in browser yet
+      const isFreshBrowserSpecs = !cur.cloudAndDb.dbHost && Boolean(diskUserSpecs.cloudAndDb?.dbHost);
+      if (isFreshBrowserSpecs) {
+        const merged: UserSpecifications = {
+          ...cur,
+          ...diskUserSpecs,
+          githubRepos:
+            Array.isArray(diskUserSpecs.githubRepos) && diskUserSpecs.githubRepos.length > 0
+              ? diskUserSpecs.githubRepos
+              : cur.githubRepos,
+          cloudAndDb: {
+            ...cur.cloudAndDb,
+            ...(diskUserSpecs.cloudAndDb ?? {})
+          }
+        };
+        const defRepo = merged.githubRepos.find((r) => r.isDefault)?.slug || get().defaultGithubRepo;
+        set({ userSpecs: merged, defaultGithubRepo: defRepo });
+        savePersistedUserSettings(buildUserSettingsSnapshot(get()));
+      }
+    }
+    set({ cloudBridgeHealth: status });
+    return status;
   },
 
   setLeftNavMode: (mode) => set({ leftNavMode: mode }),
@@ -948,6 +1381,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         ),
         activeTabId: 'tab-catalog-grid'
       });
+      persistFullScreenHandoff(get());
     } else {
       get().openTab({
         id: 'tab-catalog-grid',
@@ -985,6 +1419,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         ),
         activeTabId: 'tab-settings'
       });
+      persistFullScreenHandoff(get());
     } else {
       get().openTab({
         id: 'tab-settings',
@@ -1025,6 +1460,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
   clearLocalDraftCache: () => {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+      localStorage.removeItem(FULLSCREEN_HANDOFF_KEY);
       localStorage.removeItem(EXPLORE_DRAFTS_STORAGE_KEY);
       for (const pid of Object.keys(get().profiles)) {
         localStorage.removeItem(`${RECENT_MIX_KEY_PREFIX}${pid}`);
@@ -1156,6 +1592,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     } else {
       set({ studioTabs: [...get().studioTabs, tab], activeTabId: tab.id });
     }
+    persistFullScreenHandoff(get());
   },
 
   closeTab: (tabId) => {
@@ -1164,9 +1601,13 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     const nextActive =
       get().activeTabId === tabId ? remaining[remaining.length - 1]?.id ?? 'tab-home' : get().activeTabId;
     set({ studioTabs: remaining, activeTabId: nextActive });
+    persistFullScreenHandoff(get());
   },
 
-  setActiveTab: (tabId) => set({ activeTabId: tabId }),
+  setActiveTab: (tabId) => {
+    set({ activeTabId: tabId });
+    persistFullScreenHandoff(get());
+  },
   setLeftCollapsed: (collapsed) => set({ leftCollapsed: collapsed }),
   setRightCollapsed: (collapsed) => set({ rightCollapsed: collapsed }),
   setSelectedCanvasNodeId: (nodeId) => set({ selectedCanvasNodeId: nodeId }),
@@ -1184,21 +1625,29 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     const s = get();
     savePersistedExploreDrafts(s.exploreDrafts, true);
     s.saveWorkspaceSnapshot();
+    persistFullScreenHandoff(get());
     if (typeof window === 'undefined') return;
     const mode = targetMode ?? s.appMode;
     const url = new URL(window.location.href);
     url.searchParams.set('fullscreen', 'center');
     url.searchParams.set('mode', mode);
     url.searchParams.set('profile', s.activeProfileId);
-    if (mode === 'explore' && s.activeExploreDraftId) {
-      url.searchParams.set('draftId', s.activeExploreDraftId);
+    if (mode === 'explore') {
       url.searchParams.set('tab', s.activeExploreTabId);
+      if (s.activeExploreDraftId) {
+        url.searchParams.set('draftId', s.activeExploreDraftId);
+      } else {
+        url.searchParams.delete('draftId');
+      }
     } else if (mode === 'deploy') {
       url.searchParams.set('tab', s.activePlayTabId);
+      url.searchParams.delete('draftId');
     } else if (mode === 'manager') {
       url.searchParams.set('tab', s.activeManageTabId);
+      url.searchParams.delete('draftId');
     } else {
       url.searchParams.set('tab', s.activeTabId);
+      url.searchParams.delete('draftId');
     }
     if (queryExtras) {
       for (const [k, v] of Object.entries(queryExtras)) {
@@ -1230,6 +1679,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     } else {
       set({ playTabs: [...get().playTabs, tab], activePlayTabId: tab.id });
     }
+    persistFullScreenHandoff(get());
   },
 
   closePlayTab: (tabId) => {
@@ -1240,9 +1690,13 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         ? remaining[remaining.length - 1]?.id ?? 'play-home'
         : get().activePlayTabId;
     set({ playTabs: remaining, activePlayTabId: nextActive });
+    persistFullScreenHandoff(get());
   },
 
-  setActivePlayTab: (tabId) => set({ activePlayTabId: tabId }),
+  setActivePlayTab: (tabId) => {
+    set({ activePlayTabId: tabId });
+    persistFullScreenHandoff(get());
+  },
 
   openManageTab: (tab) => {
     const exists = get().manageTabs.find((t) => t.id === tab.id);
@@ -1251,6 +1705,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
     } else {
       set({ manageTabs: [...get().manageTabs, tab], activeManageTabId: tab.id });
     }
+    persistFullScreenHandoff(get());
   },
 
   closeManageTab: (tabId) => {
@@ -1261,9 +1716,13 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         ? remaining[remaining.length - 1]?.id ?? 'mgr-home'
         : get().activeManageTabId;
     set({ manageTabs: remaining, activeManageTabId: nextActive });
+    persistFullScreenHandoff(get());
   },
 
-  setActiveManageTab: (tabId) => set({ activeManageTabId: tabId }),
+  setActiveManageTab: (tabId) => {
+    set({ activeManageTabId: tabId });
+    persistFullScreenHandoff(get());
+  },
 
   openExploreDraftTab: (draftId) => {
     const nextIds = Array.from(new Set(['explore-home', ...get().exploreOpenTabIds, draftId]));
@@ -1272,6 +1731,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       activeExploreTabId: draftId,
       activeExploreDraftId: draftId
     });
+    persistFullScreenHandoff(get());
   },
 
   closeExploreTab: (tabId) => {
@@ -1286,13 +1746,16 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       activeExploreTabId: nextActive,
       activeExploreDraftId: nextActive === 'explore-home' ? null : nextActive
     });
+    persistFullScreenHandoff(get());
   },
 
-  setActiveExploreTab: (tabId) =>
+  setActiveExploreTab: (tabId) => {
     set({
       activeExploreTabId: tabId,
       activeExploreDraftId: tabId === 'explore-home' ? null : tabId
-    }),
+    });
+    persistFullScreenHandoff(get());
+  },
   setThemeModalOpen: (open) => set({ themeModalOpen: open }),
   setExportModalOpen: (open) => set({ exportModalOpen: open }),
   openAddComponentWizard: (baseComp = null) =>
@@ -1799,7 +2262,9 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       communityWorkflows: s.workflows,
       myMix: s.myMix,
       wishlist: s.wishlist,
-      managerProjects: s.managerProjects
+      managerProjects: s.managerProjects,
+      studioTabs: s.studioTabs,
+      activeTabId: s.activeTabId
     };
     if (typeof localStorage !== 'undefined') {
       try {
@@ -1856,6 +2321,14 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         myMix: b.myMix,
         wishlist: b.wishlist,
         managerProjects: b.managerProjects ?? get().managerProjects,
+        studioTabs:
+          Array.isArray(b.studioTabs) && b.studioTabs.length > 0 ? b.studioTabs : get().studioTabs,
+        activeTabId:
+          b.activeTabId &&
+          Array.isArray(b.studioTabs) &&
+          b.studioTabs.some((t) => t.id === b.activeTabId)
+            ? b.activeTabId
+            : get().activeTabId,
         edgeValidations: validateAllEdges(b.myMix, b.catalog, activeSchema),
         isDirty: false
       });
@@ -1980,10 +2453,30 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
         get().upsertCustomTheme(parsed as unknown as ThemeDefinition);
         return { importedKind: `Custom Theme (${String(parsed.name || parsed.id)})` };
       }
+      // 8. Saved Functions Library Bundle (/user-workspace/functions/)
+      if (
+        parsed.bundleType === 'mixtape-user-functions-bundle' &&
+        Array.isArray(parsed.functions)
+      ) {
+        const incoming = parsed.functions as SavedUserFunction[];
+        const merged = [
+          ...incoming,
+          ...get().userFunctions.filter((uf) => !incoming.some((inc) => inc.id === uf.id))
+        ];
+        savePersistedUserFunctions(merged);
+        set({ userFunctions: merged });
+        return { importedKind: `Saved Functions Bundle (${incoming.length} function(s))` };
+      }
+      // 9. Graduated Explore Track Bundle
+      if (parsed.bundleType === 'mixtape-graduated-track-bundle' && parsed.component) {
+        const res = get().registerLocalComponent(parsed.component as CatalogComponent);
+        if (!res.ok) return { error: res.error };
+        return { importedKind: 'Graduated Explore Track Bundle' };
+      }
 
       return {
         error:
-          'Unrecognized MixTape JSON/YAML structure (supported: Workspace Bundle, Workflow, Component, Schema, Schema Map, Extension, or Theme).'
+          'Unrecognized MixTape JSON/YAML structure (supported: Workspace Bundle, Workflow, Component, Schema, Schema Map, Extension, Saved Functions, or Theme).'
       };
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'Failed to parse JSON/YAML.' };
@@ -2623,6 +3116,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       managerProjects: nextProjects,
       automationEvents: nextEvents
     });
+    persistFullScreenHandoff(get());
     return newDraft;
   },
 
@@ -2638,6 +3132,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       activeExploreTabId: forked.id,
       activeExploreDraftId: forked.id
     });
+    persistFullScreenHandoff(get());
     return forked;
   },
 
@@ -2673,6 +3168,7 @@ export const useMixStore = create<MixStoreState>((set, get) => ({
       activeExploreTabId: nextTab,
       activeExploreDraftId: nextTab === 'explore-home' ? null : nextTab
     });
+    persistFullScreenHandoff(get());
   },
 
   saveExploreSnapshot: (label) => {

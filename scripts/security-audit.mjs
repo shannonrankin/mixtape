@@ -40,6 +40,9 @@ const SRC_DOMAIN_LEAK_PATTERNS = [
   { name: 'Hardcoded acoustic MIME x-flac in /src', regex: /audio\/x-flac/i },
   { name: 'Hardcoded acoustic extension .x.wav in /src', regex: /\.x\.wav\b/i },
   { name: 'Hardcoded PAMGuard .psfx in /src', regex: /\.psfx\b/i },
+  { name: 'Hardcoded PAMGuard brand string in /src', regex: /\bpamguard\b/i },
+  { name: 'Hardcoded BANTER brand string in /src', regex: /\bbanter\b/i },
+  { name: 'Hardcoded ADRIFT project string in /src', regex: /\bADRIFT\b/ },
   { name: 'Hardcoded NOAA bucket in /src', regex: /gs:\/\/[a-z0-9-]*nmfs/i },
   { name: 'Hardcoded HARP deployment string in /src', regex: /\bHARP_TF_/ }
 ];
@@ -54,7 +57,7 @@ const VALID_SHARING_CODES = new Set([
   'NOAA_INTERNAL'
 ]);
 
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.user-config', '.secrets', 'user-workspace']);
+const SKIP_DIRS = new Set(['node_modules', '.tools', 'dist', '.git', '.user-config', '.secrets', 'user-workspace']);
 
 let failures = [];
 let scannedFiles = 0;
@@ -112,7 +115,25 @@ for (const file of allFiles) {
     continue;
   }
   const ext = path.extname(file).toLowerCase();
-  if (!['.ts', '.tsx', '.js', '.mjs', '.json', '.md', '.yml', '.yaml', '.html', '.css'].includes(ext)) continue;
+  if (
+    ![
+      '.ts',
+      '.tsx',
+      '.js',
+      '.mjs',
+      '.json',
+      '.md',
+      '.yml',
+      '.yaml',
+      '.html',
+      '.css',
+      '.py',
+      '.bat',
+      '.ps1'
+    ].includes(ext)
+  ) {
+    continue;
+  }
 
   scannedFiles += 1;
   const content = fs.readFileSync(file, 'utf8');

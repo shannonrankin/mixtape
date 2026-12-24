@@ -61,7 +61,32 @@
     "enableComposableSubMixes": true,
     "enableDirectPortBinding": true,
     "enableUrlLoadSharing": true,
-    "promptExitReviewOnUnsavedChanges": true
+    "promptExitReviewOnUnsavedChanges": true,
+    "enableNoaaPamCloudShortcut": true
+  },
+  "cloudShortcutPreset": {
+    "id": "noaa-pam-gcloud",
+    "label": "NOAA PAM GCloud & Annotation DB",
+    "description": "Pre-fills personal Google Cloud sign-on (gcloud ADC), Makara/Core/Reconcile database schemas, DCLDE_2013 working effort, and Autoclass guardrails into your isolated user config.",
+    "cloudProvider": "gcp_gcs",
+    "authMethod": "gcloud_adc",
+    "defaultOrgCode": "SWFSC",
+    "defaultSharingCode": "ORG_INTERNAL",
+    "dbPort": 5432,
+    "dbName": "nmfs_annotation_db",
+    "dbSchemas": ["public", "makara", "core", "reconcile"],
+    "dmlAllowedTables": [
+      "bins",
+      "bins_effort",
+      "effort",
+      "procedures",
+      "effort_procedures",
+      "effproc_types",
+      "effproc_assumptions",
+      "annotations"
+    ],
+    "recommendedEffort": "DCLDE_2013",
+    "bridgeUrl": "http://127.0.0.1:8765"
   },
   "defaults": {
     "schemaRef": "noaa-pam-schema",

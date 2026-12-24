@@ -65,7 +65,11 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
     storageAdapterMode,
     storageAdapterNotice,
     setStorageAdapterMode,
+    config,
+    workingEnvironment,
     defaultGithubRepo,
+    userSpecs,
+    setUserSpecsWizardOpen,
     workflows,
     createRepeatableProjectFromTemplate,
     updateSubTaskDetails,
@@ -88,6 +92,7 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
   const [tplPoc, setTplPoc] = useState('K. Field Lead');
   const [showCloneForm, setShowCloneForm] = useState(false);
   const [copiedChecklist, setCopiedChecklist] = useState(false);
+  const [sanitizeIssuePaths, setSanitizeIssuePaths] = useState(true);
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
   const [tipIndex, setTipIndex] = useState(0);
@@ -121,16 +126,23 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
   const effectiveRepoRaw = activeProject?.targetGithubRepo ?? defaultGithubRepo;
   const parsedRepo = parseGithubOwnerRepo(effectiveRepoRaw);
   const isPlaceholderRepo = !parsedRepo || parsedRepo.owner === 'YOUR_GITHUB_ORG_OR_USER';
+  const isSandboxLocked = config.templateSandboxMode && workingEnvironment === 'sandbox';
 
-  const buildProjectIssueMarkdown = () => {
+  const buildProjectIssueMarkdown = (forceSanitize?: boolean) => {
     if (!activeProject) return '';
     const repoLabel = parsedRepo ? `${parsedRepo.owner}/${parsedRepo.repo}` : effectiveRepoRaw;
+    const shouldRedact =
+      (forceSanitize ?? sanitizeIssuePaths) && activeProject.sharingCode !== 'PUBLIC';
+    const safeDatasetUri = shouldRedact
+      ? `[REDACTED DATASET URI — ${activeProject.sharingCode}]`
+      : activeProject.initialDatasetUri;
+
     const lines = [
       `# MixTape Project Tracker: ${activeProject.name}`,
       `- **Target GitHub Repository:** \`${repoLabel}\``,
       `- **Root Issue Tag:** ${activeProject.githubRootIssueNumber}`,
       `- **Workflow Mix:** \`${activeProject.workflowSnapshot.name}\` (\`${activeProject.templateWorkflowId}\` · ${activeProject.workflowSnapshot.schema_ref}@${activeProject.workflowSnapshot.schema_version})`,
-      `- **Initial Dataset:** \`${activeProject.initialDatasetUri}\``,
+      `- **Initial Dataset:** \`${safeDatasetUri}\``,
       `- **Project Lead:** ${activeProject.ownerPoc} · **Sharing Governance:** \`${activeProject.sharingCode}\``,
       '',
       '## 1:1 Workflow Steps & Port Linkages Checklist',
@@ -147,13 +159,13 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
   };
 
   const newGithubIssueHref = useMemo(() => {
-    if (!activeProject || !parsedRepo || isPlaceholderRepo) return null;
+    if (!activeProject || !parsedRepo || isPlaceholderRepo || isSandboxLocked) return null;
     const title = `[MixTape Run] ${activeProject.name} (${activeProject.workflowSnapshot.name})`;
     const body = buildProjectIssueMarkdown();
     return `https://github.com/${encodeURIComponent(parsedRepo.owner)}/${encodeURIComponent(
       parsedRepo.repo
     )}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-  }, [activeProject, parsedRepo, isPlaceholderRepo]);
+  }, [activeProject, parsedRepo, isPlaceholderRepo, isSandboxLocked, sanitizeIssuePaths]);
 
   const existingLinkedIssueHref = useMemo(() => {
     if (!activeProject) return null;
@@ -378,6 +390,7 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
 
                   <input
                     type="text"
+                    list="manage-user-repos"
                     value={activeProject.targetGithubRepo ?? defaultGithubRepo}
                     onChange={(e) =>
                       void updateProjectGithubTarget(activeProject.id, {
@@ -387,6 +400,39 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
                     placeholder="owner/repo"
                     className="w-full px-2 py-1 rounded-lg border border-bordercol bg-surface font-mono"
                   />
+                  <datalist id="manage-user-repos">
+                    {userSpecs.githubRepos.map((r) => (
+                      <option key={r.id} value={r.slug}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </datalist>
+                  {userSpecs.githubRepos.length > 1 && (
+                    <div className="flex flex-wrap gap-1">
+                      {userSpecs.githubRepos.map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() =>
+                            void updateProjectGithubTarget(activeProject.id, {
+                              targetGithubRepo: r.slug
+                            })
+                          }
+                          className="px-1.5 py-0.5 rounded bg-surface border border-bordercol hover:border-primary font-mono text-[9px] text-ink truncate max-w-[130px]"
+                          title={r.label}
+                        >
+                          {r.slug.split('/')[1] || r.slug}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setUserSpecsWizardOpen(true)}
+                        className="px-1.5 py-0.5 rounded bg-primary/12 text-primary font-bold text-[9px]"
+                      >
+                        + Repos
+                      </button>
+                    </div>
+                  )}
 
                   <input
                     type="text"
@@ -411,7 +457,14 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
                   />
 
                   <div className="flex gap-1.5">
-                    {newGithubIssueHref ? (
+                    {isSandboxLocked ? (
+                      <span
+                        className="flex-1 py-1.5 px-2 rounded-lg bg-amber-500/15 border border-amber-400/50 text-amber-800 dark:text-amber-200 font-bold text-center text-[10px]"
+                        title="Switch Work Environment to Local/Cloud or set templateSandboxMode: false to enable outbound GitHub Issue creation"
+                      >
+                        Locked in Sandbox
+                      </span>
+                    ) : newGithubIssueHref ? (
                       <a
                         href={newGithubIssueHref}
                         target="_blank"
@@ -1019,13 +1072,26 @@ export const StudioManagerView: React.FC<{ hideSidebars?: boolean }> = ({
                 </div>
               </div>
               <div className="mt-themed-card p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">
-                    Ready-to-paste GitHub Issue body for{' '}
-                    <code className="text-ink">
-                      {parsedRepo ? `${parsedRepo.owner}/${parsedRepo.repo}` : effectiveRepoRaw}
-                    </code>
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-muted">
+                      Target:{' '}
+                      <code className="text-ink">
+                        {parsedRepo ? `${parsedRepo.owner}/${parsedRepo.repo}` : effectiveRepoRaw}
+                      </code>
+                    </span>
+                    {activeProject.sharingCode !== 'PUBLIC' && (
+                      <label className="inline-flex items-center gap-1.5 font-semibold text-ink cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={sanitizeIssuePaths}
+                          onChange={(e) => setSanitizeIssuePaths(e.target.checked)}
+                          className="accent-primary"
+                        />
+                        <span>Redact {activeProject.sharingCode} dataset URI</span>
+                      </label>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => {

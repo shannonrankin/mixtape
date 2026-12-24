@@ -23,6 +23,7 @@ import type { ExploreNotebookDraft } from '../../types/mixtape';
 import {
   buildExploreRunKitFiles,
   evaluateExploreNotebookReview,
+  exportUserFunctionsBundleJson,
   exportUserFunctionsBundlePy,
   generateDeterministicExploreSnippet,
   hasEphemeralExploreApiKey,
@@ -388,6 +389,21 @@ export const ExploreRightAssistant: React.FC<ExploreRightAssistantProps> = ({
                     type="button"
                     onClick={() =>
                       recordExploreDownload(
+                        'user_workspace_functions.json',
+                        'application/json',
+                        exportUserFunctionsBundleJson(userFunctions),
+                        'Saved Functions Library (.json)'
+                      )
+                    }
+                    className="text-[11px] font-bold text-tertiary hover:underline"
+                    title="Export portable /user-workspace/functions/ JSON bundle"
+                  >
+                    .json
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      recordExploreDownload(
                         'user_workspace_functions.py',
                         'text/x-python;charset=utf-8',
                         exportUserFunctionsBundlePy(userFunctions),
@@ -395,9 +411,9 @@ export const ExploreRightAssistant: React.FC<ExploreRightAssistantProps> = ({
                       )
                     }
                     className="text-[11px] font-bold text-tertiary hover:underline"
-                    title="Export portable /user-workspace/functions/ bundle"
+                    title="Export portable /user-workspace/functions/ Python bundle"
                   >
-                    Export .py
+                    .py
                   </button>
                 </div>
               </div>

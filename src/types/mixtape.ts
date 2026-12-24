@@ -75,6 +75,22 @@ export interface WishlistItem {
   github_issue_label: string;
 }
 
+export interface CloudShortcutPreset {
+  id: string;
+  label: string;
+  description: string;
+  cloudProvider: 'gcp_gcs' | 'aws_s3' | 'custom' | 'none';
+  authMethod: 'gcloud_adc' | 'browser_oauth' | 'none';
+  defaultOrgCode: string;
+  defaultSharingCode: SharingCode;
+  dbPort: number;
+  dbName: string;
+  dbSchemas: string[];
+  dmlAllowedTables?: string[];
+  recommendedEffort: string;
+  bridgeUrl: string;
+}
+
 export interface MixtapeConfig {
   profileId?: string;
   templateVersion: string;
@@ -109,6 +125,7 @@ export interface MixtapeConfig {
     discussionsUrl: string;
   };
   features?: Record<string, boolean>;
+  cloudShortcutPreset?: CloudShortcutPreset;
   defaults: {
     schemaRef: string;
     schemaVersion: string;
@@ -524,6 +541,59 @@ export interface ManageStudioTab {
   badge: 'Home' | 'Table' | 'Board' | 'Git';
 }
 
+export interface UserGithubRepoLink {
+  id: string;
+  slug: string;
+  label: string;
+  isDefault: boolean;
+}
+
+export interface UserCloudAndDbSpecs {
+  localDataDir: string;
+  localScratchDir: string;
+  cloudProvider: 'none' | 'gcp_gcs' | 'aws_s3' | 'custom';
+  authMethod: 'gcloud_adc' | 'browser_oauth' | 'none';
+  gcpProjectId: string;
+  defaultBucketUri: string;
+  autoclassMaxClips: number;
+  maxPreviewRows: number;
+  bridgeUrl: string;
+  dbEnabled: boolean;
+  dbHost: string;
+  dbPort: number;
+  dbName: string;
+  dbUser: string;
+  dbSchemas: string[];
+  recommendedEffort: string;
+  erdUrl: string;
+  dbAccessMode: 'readonly' | 'authorized_dml';
+}
+
+export interface UserSpecifications {
+  analystName: string;
+  analystCode: string;
+  organizationCode: string;
+  defaultSharingCode: SharingCode;
+  githubRepos: UserGithubRepoLink[];
+  cloudAndDb: UserCloudAndDbSpecs;
+}
+
+export interface CloudBridgeHealthStatus {
+  checkedAt: string;
+  bridgeOnline: boolean;
+  gcloudSignedIn: boolean;
+  gcloudAccount: string | null;
+  gcpProject: string | null;
+  gcloudMessage: string | null;
+  dbConnected: boolean;
+  dbHost: string | null;
+  dbName: string | null;
+  dbUser: string | null;
+  dbCounts: Record<string, number> | null;
+  dbError: string | null;
+  hasSecretEnvPassword: boolean;
+}
+
 export interface UserSettingsConfig {
   settingsType: 'mixtape-user-settings';
   version: string;
@@ -536,6 +606,7 @@ export interface UserSettingsConfig {
   customThemes: ThemeDefinition[];
   categoryOverridesByProfile: Record<string, CategoryConfig[]>;
   exploreRuleOverrides?: Record<string, ExploreRuleOverride>;
+  userSpecs?: UserSpecifications;
 }
 
 // ================== EXPLORE MODE (R&D WORKBENCH) ==================
@@ -729,4 +800,6 @@ export interface WorkspaceBundle {
   myMix: WorkflowDefinition;
   wishlist: WishlistItem[];
   managerProjects: ManagerProject[];
+  studioTabs?: StudioTab[];
+  activeTabId?: string;
 }

@@ -1,5 +1,6 @@
-# Dependencies & Build Outputs
+# Dependencies, Portable Local Toolchains & Build Outputs
 node_modules/
+.tools/
 dist/
 dist-ssr/
 .vite/
@@ -28,6 +29,8 @@ user-workspace/functions/*
 *credentials*.json
 *token*.json
 
-# OS & Editor Artifacts
+# OS, Python Bridge & Editor Artifacts
+__pycache__/
+*.py[cod]
 .DS_Store
 Thumbs.db

@@ -43,6 +43,14 @@ const R_BASE_PKGS = new Set(['base', 'stats', 'utils', 'graphics', 'grDevices', 
 
 let ephemeralExploreAssistantKey: string | null = null;
 
+if (typeof window !== 'undefined') {
+  const purgeExploreKey = () => {
+    ephemeralExploreAssistantKey = null;
+  };
+  window.addEventListener('pagehide', purgeExploreKey);
+  window.addEventListener('beforeunload', purgeExploreKey);
+}
+
 export function setEphemeralExploreApiKey(key: string | null): void {
   ephemeralExploreAssistantKey = key ? key.trim() : null;
 }
@@ -954,6 +962,20 @@ Gitignored by default so personal helpers stay separated from base application c
     .map((f) => `# Function: ${f.name} — ${f.description}\n${f.code.trim()}\n`)
     .join('\n');
   return header + (pyFns || '# No Python functions saved yet.\n');
+}
+
+export function exportUserFunctionsBundleJson(functions: SavedUserFunction[]): string {
+  return JSON.stringify(
+    {
+      bundleType: 'mixtape-user-functions-bundle',
+      version: '2.0.0',
+      exportedAt: new Date().toISOString(),
+      workspacePath: '/user-workspace/functions/',
+      functions
+    },
+    null,
+    2
+  );
 }
 
 /**

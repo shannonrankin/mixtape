@@ -36,7 +36,7 @@ $metaWf   = Get-Content (Join-Path $root 'schemas/meta/workflow.schema.json') -R
 $metaExt  = Get-Content (Join-Path $root 'schemas/meta/extension.schema.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $metaDs   = Get-Content (Join-Path $root 'schemas/meta/schema-definition.schema.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 
-$jsonFiles = Get-ChildItem -Path $root -Recurse -Filter *.json -File | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets|user-workspace)\\' -and $_.Name -ne 'package-lock.json' }
+$jsonFiles = Get-ChildItem -Path $root -Recurse -Filter *.json -File | Where-Object { $_.FullName -notmatch '\\(node_modules|\.tools|dist|\.git|\.user-config|\.secrets|user-workspace)\\' -and $_.Name -ne 'package-lock.json' }
 foreach ($jf in $jsonFiles) {
   $rel = $jf.FullName.Substring($root.Length + 1).Replace('\','/')
   try {
@@ -66,7 +66,7 @@ foreach ($e in $extReg.extensions) {
 }
 
 $textFiles = Get-ChildItem -Path $root -Recurse -File | Where-Object {
-  $_.FullName -notmatch '\\(node_modules|dist|\.git|\.user-config|\.secrets|user-workspace)\\' -and
+  $_.FullName -notmatch '\\(node_modules|\.tools|dist|\.git|\.user-config|\.secrets|user-workspace)\\' -and
   $_.Name -notin @('security-audit.mjs', 'verify-offline.ps1', 'package-lock.json')
 }
 

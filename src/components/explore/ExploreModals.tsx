@@ -47,11 +47,11 @@ export const NewExploreNotebookModal: React.FC<NewExploreModalProps> = ({
   initialKind,
   onClose
 }) => {
-  const { categories, defaultGithubRepo, createExploreDraft } = useMixStore();
+  const { categories, defaultGithubRepo, userSpecs, createExploreDraft } = useMixStore();
   const today = new Date().toISOString().slice(0, 10);
 
   const [kind, setKind] = useState<ExploreArtifactKind>(initialKind);
-  const [author, setAuthor] = useState('Research Biologist');
+  const [author, setAuthor] = useState(userSpecs.analystName || 'Research Biologist');
   const [dateInitiated, setDateInitiated] = useState(today);
   const [description, setDescription] = useState(
     'Exploratory data validation, feature inspection, and threshold prototyping.'
@@ -60,7 +60,9 @@ export const NewExploreNotebookModal: React.FC<NewExploreModalProps> = ({
   const [executionMode, setExecutionMode] = useState<ExploreExecutionMode>(
     initialKind === 'marimo' ? 'wasm_sandbox' : 'handoff_kit'
   );
-  const [sharingCode, setSharingCode] = useState<SharingCode>('ORG_INTERNAL');
+  const [sharingCode, setSharingCode] = useState<SharingCode>(
+    userSpecs.defaultSharingCode || 'ORG_INTERNAL'
+  );
   const [suggestedCategory, setSuggestedCategory] = useState(
     categories[4]?.name || categories[0]?.name || '5. Analysis & Modeling'
   );
@@ -74,8 +76,11 @@ export const NewExploreNotebookModal: React.FC<NewExploreModalProps> = ({
     if (!open) return;
     setKind(initialKind);
     setExecutionMode(initialKind === 'marimo' ? 'wasm_sandbox' : 'handoff_kit');
+    setAuthor(userSpecs.analystName || 'Research Biologist');
+    setSharingCode(userSpecs.defaultSharingCode || 'ORG_INTERNAL');
+    setTargetRepo(defaultGithubRepo);
     setFormError(null);
-  }, [open, initialKind]);
+  }, [open, initialKind, userSpecs.analystName, userSpecs.defaultSharingCode, defaultGithubRepo]);
 
   if (!open) return null;
 
@@ -306,21 +311,31 @@ export const NewExploreNotebookModal: React.FC<NewExploreModalProps> = ({
             </label>
 
             {linkGithub && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                <input
-                  type="text"
-                  value={targetRepo}
-                  onChange={(e) => setTargetRepo(e.target.value)}
-                  placeholder="owner/repo"
-                  className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-bordercol bg-surface font-mono"
-                />
-                <input
-                  type="text"
-                  value={linkedIssue}
-                  onChange={(e) => setLinkedIssue(e.target.value)}
-                  placeholder="Issue # (e.g. #42)"
-                  className="px-2.5 py-1.5 rounded-lg border border-bordercol bg-surface font-mono"
-                />
+              <div className="space-y-1.5 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    list="user-github-repos-new"
+                    value={targetRepo}
+                    onChange={(e) => setTargetRepo(e.target.value)}
+                    placeholder="owner/repo"
+                    className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-bordercol bg-surface font-mono"
+                  />
+                  <datalist id="user-github-repos-new">
+                    {userSpecs.githubRepos.map((r) => (
+                      <option key={r.id} value={r.slug}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </datalist>
+                  <input
+                    type="text"
+                    value={linkedIssue}
+                    onChange={(e) => setLinkedIssue(e.target.value)}
+                    placeholder="Issue # (e.g. #42)"
+                    className="px-2.5 py-1.5 rounded-lg border border-bordercol bg-surface font-mono"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -353,10 +368,10 @@ interface ForkExploreModalProps {
 }
 
 export const ForkExploreModal: React.FC<ForkExploreModalProps> = ({ source, onClose }) => {
-  const { forkExploreItem } = useMixStore();
+  const { forkExploreItem, userSpecs } = useMixStore();
   const today = new Date().toISOString().slice(0, 10);
   const [newName, setNewName] = useState('');
-  const [author, setAuthor] = useState('Research Biologist');
+  const [author, setAuthor] = useState(userSpecs.analystName || 'Research Biologist');
 
   useEffect(() => {
     if (!source) return;
@@ -457,7 +472,9 @@ export const PublishTrackPreflightModal: React.FC<PublishTrackModalProps> = ({
     exploreRuleOverrides,
     extensionsPolicy,
     config,
+    workingEnvironment,
     defaultGithubRepo,
+    userSpecs,
     registerLocalComponent,
     recordExploreDownload
   } = useMixStore();
@@ -524,7 +541,10 @@ export const PublishTrackPreflightModal: React.FC<PublishTrackModalProps> = ({
   };
 
   const parsedRepo = parseGithubSlug(targetRepo);
-  const canOpenGithub = Boolean(parsedRepo && parsedRepo.owner !== 'YOUR_GITHUB_ORG_OR_USER');
+  const isSandboxLocked = config.templateSandboxMode && workingEnvironment === 'sandbox';
+  const canOpenGithub = Boolean(
+    !isSandboxLocked && parsedRepo && parsedRepo.owner !== 'YOUR_GITHUB_ORG_OR_USER'
+  );
 
   const githubIssueHref = canOpenGithub
     ? `https://github.com/${encodeURIComponent(parsedRepo!.owner)}/${encodeURIComponent(
@@ -688,11 +708,19 @@ export const PublishTrackPreflightModal: React.FC<PublishTrackModalProps> = ({
             </label>
             <input
               type="text"
+              list="user-github-repos-publish"
               value={targetRepo}
               onChange={(e) => setTargetRepo(e.target.value)}
               placeholder="e.g., shannonrankin/mixtape"
               className="w-full px-2.5 py-1.5 rounded-lg border border-bordercol bg-canvas font-mono"
             />
+            <datalist id="user-github-repos-publish">
+              {userSpecs.githubRepos.map((r) => (
+                <option key={r.id} value={r.slug}>
+                  {r.label}
+                </option>
+              ))}
+            </datalist>
           </div>
 
           {/* Component JSON Preview */}
@@ -749,16 +777,26 @@ export const PublishTrackPreflightModal: React.FC<PublishTrackModalProps> = ({
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
-            {githubIssueHref && review.passedForPublish && (
-              <a
-                href={githubIssueHref}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-spring-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-primary text-primary font-bold"
+            {isSandboxLocked ? (
+              <span
+                className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/50 text-[10px] font-bold text-amber-800 dark:text-amber-200"
+                title="Switch Work Environment to Local/Cloud or set templateSandboxMode: false to enable outbound GitHub Issue creation"
               >
-                <span>Submit GitHub Issue</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+                GitHub Issue gated in Sandbox
+              </span>
+            ) : (
+              githubIssueHref &&
+              review.passedForPublish && (
+                <a
+                  href={githubIssueHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-spring-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-primary text-primary font-bold"
+                >
+                  <span>Submit GitHub Issue</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )
             )}
 
             <button

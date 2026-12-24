@@ -20,7 +20,8 @@ import {
   Sparkles,
   Sun,
   Trash2,
-  Upload
+  Upload,
+  Wand2
 } from 'lucide-react';
 import { useMixStore } from '../../store/useMixStore';
 import type {
@@ -75,6 +76,7 @@ export const SettingsStudioView: React.FC = () => {
     setStorageAdapterMode,
     defaultGithubRepo,
     setDefaultGithubRepo,
+    setUserSpecsWizardOpen,
     myMix,
     catalog,
     deploySession,
@@ -133,7 +135,15 @@ export const SettingsStudioView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-400/50 text-[11px] font-bold">
+          <button
+            type="button"
+            onClick={() => setUserSpecsWizardOpen(true)}
+            className="mt-spring-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-sm"
+          >
+            <Wand2 className="w-3.5 h-3.5" />
+            <span>User Specifications Wizard</span>
+          </button>
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-400/50 text-[11px] font-bold">
             <FolderLock className="w-3.5 h-3.5" />
             .user-config/ & .secrets/ gitignored
           </span>

@@ -18,7 +18,8 @@ import {
   ShieldAlert,
   Sliders,
   Sparkles,
-  Sun
+  Sun,
+  Wand2
 } from 'lucide-react';
 import { useMixStore } from '../../store/useMixStore';
 import type { AppMode, SettingsSectionId, WorkingEnvironment } from '../../types/mixtape';
@@ -31,6 +32,8 @@ export const TopHeader: React.FC = () => {
     toggleColorScheme,
     workingEnvironment,
     openSettingsInStudio,
+    setUserSpecsWizardOpen,
+    cloudBridgeHealth,
     launchTour,
     setExportModalOpen,
     openTab,
@@ -295,8 +298,26 @@ export const TopHeader: React.FC = () => {
         </div>
       </div>
 
-      {/* UPPER RIGHT: Clean Environment Indicator + Day/Night Quick Button + Settings Cog Dropdown */}
+      {/* UPPER RIGHT: Cloud/VPN Status + Environment + Tour + Day/Night + Settings Cog */}
       <div className="flex items-center gap-2 self-center">
+        {(cloudBridgeHealth?.dbConnected || cloudBridgeHealth?.gcloudSignedIn) && (
+          <button
+            type="button"
+            onClick={() => setUserSpecsWizardOpen(true)}
+            title="Live Cloud / VPN Database Status (click to open User Specifications Wizard)"
+            className="mt-spring-btn hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border border-emerald-400/50 text-[11px] font-bold shadow-sm"
+          >
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span>
+              {cloudBridgeHealth.dbConnected && cloudBridgeHealth.gcloudSignedIn
+                ? 'VPN + GCS Live'
+                : cloudBridgeHealth.dbConnected
+                  ? 'VPN DB Live'
+                  : 'GCS Signed In'}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => openSettingsInStudio('environment')}
@@ -379,7 +400,32 @@ export const TopHeader: React.FC = () => {
                 </button>
               </div>
 
-              <div className="max-h-[70vh] overflow-y-auto space-y-0.5 py-0.5">
+              {/* Prominent Quick Link to User Specifications Wizard */}
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsMenuOpen(false);
+                  setUserSpecsWizardOpen(true);
+                }}
+                className="w-full mt-spring-btn text-left px-3 py-2 rounded-xl bg-primary/12 hover:bg-primary/20 border border-primary/40 flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Wand2 className="w-4 h-4 text-primary shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-ink">
+                      User Specifications Wizard
+                    </div>
+                    <div className="text-[10px] text-muted truncate">
+                      GitHub repos, cloud/DB &amp; personal sign-on
+                    </div>
+                  </div>
+                </div>
+                <span className="px-1.5 py-0.5 rounded bg-primary text-white text-[9px] font-mono font-bold shrink-0">
+                  Start
+                </span>
+              </button>
+
+              <div className="max-h-[65vh] overflow-y-auto space-y-0.5 py-0.5">
                 {settingsItems.map((item) => (
                   <button
                     key={item.id}
